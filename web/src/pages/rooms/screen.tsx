@@ -12,7 +12,7 @@ import { ActionButton, ActionLink, ArtScreen, BottomSheet } from '../../shared/u
 import styles from './rooms.module.css';
 
 type Room = components['schemas']['RoomSummary'];
-export type RoomListEntry = { room: Room; participantCount?: number };
+export type RoomListEntry = { room: Room; participantCount?: number; invitationCode?: string };
 
 type RoomsTab = 'active' | 'history';
 
@@ -36,7 +36,7 @@ const statuses: Record<Room['status'], string> = {
 };
 
 function RoomRow({ entry, onOpenRoom }: { entry: RoomListEntry; onOpenRoom: (room: Room) => void }) {
-  const { room, participantCount } = entry;
+  const { room, participantCount, invitationCode } = entry;
   const role = room.my_membership.role === 'admin' ? 'Организатор' : 'Участник';
   const meta = participantCount === undefined
     ? role
@@ -47,7 +47,14 @@ function RoomRow({ entry, onOpenRoom }: { entry: RoomListEntry; onOpenRoom: (roo
       <button className={styles.row} type="button" onClick={() => onOpenRoom(room)}>
         <span className={styles.rowText}>
           <strong>{room.name}</strong>
-          <span>{statuses[room.status]}</span>
+          <span className={styles.rowStatus}>
+            {statuses[room.status]}
+            {invitationCode && (
+              <small className={styles.invitationCode}>
+                <span className={styles.codeLabel}>Код </span>{invitationCode}
+              </small>
+            )}
+          </span>
           <small>{meta}</small>
         </span>
         <img src={arrow} alt="" />

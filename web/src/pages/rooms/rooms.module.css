@@ -193,6 +193,25 @@
   font: 500 13px/16px var(--font-body);
 }
 
+.rowStatus {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+
+.rowText .invitationCode {
+  padding: 0 5px;
+  border-radius: 4px;
+  background: rgb(0 75 59 / 8%);
+  font-weight: 700;
+}
+
+.codeLabel {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
 .row img {
   flex: none;
 }

@@ -25,7 +25,7 @@ test('opens the room list, switches tabs with the keyboard, and selects a room',
   await page.goto('/');
   await page.getByRole('link', { name: 'МОИ КОМНАТЫ' }).click();
   await expect(page).toHaveURL(/\/dev\/rooms\.html$/);
-  await expect(page.getByRole('button', { name: /Коллеги/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Коллеги.*Код E5B2/ })).toBeVisible();
 
   const active = page.getByRole('tab', { name: 'Активные' });
   await active.focus();
@@ -34,7 +34,7 @@ test('opens the room list, switches tabs with the keyboard, and selects a room',
   await expect(history).toBeFocused();
   await expect(history).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('button', { name: /Коллеги/ })).toHaveCount(0);
-  await page.getByRole('button', { name: /Семейный Новый год/ }).click();
+  await page.getByRole('button', { name: /Семейный Новый год.*Код C7D4/ }).click();
   await expect(page.getByRole('heading', { name: 'Игра завершена' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });

@@ -29,12 +29,10 @@ type Invitation = components['schemas']['Invitation'];
 type CreateRoom = components['schemas']['CreateRoomRequest'];
 const customRoomsKey = 'kotanta-demo-custom-rooms';
 const joinedId = '98f1c617-9a5d-49ff-b223-27b0e03e0006';
-const registrationRoom = fixture(waitingRoom.id, 'Друзья 2027', 'registration', 'admin', 8);
-
 export const demoRooms = [
-  registrationRoom,
-  fixture('98f1c617-9a5d-49ff-b223-27b0e03e0002', 'Коллеги', 'active', 'member', 12),
-  fixture('98f1c617-9a5d-49ff-b223-27b0e03e0003', 'Семейный Новый год', 'completed', 'member', 6),
+  { ...fixture(waitingRoom.id, 'Друзья 2027', 'registration', 'admin', 8), invitationCode: '7F2C9B41' },
+  { ...fixture('98f1c617-9a5d-49ff-b223-27b0e03e0002', 'Коллеги', 'active', 'member', 12), invitationCode: 'E5B2' },
+  { ...fixture('98f1c617-9a5d-49ff-b223-27b0e03e0003', 'Семейный Новый год', 'completed', 'member', 6), invitationCode: 'C7D4' },
 ];
 
 export function getDemoMembers(room: RoomListEntry, extra = 0): components['schemas']['Membership'][] {
@@ -93,7 +91,8 @@ export function getDemoInvitation(id: string): Invitation | null {
     const legacyCode = /^.+-\s*([a-f0-9]{4})$/i.exec(saved.trim())?.[1];
     return invitationFor(id, legacyCode?.toUpperCase() ?? saved);
   }
-  return saved === null && id === waitingRoom.id ? invitationFor(id, '7F2C9B41') : null;
+  const defaultCode = saved === null && demoRooms.find(({ room }) => room.id === id)?.invitationCode;
+  return defaultCode ? invitationFor(id, defaultCode) : null;
 }
 
 export function rotateDemoInvitation(id: string): Invitation {
