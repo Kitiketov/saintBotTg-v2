@@ -37,8 +37,8 @@ jobs:
               uv run --locked mypy
             )
           done
-          uv run --project backend --locked ruff check scripts/check_openapi.py
-          uv run --project backend --locked ruff format --check scripts/check_openapi.py
+          uv run --project backend --locked ruff check scripts/check_openapi.py scripts/load_rooms.py scripts/release_backup.py
+          uv run --project backend --locked ruff format --check scripts/check_openapi.py scripts/load_rooms.py scripts/release_backup.py
       - name: OpenAPI and generated bot client
         env:
           PYTHONPATH: backend/src
@@ -52,6 +52,17 @@ jobs:
         run: |
           docker compose up --build --wait api
           docker compose run --build --rm bot-checks
+      - name: HTTPS proxy exposure
+        run: |
+          docker compose up --wait caddy
+          public_url=https://localhost:8443
+          status() {
+            curl --insecure --retry 5 --retry-connrefused --silent --show-error --output /dev/null +              --write-out '%{http_code}' "$public_url$1"
+          }
+          test "$(status /api/v1/users/me)" = 401
+          for route in /internal/v1/stats /metrics /openapi.json /health/ready; do
+            test "$(status "$route")" = 404
+          done
       - name: Stop test services
         if: always()
         run: docker compose down --volumes
