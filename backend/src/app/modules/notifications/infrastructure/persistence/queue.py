@@ -15,6 +15,7 @@ from app.modules.notifications.infrastructure.persistence.models import (
     TelegramDispatchModel,
 )
 from app.modules.notifications.infrastructure.persistence.publications import finish_recipient
+from app.modules.rooms.infrastructure.persistence.models import RoomModel
 
 MAX_ATTEMPTS = 8
 LEASE_TIME = timedelta(seconds=60)
@@ -39,7 +40,8 @@ class SqlAlchemyJobQueue(JobQueue):
             return None
 
         result = await self.session.execute(
-            select(NotificationJobModel, UserIdentityModel.provider_subject)
+            select(NotificationJobModel, UserIdentityModel.provider_subject, RoomModel.name)
+            .outerjoin(RoomModel, RoomModel.id == NotificationJobModel.room_id)
             .outerjoin(
                 UserIdentityModel,
                 and_(
@@ -72,7 +74,7 @@ class SqlAlchemyJobQueue(JobQueue):
         row = result.first()
         if row is None:
             return None
-        model, telegram_subject = row
+        model, telegram_subject, room_name = row
         if telegram_subject is None or model.attempts >= MAX_ATTEMPTS:
             model.status = JobStatus.FAILED
             model.last_error = (
@@ -127,6 +129,7 @@ class SqlAlchemyJobQueue(JobQueue):
             token,
             content=content,
             room_id=model.room_id,
+            room_name=room_name,
         )
 
     async def finish(self, job: Job, delivery: Delivery, now: datetime) -> bool:

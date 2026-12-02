@@ -33,6 +33,7 @@ class Job:
     lease_token: UUID
     content: dict[str, Any] | None = None
     room_id: UUID | None = None
+    room_name: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

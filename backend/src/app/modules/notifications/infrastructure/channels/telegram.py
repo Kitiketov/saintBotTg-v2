@@ -13,12 +13,20 @@ logger = logging.getLogger(__name__)
 
 MESSAGES = {
     Event.DRAW_STARTED: "Жеребьёвка прошла! Откройте конверт в своей комнате.",
-    Event.REMINDER: "Напоминание от организатора: загляните в свою комнату Тайного Санты.",
+    Event.REMINDER: "Напоминание от организатора: загляните в комнату и проверьте пожелания.",
     Event.WISHLIST_CHANGED: "Вишлист вашего получателя изменился в Mini App.",
     Event.ADMIN_PROMOTED: "Теперь вы администратор комнаты Тайного Санты.",
     Event.ADMIN_DEMOTED: "Ваши полномочия администратора комнаты сняты.",
     Event.MEMBER_REMOVED: "Ваше участие в комнате Тайного Санты прекращено.",
     Event.MEMBER_LEFT: "Один участник вышел из вашей комнаты Тайного Санты.",
+}
+ROOM_ACTIONS = {
+    Event.DRAW_STARTED: ("Открыть конверт в боте", "re"),
+    Event.REMINDER: ("Открыть комнату в боте", "r"),
+    Event.WISHLIST_CHANGED: ("Посмотреть пожелания в боте", "rec"),
+    Event.ADMIN_PROMOTED: ("Открыть комнату в боте", "r"),
+    Event.ADMIN_DEMOTED: ("Открыть комнату в боте", "r"),
+    Event.MEMBER_LEFT: ("Открыть комнату в боте", "r"),
 }
 
 
@@ -79,12 +87,17 @@ class TelegramSender(NotificationSender):
 
 def telegram_payload(job: Job, web_origin: str | None = None) -> tuple[str, dict[str, Any]]:
     if job.content is None:
-        payload: dict[str, Any] = {"text": MESSAGES[job.event]}
-        if job.event is Event.DRAW_STARTED and job.room_id is not None:
+        message = MESSAGES[job.event]
+        if job.room_name:
+            message = f"Комната «{job.room_name}»\n\n{message}"
+        payload: dict[str, Any] = {"text": message}
+        action = ROOM_ACTIONS.get(job.event)
+        if action and job.room_id is not None:
+            label, code = action
             compact_id = urlsafe_b64encode(job.room_id.bytes).decode("ascii").rstrip("=")
-            # The chatbot consumes the existing Click callback for Action.REVEAL.
+            # Use the chatbot's existing Click callbacks.
             rows: list[list[dict[str, Any]]] = [
-                [{"text": "Открыть конверт в боте", "callback_data": f"s:re:{compact_id}:"}]
+                [{"text": label, "callback_data": f"s:{code}:{compact_id}:"}]
             ]
             if web_origin:
                 url = f"{web_origin}/?{urlencode({'room_id': str(job.room_id)})}"

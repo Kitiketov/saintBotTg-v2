@@ -31,13 +31,31 @@ def test_telegram_retry_after_and_terminal_failures_are_distinguished() -> None:
     assert classify(200, {"ok": True}).error is None
 
 
-def test_draw_notification_buttons_target_the_room_and_the_chat_envelope() -> None:
+@pytest.mark.parametrize(
+    ("event", "bot_label", "action"),
+    [
+        (Event.DRAW_STARTED, "Открыть конверт в боте", "re"),
+        (Event.REMINDER, "Открыть комнату в боте", "r"),
+        (Event.WISHLIST_CHANGED, "Посмотреть пожелания в боте", "rec"),
+        (Event.ADMIN_PROMOTED, "Открыть комнату в боте", "r"),
+        (Event.ADMIN_DEMOTED, "Открыть комнату в боте", "r"),
+        (Event.MEMBER_LEFT, "Открыть комнату в боте", "r"),
+        (Event.MEMBER_REMOVED, None, None),
+    ],
+)
+def test_room_notifications_have_a_room_name_and_available_actions(
+    event: Event, bot_label: str | None, action: str | None
+) -> None:
     room_id = UUID(int=1)
-    job = Job(uuid4(), uuid4(), Event.DRAW_STARTED, 12345, 1, uuid4(), room_id=room_id)
+    job = Job(uuid4(), uuid4(), event, 12345, 1, uuid4(), room_id=room_id, room_name="Друзья")
 
     method, payload = telegram_payload(job, "https://dev.santa.test")
 
     assert method == "sendMessage"
+    assert payload["text"].startswith("Комната «Друзья»\n\n")
+    if action is None:
+        assert set(payload) == {"text"}
+        return
     assert set(payload) == {"text", "reply_markup"}
     assert payload["reply_markup"]["inline_keyboard"] == [
         [
@@ -46,7 +64,7 @@ def test_draw_notification_buttons_target_the_room_and_the_chat_envelope() -> No
                 "web_app": {"url": f"https://dev.santa.test/?room_id={room_id}"},
             }
         ],
-        [{"text": "Открыть конверт в боте", "callback_data": "s:re:AAAAAAAAAAAAAAAAAAAAAQ:"}],
+        [{"text": bot_label, "callback_data": f"s:{action}:AAAAAAAAAAAAAAAAAAAAAQ:"}],
     ]
 
 
