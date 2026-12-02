@@ -1,0 +1,15 @@
+.settingsFlow {
+  gap: 7.333px;
+}
+
+.name {
+  display: grid;
+  gap: 6px;
+  font: 700 20px/24px var(--font-body);
+}
+
+.revoked {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+}

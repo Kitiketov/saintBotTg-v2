@@ -1,4 +1,4 @@
-import type { FormEvent } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 
 import type { components } from '../../shared/api';
 import calendar from '../../shared/assets/controls/calendar.svg';
@@ -11,7 +11,7 @@ import giftBow from '../../shared/assets/create-room/choice-gift-bow.svg';
 import letter from '../../shared/assets/create-room/choice-letter.svg';
 import checked from '../../shared/assets/create-room/choice-selected.svg';
 import unchecked from '../../shared/assets/create-room/choice-unselected.svg';
-import { NextButton } from '../../shared/ui';
+import { ActionButton, NextButton } from '../../shared/ui';
 import styles from './create-room.module.css';
 
 type Settings = components['schemas']['RoomSettings'];
@@ -58,14 +58,19 @@ export function ExchangeOptionArt({ value }: { value: Settings['exchange_type'] 
   );
 }
 
-export function RulesForm({ draft, onChange, onNext, error, onError, pending }: {
+export function RulesForm({ draft, onChange, onNext, error, onError, pending, heading, submitLabel, currency = 'RUB' }: {
   draft: RulesDraft;
   onChange: (draft: RulesDraft) => void;
   onNext: (settings: Settings) => void;
   error: string;
   onError: (message: string) => void;
   pending: boolean;
+  heading?: ReactNode;
+  submitLabel?: string;
+  currency?: Settings['currency'];
 }) {
+  const currencyFormat = new Intl.NumberFormat('ru-RU', { style: 'currency', currency });
+  const symbol = currencyFormat.formatToParts(0).find((part) => part.type === 'currency')?.value ?? currency;
   const update = (patch: Partial<RulesDraft>) => {
     onError('');
     onChange({ ...draft, ...patch });
@@ -85,16 +90,17 @@ export function RulesForm({ draft, onChange, onNext, error, onError, pending }: 
       onError('Минимальный бюджет должен быть не больше максимального.');
       return;
     }
-    onNext({ budget_min: min, budget_max: max, currency: 'RUB', exchange_date: draft.date || null, exchange_type: draft.exchangeType });
+    onNext({ budget_min: min, budget_max: max, currency, exchange_date: draft.date || null, exchange_type: draft.exchangeType });
   }
 
   return (
     <form className={`${styles.card} ${styles.rulesCard}`} onSubmit={submit} aria-busy={pending}>
+      {heading}
       <section className={styles.ruleGroup} aria-labelledby="create-budget">
         <RuleHeading id="create-budget" icon={coins} title="Стоимость подарка" caption="Укажи примерный бюджет" />
         <div className={styles.budgets}>
-          <label><span aria-hidden="true">от</span><input aria-label="Минимальный бюджет" inputMode="decimal" value={draft.min} onChange={(event) => update({ min: event.target.value })} /><span aria-hidden="true">₽</span></label>
-          <label><span aria-hidden="true">до</span><input aria-label="Максимальный бюджет" inputMode="decimal" value={draft.max} onChange={(event) => update({ max: event.target.value })} /><span aria-hidden="true">₽</span></label>
+          <label><span aria-hidden="true">от</span><input aria-label="Минимальный бюджет" inputMode="decimal" value={draft.min} onChange={(event) => update({ min: event.target.value })} /><span aria-hidden="true">{symbol}</span></label>
+          <label><span aria-hidden="true">до</span><input aria-label="Максимальный бюджет" inputMode="decimal" value={draft.max} onChange={(event) => update({ max: event.target.value })} /><span aria-hidden="true">{symbol}</span></label>
         </div>
       </section>
       <section className={styles.ruleGroup} aria-labelledby="create-date">
@@ -120,7 +126,8 @@ export function RulesForm({ draft, onChange, onNext, error, onError, pending }: 
         })}
       </section>
       {error && <p className={styles.error} role="alert">{error}</p>}
-      <NextButton pendingLabel={pending ? 'Создаём…' : undefined} />
+      {submitLabel ? <ActionButton type="submit" disabled={pending}>{submitLabel}</ActionButton>
+        : <NextButton pendingLabel={pending ? 'Создаём…' : undefined} />}
     </form>
   );
 }

@@ -7,6 +7,7 @@ import rulesThread from '../../shared/assets/create-room/rules-thread.svg';
 import people from '../../shared/assets/create-room/people-icon.svg';
 import ticket from '../../shared/assets/create-room/invite-ticket.svg';
 import ticketStar from '../../shared/assets/create-room/invite-ticket-star.svg';
+import { MAX_ROOM_NAME_LENGTH } from '../../shared/lib/room-format';
 import { ActionButton, ArtScreen, DisplayTitle, Field, NextButton, StepNavigation, Switch } from '../../shared/ui';
 import { CreateRoomArtwork } from './artwork';
 import { RuleHeading, RulesForm } from './rules';
@@ -29,11 +30,13 @@ const upperThreads = {
   3: { src: inviteThread, width: 459.601, leftPercent: -2.61 },
 };
 
-function InvitationCard({ invitation, onShare, onCopy, onDone }: {
+export function InvitationCard({ invitation, onShare, onCopy, onDone, doneLabel = 'Готово', hasSeparator = true }: {
   invitation: Invitation;
   onShare: (invitation: Invitation) => Promise<void>;
   onCopy: (code: string) => Promise<void>;
   onDone: () => void;
+  doneLabel?: string;
+  hasSeparator?: boolean;
 }) {
   const [message, setMessage] = useState('');
   async function share() {
@@ -63,9 +66,9 @@ function InvitationCard({ invitation, onShare, onCopy, onDone }: {
         </div>
       </div>
       <ActionButton variant="shareCompact" onClick={share}>Поделиться приглашением</ActionButton>
-      <div className={styles.separator}>или</div>
+      {hasSeparator && <div className={styles.separator}>или</div>}
       <ActionButton variant="copy" onClick={copy}>Скопировать код</ActionButton>
-      <ActionButton onClick={onDone}>Готово</ActionButton>
+      <ActionButton onClick={onDone}>{doneLabel}</ActionButton>
       {message && <p className={styles.hint} role="status">{message}</p>}
     </section>
   );
@@ -132,11 +135,11 @@ export function CreateRoomFlow({
                 id="create-room-name"
                 value={draft.name}
                 onChange={(event) => setDraft({ ...draft, name: event.target.value })}
-                maxLength={30}
+                maxLength={MAX_ROOM_NAME_LENGTH}
                 required
                 aria-describedby="create-name-hint"
               />
-              <p className={styles.hint} id="create-name-hint">До 30 символов</p>
+              <p className={styles.hint} id="create-name-hint">До {MAX_ROOM_NAME_LENGTH} символов</p>
             </div>
             <Switch
               label="Я тоже участвую"

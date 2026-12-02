@@ -34,7 +34,9 @@ test('can correct the code and confirm the invitation in the browser fixture', a
   const comment = page.getByRole('textbox', { name: 'Комментарий для Санты' });
   await comment.fill('Люблю настольные игры');
   await page.getByRole('button', { name: 'Сохранить и войти' }).click();
-  await expect(page.getByRole('status')).toHaveText('Люблю настольные игры');
+  await expect(page.getByRole('heading', { name: 'Друзья_2027' })).toBeVisible();
+  await page.getByRole('button', { name: 'Мои пожелания' }).click();
+  await expect(page.getByRole('textbox', { name: 'Комментарий для Санты' })).toHaveValue('Люблю настольные игры');
 });
 
 test('honors can_join and wraps a long room name at 320px', async ({ page }) => {

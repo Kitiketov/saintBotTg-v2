@@ -1,5 +1,7 @@
 import type { components } from '../api';
 
+export const MAX_ROOM_NAME_LENGTH = 15;
+
 const numberFormat = new Intl.NumberFormat('ru-RU', { useGrouping: true });
 const plural = new Intl.PluralRules('ru');
 const dateFormat = new Intl.DateTimeFormat('ru-RU', {

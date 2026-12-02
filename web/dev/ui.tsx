@@ -103,6 +103,8 @@ function Catalog() {
         <a href="./room.html">Комната участника</a>
         <a href="./room.html?rules">Правила игры</a>
         <a href="./room.html?organizer">Комната организатора</a>
+        <a href="./room.html?settings">Настройки комнаты</a>
+        <a href="./room.html?invite">Приглашение в комнату</a>
         <a href="./room.html?drawn">Игра началась</a>
         <a href="./room.html?members">Участники комнаты</a>
         <a href="./room.html?gift">Редактор подарка</a>

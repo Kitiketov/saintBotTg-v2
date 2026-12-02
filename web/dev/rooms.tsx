@@ -2,7 +2,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 
 import { RoomsScreen } from '../src/pages/rooms';
-import { demoLeftRoomsKey, demoRooms, getDemoRoomStatus } from './room-data';
+import { demoLeftRoomsKey, getDemoRoomStatus, getDemoSettings, listDemoRooms } from './room-data';
 
 import '../src/shared/ui/fonts.css';
 import '../src/shared/ui/tokens.css';
@@ -11,8 +11,8 @@ import './rooms.css';
 
 const params = new URLSearchParams(location.search);
 const leftRooms = new URLSearchParams(sessionStorage.getItem(demoLeftRoomsKey) ?? '');
-const entries = params.has('empty') ? [] : demoRooms.filter(({ room }) => !leftRooms.has(room.id))
-  .map((entry) => ({ ...entry, room: { ...entry.room, status: getDemoRoomStatus(entry.room) } }));
+const entries = params.has('empty') ? [] : listDemoRooms().filter(({ room }) => !leftRooms.has(room.id))
+  .map((entry) => ({ ...entry, room: { ...entry.room, ...getDemoSettings(entry.room.id), status: getDemoRoomStatus(entry.room) } }));
 
 function RoomsDemo() {
   return (

@@ -2,7 +2,7 @@ import { createRoot } from 'react-dom/client';
 
 import { CreateRoomFlow } from '../src/pages/create-room';
 import type { CreateRoomDraft } from '../src/pages/create-room';
-import type { components } from '../src/shared/api';
+import { createDemoRoom, getDemoInvitation, waitingRoom } from './room-data';
 import '../src/shared/ui/fonts.css';
 import '../src/shared/ui/tokens.css';
 import '../src/app/layouts/base.css';
@@ -13,21 +13,20 @@ const draft: CreateRoomDraft = {
   rules: { min: '500', max: '1 500', date: '2027-12-31', exchangeType: 'together' },
 };
 
-function invitationFor(code: string): components['schemas']['Invitation'] {
-  const url = new URL('/dev/join.html', location.origin);
-  url.searchParams.set('code', code);
-  return { code, share_url: url.href, expires_at: null };
-}
-
 const params = new URLSearchParams(location.search);
+let createdId = params.has('invite') ? waitingRoom.id : undefined;
 const root = document.getElementById('create-preview');
 if (root) createRoot(root).render(
   <CreateRoomFlow
     initialDraft={draft}
     initialStep={params.has('rules') ? 2 : 1}
-    initialInvitation={params.has('invite') ? invitationFor('ДРУЗЬЯ_2027') : undefined}
-    createRoom={async (request) => invitationFor(request.name.toLocaleUpperCase('ru-RU'))}
-    onExit={() => location.assign('/')}
+    initialInvitation={createdId ? getDemoInvitation(createdId) ?? undefined : undefined}
+    createRoom={async (request) => {
+      const { id, invitation } = createDemoRoom(request);
+      createdId = id;
+      return invitation;
+    }}
+    onExit={() => location.assign(createdId ? '/rooms/' + encodeURIComponent(createdId) : '/')}
     onCopy={(code) => navigator.clipboard.writeText(code)}
     onShare={(invitation) => navigator.share
       ? navigator.share({ title: 'Тайный Санта', url: invitation.share_url })

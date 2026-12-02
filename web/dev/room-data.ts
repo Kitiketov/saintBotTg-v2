@@ -24,6 +24,11 @@ export const waitingRoom = { id: '98f1c617-9a5d-49ff-b223-27b0e03e0001' };
 export const demoLeftRoomsKey = 'kotanta-demo-left-rooms';
 const demoRoomStatusKey = 'kotanta-demo-room-status';
 type Assignment = components['schemas']['RevealedAssignment'];
+type SettingsPatch = components['schemas']['UpdateRoomRequest'];
+type Invitation = components['schemas']['Invitation'];
+type CreateRoom = components['schemas']['CreateRoomRequest'];
+const customRoomsKey = 'kotanta-demo-custom-rooms';
+const joinedId = '98f1c617-9a5d-49ff-b223-27b0e03e0006';
 const registrationRoom = fixture(waitingRoom.id, 'Друзья 2027', 'registration', 'admin', 8);
 
 export const demoRooms = [
@@ -32,9 +37,9 @@ export const demoRooms = [
   fixture('98f1c617-9a5d-49ff-b223-27b0e03e0003', 'Семейный Новый год', 'completed', 'member', 6),
 ];
 
-export function getDemoMembers(room: RoomListEntry): components['schemas']['Membership'][] {
+export function getDemoMembers(room: RoomListEntry, extra = 0): components['schemas']['Membership'][] {
   const names = ['Мария', 'Дмитрий', 'Анна', 'Иван', 'Ольга', 'Максим', 'Елена', 'Алина', 'Павел', 'Ирина', 'Сергей'];
-  return [room.room.my_membership, ...names.slice(0, (room.participantCount ?? 1) - 1).map((displayName, index) => ({
+  return [room.room.my_membership, ...names.slice(0, Math.max(0, (room.participantCount ?? 1) - 1 + extra)).map((displayName, index) => ({
     id: `98f1c617-9a5d-49ff-b223-27b0e03e01${String(index).padStart(2, '0')}`,
     user_id: `98f1c617-9a5d-49ff-b223-27b0e03e02${String(index).padStart(2, '0')}`,
     display_name: displayName,
@@ -63,4 +68,71 @@ export function getDemoAssignment(id: string): Assignment | undefined {
 
 export function setDemoAssignment(id: string, assignment: Assignment) {
   sessionStorage.setItem(`kotanta-demo-assignment-${id}`, JSON.stringify(assignment));
+}
+
+export function getDemoSettings(id: string): SettingsPatch {
+  const saved = sessionStorage.getItem(`kotanta-demo-settings-${id}`);
+  return saved ? JSON.parse(saved) as SettingsPatch : {};
+}
+
+export function setDemoSettings(id: string, patch: SettingsPatch) {
+  sessionStorage.setItem(`kotanta-demo-settings-${id}`, JSON.stringify(patch));
+}
+
+function invitationFor(id: string, code: string): Invitation {
+  const url = new URL('/dev/join.html', location.origin);
+  url.searchParams.set('room', id);
+  url.searchParams.set('code', code);
+  return { code, share_url: url.href, expires_at: null };
+}
+
+export function getDemoInvitation(id: string): Invitation | null {
+  const saved = sessionStorage.getItem(`kotanta-demo-invitation-${id}`);
+  if (saved) return invitationFor(id, saved);
+  return saved === null && id === waitingRoom.id ? invitationFor(id, 'ДРУЗЬЯ_2027') : null;
+}
+
+export function rotateDemoInvitation(id: string): Invitation {
+  const code = crypto.randomUUID().slice(0, 8).toUpperCase();
+  sessionStorage.setItem(`kotanta-demo-invitation-${id}`, code);
+  return invitationFor(id, code);
+}
+
+export function revokeDemoInvitation(id: string) {
+  sessionStorage.setItem(`kotanta-demo-invitation-${id}`, '');
+}
+
+function customRooms(): RoomListEntry[] {
+  const saved = sessionStorage.getItem(customRoomsKey);
+  return saved ? JSON.parse(saved) as RoomListEntry[] : [];
+}
+
+export function listDemoRooms() {
+  return [...customRooms(), ...demoRooms];
+}
+
+export function createDemoRoom(request: CreateRoom) {
+  const id = crypto.randomUUID();
+  const code = crypto.randomUUID().slice(0, 8).toUpperCase();
+  const entry = fixture(id, request.name, 'registration', 'admin', Number(request.participates));
+  entry.room.settings = request.settings;
+  entry.room.my_membership.participates = request.participates;
+  sessionStorage.setItem(customRoomsKey, JSON.stringify([...customRooms(), entry]));
+  sessionStorage.setItem(`kotanta-demo-invitation-${id}`, code);
+  return { id, invitation: invitationFor(id, code) };
+}
+
+export function joinDemoRoom(name: string, linkedId?: string) {
+  const id = linkedId ?? joinedId;
+  if (!linkedId && !customRooms().some(({ room }) => room.id === id)) {
+    sessionStorage.setItem(customRoomsKey, JSON.stringify([...customRooms(), fixture(id, name, 'registration', 'member', 8)]));
+  }
+  const left = new URLSearchParams(sessionStorage.getItem(demoLeftRoomsKey) ?? '');
+  left.delete(id);
+  sessionStorage.setItem(demoLeftRoomsKey, left.toString());
+  return id;
+}
+
+export function demoCommentKey(id: string) {
+  return `kotanta-demo-comment-${id}`;
 }

@@ -32,12 +32,42 @@
   padding: 0;
 }
 
+.card[data-registration='true'] .menu button {
+  min-height: 65px;
+}
+
+.card[data-registration='true'] .menu {
+  margin-block: -5px -8px;
+}
+
+.card[data-observer='true'] .menu button {
+  min-height: 56px;
+}
+
+.card[data-observer='true'] .menu {
+  margin-top: -3px;
+}
+
+.card[data-assignment='true'] {
+  padding-bottom: 16px;
+}
+
+.card[data-assignment='true'] .menu {
+  margin-block: 3px -10px;
+}
+
 .progress,
 .recipientState {
   display: grid;
   gap: 8px;
   padding-bottom: 10px;
   border-bottom: 1px solid rgb(0 75 59 / 18%);
+}
+
+.recipientState {
+  gap: 6px;
+  padding-bottom: 16px;
+  border-bottom: 0;
 }
 
 .progress h2 {
@@ -71,7 +101,7 @@
 }
 
 .progress progress::-webkit-progress-bar {
-  background: rgb(0 75 59 / 16%);
+  background: transparent;
 }
 
 .progress progress::-webkit-progress-value {
@@ -88,6 +118,10 @@ button.shortPrimary,
 button.reminder,
 button.ready {
   min-height: 52px;
+}
+
+button.shortPrimary {
+  min-height: 56px;
 }
 
 button.reminder,
@@ -134,32 +168,62 @@ button.ready[aria-pressed='true'] {
 .celebrationTitle h1,
 .recipientTitle h1 {
   display: grid;
-  gap: 8px;
+  gap: 9px;
 }
 
 .celebrationTitle h1 span,
 .recipientTitle h1 span {
-  font: 400 min(39px, calc((100cqw - 32px) / 8.7))/1.18 var(--font-display);
+  height: 1em;
+  font: 400 min(39px, calc((100cqw - 32px) / 8.7))/1.24 var(--font-display);
+  word-spacing: .12em;
+}
+
+.celebrationTitle {
+  gap: 9px;
+}
+
+.recipientTitle h1 {
+  gap: 6px;
 }
 
 .recipientTitle h1 span {
   font-size: min(32px, calc((100cqw - 32px) / 9.5));
+  letter-spacing: .012em;
+  word-spacing: .23em;
 }
 
 .recipientTitle h1 strong {
-  font: 700 min(38px, 11cqw)/1.2 var(--font-body);
+  font: 700 min(38px, 11cqw)/46px var(--font-body);
 }
 
 .celebrationTitle p,
 .recipientTitle p {
-  font: 600 18px/22px var(--font-body);
+  font: 700 17px/20px var(--font-body);
+}
+
+.celebrationTitle p {
+  font: 500 18px/22px var(--font-body);
 }
 
 .celebrationCard {
   gap: 16px;
+  padding-block: 24px 20px;
 }
 
 .recipientCard > div > h2 {
   margin-bottom: 4px;
   font-size: 18px;
+}
+
+.recipientCard article {
+  padding-block: 14px;
+  gap: 6px;
+}
+
+.recipientCard article a {
+  text-decoration: none;
+}
+
+.recipientCard article a:hover {
+  text-decoration: underline;
 }

@@ -6,6 +6,8 @@ import drawLeaves from '../../shared/assets/room/draw-leaves.svg';
 import drawLight from '../../shared/assets/room/draw-light.svg';
 import hostGold from '../../shared/assets/room/host-gold.svg';
 import hostLight from '../../shared/assets/room/host-light.svg';
+import inviteGold from '../../shared/assets/room/invite-gold.svg';
+import inviteLight from '../../shared/assets/room/invite-light.svg';
 import gold from '../../shared/assets/room/members-gold.svg';
 import recipientBerries from '../../shared/assets/room/recipient-berries.svg';
 import gift from '../../shared/assets/room/recipient-gift.png';
@@ -16,10 +18,12 @@ import envelope from '../../shared/assets/room/sealed-envelope.png';
 import sealedGold from '../../shared/assets/room/sealed-gold.svg';
 import sealedLeaves from '../../shared/assets/room/sealed-leaves.svg';
 import sealedLight from '../../shared/assets/room/sealed-light.svg';
+import settingsGold from '../../shared/assets/room/settings-gold.svg';
+import settingsLight from '../../shared/assets/room/settings-light.svg';
 import styles from './play-room.module.css';
 
 type Slot = [src: string, x: number, y: number, width: number, height?: number];
-type Scene = { width: number; height: number; maxWidth?: number; art: Slot[] };
+type Scene = { width: number; height: number; art: Slot[] };
 
 function sprig(leaves: string, berries: string, x: number, y: number, width: number, height: number): Slot[] {
   return [
@@ -48,16 +52,24 @@ const scenes = {
     [bird, 44.3, -26.16, 261.764, 194.515],
     [hostLight, 18.23, 12.76, 23.696], [hostGold, 302.18, 97.92, 17.717],
   ] },
-  observer: { width: 394, height: 218, maxWidth: 321.7, art: [
+  observer: { width: 321.7, height: 178, art: [
     [winter, 12, -17.42, 370, 250.753],
     [light, 35, 20.79, 27], [gold, 339.56, 38.79, 19.44],
+  ] },
+  invite: { width: 361.78, height: 165.28, art: [
+    [bird, 24.1, -31.16, 303.465, 225.503],
+    [inviteLight, 18.36, 12.86, 23.874], [inviteGold, 316.06, 112.39, 17.85],
+  ] },
+  settings: { width: 250.727, height: 70, art: [
+    [winter, 34.1, -27.36, 182.528, 123.701],
+    [settingsLight, 22.27, 3.18, 13.364], [settingsGold, 218.83, 7.64, 9.622],
   ] },
 } satisfies Record<string, Scene>;
 
 export function RoomArt({ scene }: { scene: keyof typeof scenes }) {
-  const { width, height, maxWidth = width, art }: Scene = scenes[scene];
+  const { width, height, art }: Scene = scenes[scene];
   return (
-    <div className={styles.art} style={{ maxWidth, aspectRatio: width / height }} aria-hidden="true">
+    <div className={styles.art} style={{ maxWidth: width, aspectRatio: width / height }} aria-hidden="true">
       {art.map(([src, x, y, w, h]) => (
         <img key={src} src={src} alt="" style={{
           left: `${x / width * 100}%`,

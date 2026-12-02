@@ -14,7 +14,7 @@ test('starts a draw, reveals the recipient on request, and keeps completed rooms
   await expect(page.getByText('Мария', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Посмотреть позже' }).click();
   await expect(page.getByRole('heading', { name: 'Твой конверт' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Подарок готов' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Подарок готов' })).toBeDisabled();
   await page.getByRole('button', { name: 'Открыть конверт' }).click();
   await expect(page.getByRole('heading', { name: 'ТЫ ДАРИШЬ Мария' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Редактировать/ })).toHaveCount(0);

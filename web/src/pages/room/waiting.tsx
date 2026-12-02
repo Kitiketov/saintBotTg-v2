@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 import type { components } from '../../shared/api';
 import bird from '../../shared/assets/create-room/invite-bird.png';
@@ -18,14 +18,40 @@ import styles from './room.module.css';
 
 type Room = components['schemas']['RoomDetail'];
 
-export function RoomTitle({ name }: { name: string }) {
+export function RoomTitle({ name, invitationCode }: { name: string; invitationCode?: string }) {
+  const slot = useRef<HTMLHeadingElement>(null);
+  const line = useRef<HTMLSpanElement>(null);
   const words = name.toLocaleUpperCase('ru-RU').trim().split(/\s+/);
+
+  useLayoutEffect(() => {
+    const heading = slot.current;
+    const text = line.current;
+    if (!heading || !text) return;
+    const fit = () => {
+      if (text.offsetWidth) text.style.setProperty('--room-title-scale', String(Math.min(1, heading.clientWidth / text.offsetWidth)));
+    };
+    const observer = new ResizeObserver(fit);
+    observer.observe(heading);
+    observer.observe(text);
+    fit();
+    return () => observer.disconnect();
+  }, [name, invitationCode]);
+
   return (
-    <h1 className={styles.roomTitle} aria-label={name}>
-      {words.map((word, index) => (
-        <span key={index} data-cyrillic={/^[А-ЯЁ]+$/.test(word)}>{word}</span>
-      ))}
-    </h1>
+    <div className={styles.roomHeading}>
+      <h1 className={styles.roomTitle} aria-label={name} ref={slot}>
+        <span className={styles.titleLine} ref={line}>
+          {words.map((word, wordIndex) => (
+            <span className={styles.titleWord} key={wordIndex}>
+              {word.match(/[А-ЯЁ]+|[^А-ЯЁ]+/g)?.map((part, partIndex) => (
+                <span key={partIndex} data-cyrillic={/^[А-ЯЁ]+$/.test(part)}>{part}</span>
+              ))}
+            </span>
+          ))}
+        </span>
+      </h1>
+      {invitationCode && <code className={styles.roomCode} aria-label={`Код приглашения ${invitationCode}`}>{invitationCode}</code>}
+    </div>
   );
 }
 

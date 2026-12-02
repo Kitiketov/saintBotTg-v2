@@ -18,8 +18,9 @@ import roomStyles from './room.module.css';
 type Room = components['schemas']['RoomDetail'];
 type Recipient = components['schemas']['RevealedAssignment'];
 
-export function PlayRoomScreen({ room, onBack, onInvite, onSettings, onStart, onWishes, onMembers, onLeave, onReveal, onReady, onReminder, onComplete, onCancel }: {
+export function PlayRoomScreen({ room, invitationCode, onBack, onInvite, onSettings, onStart, onWishes, onMembers, onLeave, onReveal, onReady, onReminder, onComplete }: {
   room: Room;
+  invitationCode?: string;
   onBack: () => void;
   onInvite?: () => void;
   onSettings?: () => void;
@@ -31,7 +32,6 @@ export function PlayRoomScreen({ room, onBack, onInvite, onSettings, onStart, on
   onReady: (ready: boolean) => void;
   onReminder: () => void;
   onComplete: () => void;
-  onCancel: () => void;
 }) {
   const [rules, setRules] = useState(false);
   const { assignment, capabilities, stats, status } = room;
@@ -42,11 +42,13 @@ export function PlayRoomScreen({ room, onBack, onInvite, onSettings, onStart, on
   const progress = registering ? stats.wishlists_filled : stats.gifts_ready;
 
   return (
-    <RoomLayout className={styles.roomFlow} backLabel="Мои комнаты" onBack={onBack} onHelp={() => setRules(true)}
+    <RoomLayout className={registering || assignment ? styles.roomFlow : undefined} backLabel="Мои комнаты" onBack={onBack} onHelp={() => setRules(true)}
       onInvite={onInvite} onSettings={onSettings}>
-      <RoomTitle name={room.name} />
+      <RoomTitle name={room.name} invitationCode={invitationCode} />
       <RoomArt scene={registering ? 'host' : assignment ? 'sealed' : 'observer'} />
-      <section className={`${roomStyles.paper} ${styles.card}`}>
+      <section className={`${roomStyles.paper} ${styles.card}`}
+        data-registration={registering} data-assignment={Boolean(hasRecipient)}
+        data-observer={status === 'active' && !assignment}>
         {hasRecipient ? (
           <div className={styles.recipientState}>
             <strong>{title}</strong>
@@ -76,18 +78,18 @@ export function PlayRoomScreen({ room, onBack, onInvite, onSettings, onStart, on
           {capabilities.edit_wishlist && registering && <MenuItem label="Мои пожелания" icon={gift} onClick={onWishes} />}
         </div>
         {capabilities.start_draw && <ActionButton onClick={onStart}>Начать жеребьёвку</ActionButton>}
-        {capabilities.mark_gift_ready && assignment && (
-          <ActionButton variant="text" className={styles.ready} aria-pressed={assignment.gift_ready} onClick={() => onReady(!assignment.gift_ready)}>
+        {!ended && assignment && (capabilities.reveal_recipient || capabilities.mark_gift_ready) && (
+          <ActionButton variant="text" className={styles.ready} aria-pressed={assignment.gift_ready}
+            disabled={!capabilities.mark_gift_ready} onClick={() => onReady(!assignment.gift_ready)}>
             <img src={ready} alt="" /> Подарок готов
           </ActionButton>
         )}
         {capabilities.send_reminder && (
           <ActionButton className={styles.reminder} onClick={onReminder}><img src={reminder} alt="" /> Напомнить участникам</ActionButton>
         )}
-        {capabilities.complete_room && <ActionButton variant="text" onClick={onComplete}>Завершить игру</ActionButton>}
       </section>
       {onLeave && <ActionButton variant="text" className={roomStyles.leave} onClick={onLeave}>Покинуть комнату</ActionButton>}
-      {capabilities.cancel_room && <ActionButton variant="text" className={roomStyles.leave} onClick={onCancel}>Отменить игру</ActionButton>}
+      {capabilities.complete_room && <ActionButton variant="text" className={roomStyles.leave} onClick={onComplete}>Завершить игру</ActionButton>}
       {rules && <GameRulesSheet onClose={() => setRules(false)} />}
     </RoomLayout>
   );

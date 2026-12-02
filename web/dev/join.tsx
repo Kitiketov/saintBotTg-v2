@@ -3,17 +3,20 @@ import { createRoot } from 'react-dom/client';
 
 import { JoinCodeScreen, JoinConfirmationScreen, JoinWishesScreen } from '../src/pages/join';
 import type { components } from '../src/shared/api';
+import { demoCommentKey, getDemoInvitation, getDemoRoomStatus, getDemoSettings, joinDemoRoom, listDemoRooms } from './room-data';
 import '../src/shared/ui/fonts.css';
 import '../src/shared/ui/tokens.css';
 import '../src/app/layouts/base.css';
 
 
 const params = new URLSearchParams(location.search);
-const exampleCode = params.get('code') || 'Друзья_2027:1234';
-const preview: components['schemas']['InvitationPreview'] = {
+const linkedRoom = params.get('room');
+const sampleCode = 'Друзья_2027:1234';
+const exampleCode = params.get('code') || sampleCode;
+const samplePreview: components['schemas']['InvitationPreview'] = {
   name: params.has('long')
     ? 'СамаяДлиннаяКомнатаДляПроверкиПереноса'
-    : params.get('code') || 'Друзья_2027',
+    : 'Друзья_2027',
   can_join: !params.has('closed'),
   settings: {
     budget_min: 500,
@@ -24,14 +27,37 @@ const preview: components['schemas']['InvitationPreview'] = {
   },
 };
 
+function findInvitation(code: string) {
+  return listDemoRooms().find(({ room }) => (!linkedRoom || room.id === linkedRoom)
+    && getDemoInvitation(room.id)?.code === code);
+}
+
 function JoinDemo() {
   const [code, setCode] = useState(exampleCode);
   const [step, setStep] = useState(params.has('wishes') ? 3 : params.has('preview') ? 2 : 1);
   const [comment, setComment] = useState('');
-  const [message, setMessage] = useState('');
+  const [target, setTarget] = useState<ReturnType<typeof findInvitation>>();
   const [error, setError] = useState<string>();
+  const preview = target ? {
+    name: target.room.name,
+    settings: target.room.settings,
+    ...getDemoSettings(target.room.id),
+    can_join: getDemoRoomStatus(target.room) === 'registration',
+  } : samplePreview;
 
-  if (message) return <output>{message}</output>;
+  function finish(gift = false) {
+    if (target && findInvitation(code)?.room.id !== target.room.id) {
+      setStep(1);
+      setError('Приглашение не найдено');
+      return;
+    }
+    const id = joinDemoRoom(preview.name, target?.room.id);
+    if (comment.trim()) sessionStorage.setItem(demoCommentKey(id), comment.trim());
+    const roomUrl = new URL('/dev/room.html', location.origin);
+    roomUrl.searchParams.set('id', id);
+    if (gift) roomUrl.searchParams.set('gift', '');
+    location.assign(roomUrl.href);
+  }
 
   if (step === 3) {
     return (
@@ -40,9 +66,9 @@ function JoinDemo() {
         comment={comment}
         onCommentChange={setComment}
         onBack={() => setStep(2)}
-        onSave={(payload) => setMessage(payload.comment ?? 'Пожелания сохранены')}
-        onSkip={() => setMessage('Пожелания пропущены')}
-        onAddGift={() => setMessage('Запрошен редактор подарка')}
+        onSave={() => finish()}
+        onSkip={() => finish()}
+        onAddGift={() => finish(true)}
       />
     );
   }
@@ -68,8 +94,12 @@ function JoinDemo() {
       }}
       onBack={() => location.assign('/')}
       onSubmit={(value) => {
-        if (value === exampleCode) setStep(2);
-        else setError('Приглашение не найдено');
+        const found = findInvitation(value);
+        if (found || (!linkedRoom && value === sampleCode)) {
+          setCode(value);
+          setTarget(found);
+          setStep(2);
+        } else setError('Приглашение не найдено');
       }}
     />
   );

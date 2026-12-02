@@ -1,0 +1,79 @@
+import { expect, test } from '@playwright/test';
+
+test('changes organizer settings and retains them on returning to the room', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.goto('/dev/room.html?organizer');
+  await page.getByRole('button', { name: 'Настройки комнаты' }).click();
+  const name = page.getByRole('textbox', { name: 'Название комнаты' });
+  await expect(name).toHaveAttribute('maxlength', '15');
+  await name.fill('Семейный обмен');
+  const min = page.getByRole('textbox', { name: 'Минимальный бюджет' });
+  await min.fill('2000');
+  await page.getByRole('button', { name: 'Сохранить' }).click();
+  await expect(page.getByRole('alert')).toContainText('Минимальный бюджет');
+  await min.fill('700');
+  await page.getByRole('radio', { name: 'Тайное вручение' }).check();
+  await page.getByRole('button', { name: 'Сохранить' }).click();
+  await expect(page.getByRole('heading', { name: 'Семейный обмен' })).toBeVisible();
+  await expect(page.getByText('Тайное вручение', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Семейный обмен' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('copies, rotates and revokes an organizer invitation after confirmation', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.addInitScript(() => Object.defineProperty(navigator, 'share', { value: undefined }));
+  await page.goto('/dev/room.html?organizer');
+  await page.getByRole('button', { name: 'Приглашение', exact: true }).click();
+  const code = page.locator('code');
+  await page.getByRole('button', { name: 'Друзья 2027' }).click();
+  await expect(page.getByRole('heading', { name: 'Подготовка к игре' })).toBeVisible();
+  await page.getByRole('button', { name: 'Приглашение', exact: true }).click();
+  await expect(code).toHaveText('ДРУЗЬЯ_2027');
+  await page.getByRole('button', { name: 'Скопировать код' }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('ДРУЗЬЯ_2027');
+  await page.getByRole('button', { name: 'Поделиться приглашением' }).click();
+  await expect(page.getByText('Ссылка скопирована.')).toBeVisible();
+  const firstLink = await page.evaluate(() => navigator.clipboard.readText());
+  await page.getByRole('button', { name: 'Обновить код приглашения' }).click();
+  await page.getByRole('dialog', { name: 'Обновить приглашение?' }).getByRole('button', { name: 'Обновить код' }).click();
+  await expect(code).toHaveText(/^[A-F0-9]{8}$/);
+  await page.getByRole('button', { name: 'Отозвать приглашение' }).click();
+  await page.getByRole('dialog', { name: 'Отозвать приглашение?' }).getByRole('button', { name: 'Отозвать приглашение' }).click();
+  await expect(page.getByRole('heading', { name: 'Приглашение отозвано' })).toBeVisible();
+  await page.getByRole('button', { name: 'Создать приглашение' }).click();
+  await page.getByRole('dialog', { name: 'Создать приглашение?' }).getByRole('button', { name: 'Создать приглашение' }).click();
+  await expect(code).toHaveText(/^[A-F0-9]{8}$/);
+  await page.goto(firstLink);
+  await page.getByRole('button', { name: /Далее/ }).click();
+  await expect(page.getByRole('alert')).toHaveText('Приглашение не найдено');
+});
+
+test('fits a legacy room name with the original font beside the invitation code', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  const name = 'СверхдлинноеНазваниеКомнаты';
+  await page.addInitScript((name) => {
+    sessionStorage.setItem('kotanta-demo-settings-98f1c617-9a5d-49ff-b223-27b0e03e0001', JSON.stringify({ name }));
+  }, name);
+  await page.goto('/dev/room.html?organizer');
+  const heading = page.getByRole('heading', { name });
+  const line = heading.locator(':scope > span');
+  await expect(heading.locator('[data-cyrillic="true"]')).toHaveCSS('font-family', /Kotanta Display/);
+  await expect.poll(async () => {
+    const [bounds, text] = await Promise.all([heading.boundingBox(), line.boundingBox()]);
+    return !!bounds && !!text && text.width <= bounds.width + 1;
+  }).toBe(true);
+  await expect(page.locator('code')).toHaveText('ДРУЗЬЯ_2027');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('cancels a room before the draw and moves it to the history', async ({ page }) => {
+  await page.goto('/dev/room.html?settings');
+  await page.getByRole('button', { name: 'Отменить игру' }).click();
+  await page.getByRole('dialog', { name: 'Отменить игру?' }).getByRole('button', { name: 'Отменить игру' }).click();
+  await expect(page.getByRole('heading', { name: 'Игра отменена' })).toBeVisible();
+  await page.getByRole('button', { name: 'Мои комнаты' }).click();
+  await page.getByRole('tab', { name: 'История' }).click();
+  await expect(page.getByRole('button', { name: /Друзья 2027.*Игра отменена/ })).toBeVisible();
+});

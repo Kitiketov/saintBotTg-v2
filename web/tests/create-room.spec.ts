@@ -33,6 +33,7 @@ test('creates an invitation after correcting the budget and preserving the draft
 
   const next = page.getByRole('button', { name: /Далее/ });
   const name = page.getByRole('textbox', { name: 'Название комнаты' });
+  await expect(name).toHaveAttribute('maxlength', '15');
   await name.clear();
   await expect(next).toBeDisabled();
   await name.fill('Наша комната');
@@ -61,12 +62,18 @@ test('creates an invitation after correcting the budget and preserving the draft
   await next.click();
 
   const code = page.locator('code');
-  await expect(code).toHaveText('НАША КОМНАТА');
+  await expect(code).toHaveText(/^[A-F0-9]{8}$/);
+  const invitationCode = await code.innerText();
   const copy = page.getByRole('button', { name: 'Скопировать код' });
   await copy.scrollIntoViewIfNeeded();
   await expect(copy).toBeInViewport();
   await copy.click();
   await expect(page.getByRole('status')).toHaveText('Код скопирован.');
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('НАША КОМНАТА');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(invitationCode);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page.getByRole('button', { name: 'Готово' }).click();
+  await expect(page.getByRole('heading', { name: 'Наша комната' })).toBeVisible();
+  await expect(page.locator('code')).toHaveText(invitationCode);
+  await expect(page.getByRole('button', { name: 'Участники · 1' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Начать жеребьёвку' })).toHaveCount(0);
 });
