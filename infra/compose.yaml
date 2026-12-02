@@ -1,0 +1,93 @@
+name: saint-santa
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: santa
+      POSTGRES_USER: santa
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "santa", "-d", "santa"]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks: [private]
+
+  api:
+    build:
+      context: ../backend
+      dockerfile: ../infra/docker/backend.Dockerfile
+      target: runtime
+    environment: &backend_environment
+      SANTA_DATABASE_URL: ${SANTA_DATABASE_URL:?Set SANTA_DATABASE_URL}
+      SANTA_LOG_LEVEL: ${SANTA_LOG_LEVEL:-INFO}
+      SANTA_READINESS_TIMEOUT_SECONDS: ${SANTA_READINESS_TIMEOUT_SECONDS:-2}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=12).close()"
+      interval: 5s
+      timeout: 13s
+      retries: 12
+    networks: [private]
+
+  migrate:
+    profiles: [tools]
+    build:
+      context: ../backend
+      dockerfile: ../infra/docker/backend.Dockerfile
+      target: runtime
+    environment: *backend_environment
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["alembic", "upgrade", "head"]
+    networks: [private]
+
+  checks:
+    profiles: [tools]
+    build:
+      context: ../backend
+      dockerfile: ../infra/docker/backend.Dockerfile
+      target: checks
+    environment:
+      <<: *backend_environment
+      SANTA_TEST_DATABASE_URL: ${SANTA_DATABASE_URL:?Set SANTA_DATABASE_URL}
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["uv", "run", "--locked", "pytest"]
+    networks: [private]
+
+  caddy:
+    image: caddy:2-alpine
+    environment:
+      SANTA_HOSTNAME: ${SANTA_HOSTNAME:-localhost}
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${SANTA_HTTPS_BIND:-127.0.0.1:8443}:443"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [edge, private]
+
+networks:
+  edge:
+  private:
+    internal: true
+
+volumes:
+  postgres_data:
+  caddy_data:
+  caddy_config:

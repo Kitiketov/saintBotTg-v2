@@ -1,6 +1,6 @@
 # Backend + Bot roadmap
 
-- [ ] B0 Foundation — uv, Ruff/mypy/pytest, config, DI, UoW, FastAPI, Alembic, health, logging, базовые метрики, Compose и smoke tests (NFR-02/04/05).
+- [x] B0 Foundation — uv, Ruff/mypy/pytest, config, DI, UoW, FastAPI, Alembic, health, logging, базовые метрики, Compose и smoke tests (NFR-02/04/05).
 - [ ] B1 Auth/users — identities, Telegram initData, sessions, bot exchange, access tests (FR-01, NFR-03).
 - [ ] B2 Rooms — вертикальный срез создания, списки, правила, membership, admins, invite rotation, concurrency tests (FR-02/03/04).
 - [ ] B3 Wishlists/media — подарки, фото, S3, доступ, cleanup, тесты (FR-05).

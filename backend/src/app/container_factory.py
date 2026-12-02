@@ -1,0 +1,13 @@
+from app.core.config import Settings
+from app.di import AppContainer
+from app.infrastructure.db.bootstrap import attach_database
+from app.infrastructure.observability.metrics import Metrics
+
+
+def create_container(settings: Settings) -> AppContainer:
+    container = AppContainer()
+    metrics = Metrics()
+    container.share(Settings, settings)
+    container.share(Metrics, metrics)
+    attach_database(container, settings, metrics)
+    return container
