@@ -13,6 +13,8 @@ from fontTools.svgLib.path import parse_path
 ASSETS = Path(__file__).resolve().parents[1] / "src/shared/assets"
 SVG = "{http://www.w3.org/2000/svg}"
 ALPHABET = "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ"
+# These exports include an extra 24 px above the letter body for the accent.
+TOP_EXTENDED_LETTERS = "ЁЙ"
 UNITS_PER_EM = 1000
 DIGITS = "0123456789"
 # The Figma headings use a 2 px gap for the 30 px letter component.
@@ -61,7 +63,8 @@ def build_font(characters, family, source_for, tracking, descent, reference_heig
     for code, name in mapping.items():
         width, height, outline = read_outline(source_for(chr(code)))
         scale = UNITS_PER_EM / (reference_height or height)
-        transform = (scale, 0, 0, -scale, 0, UNITS_PER_EM)
+        baseline = height * scale if chr(code) in TOP_EXTENDED_LETTERS else UNITS_PER_EM
+        transform = (scale, 0, 0, -scale, 0, baseline)
         advance = round(width * scale) + tracking
         bounds = BoundsPen(None)
         outline.draw(TransformPen(bounds, transform))
