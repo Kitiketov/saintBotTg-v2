@@ -1,0 +1,24 @@
+import type { components } from '../api';
+
+const numberFormat = new Intl.NumberFormat('ru-RU', { useGrouping: true });
+const dateFormat = new Intl.DateTimeFormat('ru-RU', {
+  day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
+});
+
+export function formatBudget(settings: components['schemas']['RoomSettings']) {
+  const { budget_min: min, budget_max: max, currency } = settings;
+  if (min == null && max == null) return null;
+  const amount = min == null
+    ? `до ${numberFormat.format(Number(max))}`
+    : max == null
+      ? `от ${numberFormat.format(Number(min))}`
+      : `${numberFormat.format(min)}–${numberFormat.format(max)}`;
+  if (!currency) return amount;
+  const currencyFormat = new Intl.NumberFormat('ru-RU', { style: 'currency', currency });
+  const symbol = currencyFormat.formatToParts(0).find((part) => part.type === 'currency');
+  return `${amount} ${symbol?.value ?? currency}`;
+}
+
+export function formatExchangeDate(value: string) {
+  return dateFormat.format(new Date(value)).replace(/\sг\.$/, '');
+}

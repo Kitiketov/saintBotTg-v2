@@ -1,0 +1,323 @@
+.flow {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  min-height: var(--app-viewport-height, 100dvh);
+  flex-direction: column;
+  gap: 12px;
+  padding:
+    calc(24px + var(--app-safe-top, env(safe-area-inset-top, 0px)))
+    calc(var(--screen-gutter) + var(--app-safe-right, env(safe-area-inset-right, 0px)))
+    calc(68px + var(--app-safe-bottom, env(safe-area-inset-bottom, 0px)))
+    calc(var(--screen-gutter) + var(--app-safe-left, env(safe-area-inset-left, 0px)));
+}
+
+.flow[data-compact='true'] {
+  gap: 10px;
+}
+
+.navigation {
+  display: flex;
+  min-height: 44px;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.back,
+.help {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-paper);
+  cursor: pointer;
+}
+
+.back {
+  gap: 8px;
+  text-align: left;
+  font: 700 18px/1.2 var(--font-body);
+}
+
+.back span {
+  translate: 0 1px;
+}
+
+.help {
+  flex: none;
+  width: 44px;
+  justify-content: center;
+}
+
+.back img,
+.help img {
+  flex: none;
+}
+
+.roomTitle {
+  display: flex;
+  min-height: 48px;
+  flex-wrap: wrap;
+  column-gap: 15px;
+  align-items: center;
+  margin: 0;
+  color: var(--color-paper);
+  font: 700 35px/48px var(--font-body);
+  overflow-wrap: anywhere;
+}
+
+.roomTitle span {
+  min-width: 0;
+}
+
+.roomTitle [data-cyrillic='true'] {
+  font: 400 1em/1.24 var(--font-display);
+  letter-spacing: 0.0187em;
+  translate: 0 5px;
+}
+
+.waitingArt,
+.wishesArt {
+  position: relative;
+  flex: none;
+  overflow: clip;
+}
+
+.waitingArt {
+  aspect-ratio: 394 / 220;
+}
+
+.waitingArt img,
+.wishesArt img {
+  position: absolute;
+}
+
+.bird {
+  top: -14.905%;
+  left: 0.069%;
+  width: 96.642%;
+  height: 128.612%;
+  object-fit: contain;
+}
+
+.birdStar {
+  top: 6.364%;
+  left: 5.076%;
+  width: 6.599%;
+}
+
+.birdGold {
+  top: 68%;
+  left: 90.741%;
+  width: 6.213%;
+}
+
+.paper {
+  min-width: 0;
+  border-radius: 28px;
+  background: var(--color-paper);
+  color: var(--color-pine);
+  font: 500 15px/18px var(--font-body);
+  overflow-wrap: anywhere;
+}
+
+.waiting {
+  display: grid;
+  gap: 8px;
+  padding: 20px;
+}
+
+.paper h2,
+.paper h3,
+.paper p {
+  margin: 0;
+}
+
+.waiting h2 {
+  font: 700 24px/29px var(--font-body);
+}
+
+.waiting p,
+.items p {
+  color: var(--color-muted-pine);
+}
+
+.rules {
+  display: grid;
+  gap: 10px;
+  padding: 12px 20px;
+  margin: 0;
+}
+
+.rule {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.rule img {
+  flex: none;
+}
+
+.rule > div {
+  display: grid;
+  gap: 3px;
+}
+
+.rule dt {
+  color: var(--color-muted-pine);
+  font: 500 16px/19px var(--font-body);
+}
+
+.rule dd {
+  margin: 0;
+  font: 700 20px/24px var(--font-body);
+}
+
+.menu {
+  padding: 0 20px 16px;
+}
+
+.menuItem {
+  display: grid;
+  box-sizing: content-box;
+  width: 100%;
+  min-height: 48px;
+  grid-template-columns: 24px 1fr 20px;
+  gap: 12px;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid rgb(0 75 59 / 18%);
+  background: transparent;
+  color: var(--color-pine);
+  text-align: left;
+  font: 700 17px/1.2 var(--font-body);
+  cursor: pointer;
+}
+
+.leave {
+  color: var(--color-paper);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.wishesArt {
+  width: 100%;
+  max-width: 260.189px;
+  aspect-ratio: 260.189 / 70;
+  align-self: center;
+}
+
+.gifts {
+  top: -38.686%;
+  left: 15.085%;
+  width: 69.828%;
+  height: 175.899%;
+  object-fit: contain;
+}
+
+.wishesStar {
+  top: 4.714%;
+  left: 8.882%;
+  width: 5.330%;
+}
+
+.wishesGold {
+  top: 11.314%;
+  left: 87.279%;
+  width: 3.838%;
+}
+
+.wishlist {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+}
+
+.comment,
+.items,
+.item {
+  display: grid;
+}
+
+.comment {
+  gap: 5px;
+  font: 700 16px/19px var(--font-body);
+}
+
+.comment textarea {
+  min-height: 104px;
+  padding-block-start: 11px;
+  resize: none;
+}
+
+.items {
+  gap: 8px;
+}
+
+.items h2,
+.item h3 {
+  font: 700 20px/24px var(--font-body);
+}
+
+.items > p {
+  font-size: 14px;
+  line-height: 17px;
+}
+
+.item {
+  gap: 7px;
+  padding: 16px;
+  border: 1px solid var(--color-pine);
+  border-radius: 16px;
+}
+
+.item button {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-pine);
+  font: 700 14px/17px var(--font-body);
+  cursor: pointer;
+}
+
+.back:focus-visible,
+.help:focus-visible,
+.menuItem:focus-visible,
+.item button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .menuItem:hover {
+    background: rgb(0 75 59 / 8%);
+  }
+
+  .item button:hover {
+    text-decoration: underline;
+  }
+}
+
+.menuItem img:last-child {
+  width: 20px;
+  height: auto;
+}
+
+/* Align font baselines with the Figma text slots. */
+.waiting p,
+.rule > div,
+.menuItem span,
+.leave span,
+.comment label,
+.items h2,
+.item h3,
+.item p,
+.addGift > span {
+  translate: 0 1px;
+}

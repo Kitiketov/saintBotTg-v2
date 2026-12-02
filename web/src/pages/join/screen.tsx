@@ -1,6 +1,7 @@
 import type { FormEvent, ReactNode } from 'react';
 
 import type { components } from '../../shared/api';
+import { formatBudget, formatExchangeDate } from '../../shared/lib/room-format';
 import calendar from '../../shared/assets/controls/date.svg';
 import coins from '../../shared/assets/controls/coins.svg';
 import ticket from '../../shared/assets/join/ticket.png';
@@ -26,28 +27,6 @@ type JoinConfirmationProps = StepProps & {
   displayName: components['schemas']['User']['display_name'];
   onSubmit: () => void;
 };
-
-const numberFormat = new Intl.NumberFormat('ru-RU', { useGrouping: true });
-
-function formatBudget(settings: components['schemas']['RoomSettings']) {
-  const { budget_min: min, budget_max: max, currency } = settings;
-  if (min == null && max == null) return null;
-  const amount = min == null
-    ? `до ${numberFormat.format(Number(max))}`
-    : max == null
-      ? `от ${numberFormat.format(Number(min))}`
-      : `${numberFormat.format(Number(min))}–${numberFormat.format(Number(max))}`;
-  if (!currency) return amount;
-  const currencyFormat = new Intl.NumberFormat('ru-RU', { style: 'currency', currency });
-  const symbol = currencyFormat.formatToParts(0).find((part) => part.type === 'currency');
-  return `${amount} ${symbol?.value ?? currency}`;
-}
-
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat('ru-RU', {
-    day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
-  }).format(new Date(value)).replace(/\sг\.$/, '');
-}
 
 function StepScreen({ step, onBack, children }: { step: 1 | 2 | 3; onBack: () => void; children: ReactNode }) {
   return (
@@ -124,7 +103,7 @@ export function JoinConfirmationScreen({ invitation, displayName, onSubmit, onBa
             {eventDate && (
               <div>
                 <img src={calendar} alt="" />
-                <div><dt>Дата обмена</dt><dd>{formatDate(eventDate)}</dd></div>
+                <div><dt>Дата обмена</dt><dd>{formatExchangeDate(eventDate)}</dd></div>
               </div>
             )}
           </dl>

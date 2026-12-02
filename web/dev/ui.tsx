@@ -93,6 +93,7 @@ function Catalog() {
         <a href="./create-room.html">Создание комнаты</a>
         <a href="./join.html">Вступление в комнату</a>
         <a href="./rooms.html">Мои комнаты</a>
+        <a href="./room.html">Комната участника</a>
       </section>
     </>
   );

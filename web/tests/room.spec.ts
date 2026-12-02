@@ -1,0 +1,41 @@
+import { expect, test } from '@playwright/test';
+
+import { compareWithFigma } from './figma';
+
+test('matches the Figma waiting room', async ({ page }, testInfo) => {
+  await page.goto('/dev/room.html');
+  await expect(page.getByRole('heading', { name: 'Ждём жеребьёвку' })).toBeVisible();
+  await compareWithFigma(page, testInfo, 'room-97-7118.png', 0.012);
+});
+
+test('matches the Figma wishlist editor', async ({ page }, testInfo) => {
+  await page.goto('/dev/room.html?wishes');
+  await expect(page.getByRole('heading', { name: 'МОИ ПОЖЕЛАНИЯ' })).toBeVisible();
+  await compareWithFigma(page, testInfo, 'room-wishes-97-7137.png', 0.012);
+});
+
+test('opens the waiting room from the list and saves a wishlist comment', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.goto('/dev/rooms.html');
+  await page.getByRole('button', { name: /Друзья 2027/ }).click();
+  await expect(page).toHaveURL(/\/dev\/room\.html\?id=/);
+  await expect(page.getByRole('heading', { name: 'Друзья 2027' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Участники · 8' })).toBeVisible();
+
+  const wishes = page.getByRole('button', { name: 'Мои пожелания' });
+  await wishes.click();
+  const comment = page.getByRole('textbox', { name: 'Комментарий для Санты' });
+  await comment.fill('Люблю книги');
+  await page.getByRole('button', { name: 'Сохранить', exact: true }).click();
+  await expect(page.getByRole('status')).toHaveText('Пожелания сохранены в демо.');
+  await wishes.click();
+  await expect(comment).toHaveValue('Люблю книги');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('respects room capabilities in the waiting screen', async ({ page }) => {
+  await page.goto('/dev/room.html?locked');
+  await expect(page.getByRole('heading', { name: 'Ждём жеребьёвку' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Мои пожелания' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Покинуть комнату' })).toHaveCount(0);
+});
