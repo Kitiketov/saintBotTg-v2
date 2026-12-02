@@ -88,7 +88,11 @@ function invitationFor(id: string, code: string): Invitation {
 
 export function getDemoInvitation(id: string): Invitation | null {
   const saved = sessionStorage.getItem(`kotanta-demo-invitation-${id}`);
-  if (saved) return invitationFor(id, saved);
+  if (saved) {
+    // Older demo sessions stored the room name together with the four-character code.
+    const legacyCode = /^.+-\s*([a-f0-9]{4})$/i.exec(saved.trim())?.[1];
+    return invitationFor(id, legacyCode?.toUpperCase() ?? saved);
+  }
   return saved === null && id === waitingRoom.id ? invitationFor(id, '7F2C9B41') : null;
 }
 

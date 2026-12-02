@@ -23,7 +23,11 @@ test('changes organizer settings and retains them on returning to the room', asy
 
 test('copies, rotates and revokes an organizer invitation after confirmation', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-  await page.addInitScript(() => Object.defineProperty(navigator, 'share', { value: undefined }));
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', { value: undefined });
+    const key = 'kotanta-demo-invitation-98f1c617-9a5d-49ff-b223-27b0e03e0001';
+    if (sessionStorage.getItem(key) === null) sessionStorage.setItem(key, 'ДРУЗЬЯ_2027-A5EA');
+  });
   await page.goto('/dev/room.html?organizer');
   await page.getByRole('button', { name: 'Приглашение', exact: true }).click();
   const code = page.locator('code');
@@ -31,15 +35,20 @@ test('copies, rotates and revokes an organizer invitation after confirmation', a
   await page.getByRole('button', { name: 'Назад' }).click();
   await expect(page.getByRole('heading', { name: 'Подготовка к игре' })).toBeVisible();
   await page.getByRole('button', { name: 'Приглашение', exact: true }).click();
-  await expect(code).toHaveText('7F2C9B41');
+  await expect(code).toHaveText('A5EA');
   await page.getByRole('button', { name: 'Скопировать код' }).click();
   await expect(page.getByRole('status')).toHaveText('Код скопирован.');
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('7F2C9B41');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('A5EA');
   await page.evaluate(() => navigator.clipboard.writeText(''));
   await page.getByRole('button', { name: 'Поделиться приглашением' }).click();
   await expect(page.getByRole('status')).toHaveText('Код скопирован.');
   const firstCode = await code.innerText();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(firstCode);
+  const joinPath = '/dev/join.html?code=' + encodeURIComponent(firstCode);
+  await page.goto(joinPath);
+  await page.getByRole('button', { name: /Далее/ }).click();
+  await expect(page.getByRole('heading', { name: 'Друзья 2027', exact: true })).toBeVisible();
+  await page.goto('/dev/room.html?invite');
   await page.getByRole('button', { name: 'Обновить код приглашения' }).click();
   await page.getByRole('dialog', { name: 'Обновить приглашение?' }).getByRole('button', { name: 'Обновить код' }).click();
   await expect(code).toHaveText(/^[A-F0-9]{8}$/);
@@ -49,7 +58,7 @@ test('copies, rotates and revokes an organizer invitation after confirmation', a
   await page.getByRole('button', { name: 'Создать приглашение' }).click();
   await page.getByRole('dialog', { name: 'Создать приглашение?' }).getByRole('button', { name: 'Создать приглашение' }).click();
   await expect(code).toHaveText(/^[A-F0-9]{8}$/);
-  await page.goto('/dev/join.html?code=' + encodeURIComponent(firstCode));
+  await page.goto(joinPath);
   await page.getByRole('button', { name: /Далее/ }).click();
   await expect(page.getByRole('alert')).toHaveText('Приглашение не найдено');
 });
