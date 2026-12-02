@@ -1,8 +1,4 @@
-<p align="center">
-  <strong>🎄 SECRET SANTA</strong>
-</p>
-
-# Тайный Санта
+# ![Тайный Санта](docs/assets/readme-banner.svg)
 
 [![Platform](https://img.shields.io/badge/platform-Telegram-229ED9)](https://core.telegram.org/bots/webapps) [![Backend](https://img.shields.io/badge/backend-FastAPI-009688)](https://fastapi.tiangolo.com/) [![Language](https://img.shields.io/badge/language-Python-3776AB)](https://www.python.org/) [![Frontend](https://img.shields.io/badge/frontend-React%20%2B%20TypeScript-61DAFB)](https://react.dev/) [![Database](https://img.shields.io/badge/database-PostgreSQL-316192)](https://www.postgresql.org/) [![Storage](https://img.shields.io/badge/storage-S3-569A31)](https://aws.amazon.com/s3/) [![Monitoring](https://img.shields.io/badge/monitoring-Prometheus%20%2B%20Grafana-F46800)](docs/observability.md) ![Status](https://img.shields.io/badge/status-scaffold-yellow)
 
