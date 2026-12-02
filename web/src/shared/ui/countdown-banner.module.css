@@ -1,0 +1,77 @@
+.countdown {
+  position: relative;
+  container-type: inline-size;
+  flex: none;
+  aspect-ratio: 394 / 146;
+}
+
+.countdown img {
+  display: block;
+}
+
+.banner {
+  position: relative;
+  width: calc(286 / 394 * 100%);
+  margin: calc(1 / 394 * 100cqw) auto 0;
+  color: var(--color-pine);
+  text-align: center;
+}
+
+.bannerArt {
+  width: 100%;
+  height: auto;
+}
+
+.until,
+.days,
+.digits {
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.until,
+.days {
+  font-family: var(--font-countdown-label);
+  font-weight: 400;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+
+.until {
+  top: calc(27.16 / 394 * 100cqw);
+  font-size: calc(13.581 / 394 * 100cqw);
+}
+
+.days {
+  top: calc(117.25 / 394 * 100cqw);
+  font-size: calc(16.298 / 394 * 100cqw);
+}
+
+.digits {
+  top: calc(71.897 / 394 * 100cqw);
+  display: flex;
+  gap: calc(5.433 / 394 * 100cqw);
+}
+
+.digits img {
+  height: calc(62.474 / 394 * 100cqw);
+  width: auto;
+}
+
+.countdownStarLeft,
+.countdownStarRight {
+  position: absolute;
+  top: calc(52 / 394 * 100cqw);
+  height: auto;
+}
+
+.countdownStarLeft {
+  left: calc(5 / 394 * 100%);
+  width: calc(23.423 / 394 * 100%);
+}
+
+.countdownStarRight {
+  right: calc(7.1 / 394 * 100%);
+  width: calc(21.896 / 394 * 100%);
+}

@@ -1,6 +1,6 @@
 import { createRoot } from 'react-dom/client';
 
-import { ActionButton, Field, TextArea } from '../src/shared/ui';
+import { ActionButton, CountdownBanner, CountdownDigit, Field, TextArea } from '../src/shared/ui';
 import type { ActionVariant } from '../src/shared/ui';
 
 import '../src/shared/ui/fonts.css';
@@ -22,6 +22,22 @@ function Catalog() {
   return (
     <>
       <h1>Компоненты Kotanta</h1>
+      <section id="countdown" aria-labelledby="countdown-title">
+        <h2 id="countdown-title">До Нового года</h2>
+        <div className="countdown-example">
+          <CountdownBanner days={100} />
+        </div>
+        <ul className="digit-examples" aria-label="Авторские цифры">
+          {Array.from({ length: 10 }, (_, digit) => (
+            <li key={digit}>
+              <figure>
+                <CountdownDigit digit={digit} />
+                <figcaption>{digit}</figcaption>
+              </figure>
+            </li>
+          ))}
+        </ul>
+      </section>
       <section>
         <h2>Кнопки</h2>
         {(Object.entries(actions) as [ActionVariant, string][]).map(([variant, label]) => (

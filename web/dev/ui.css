@@ -27,3 +27,32 @@ section h2 {
   font: 30px/1.5 var(--font-display);
   overflow-wrap: anywhere;
 }
+
+.countdown-example {
+  width: min(100%, 394px);
+  background: linear-gradient(90deg, var(--color-home-start), var(--color-home-end));
+}
+
+.digit-examples {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+  gap: 12px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.digit-examples figure {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  margin: 0;
+  background: var(--color-paper);
+}
+
+.digit-examples img {
+  display: block;
+  width: auto;
+  height: 40px;
+}
