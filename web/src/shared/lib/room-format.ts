@@ -32,3 +32,10 @@ export function formatParticipantCount(count: number) {
   if (form === 'few') return `${count} участника`;
   return `${count} участников`;
 }
+
+export function formatPlayerCount(count: number) {
+  const form = plural.select(count);
+  if (form === 'one') return `${count} игрок`;
+  if (form === 'few') return `${count} игрока`;
+  return `${count} игроков`;
+}

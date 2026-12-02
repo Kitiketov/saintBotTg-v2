@@ -107,7 +107,7 @@ export function WaitingRoomScreen({ room, onBack, onWishes, onMembers, onLeave, 
         <RoomRules settings={room.settings} />
         <div className={styles.menu}>
           {room.capabilities.edit_wishlist && <MenuItem label="Мои пожелания" icon={menuGift} onClick={onWishes} />}
-          <MenuItem label={`Участники · ${room.stats.participants}`} icon={people} onClick={onMembers} />
+          <MenuItem label="Состав комнаты" icon={people} onClick={onMembers} />
         </div>
       </div>
       {onLeave && (

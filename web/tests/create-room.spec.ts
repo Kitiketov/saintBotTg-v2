@@ -90,12 +90,12 @@ test('creates an invitation after correcting the budget and preserving the draft
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await page.getByRole('button', { name: 'Готово' }).click();
   await expect(page.getByRole('heading', { name: 'Комната Друзья 2027' })).toHaveText('КОМНАТА#ДРУЗЬЯ_2027');
-  await expect(page.getByRole('button', { name: 'Участники · 1' })).toBeVisible();
+  await expect(page.getByText('1 игрок', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Начать жеребьёвку' })).toHaveCount(0);
 
   await page.goto('/dev/rooms.html');
   await expect(page.getByRole('button', { name: /^Друзья 2027/ })).toHaveCount(2);
   await expect(page.getByRole('button', { name: /^Друзья 2027.*Код 7F2C6B42/ })).toBeVisible();
   await page.getByRole('button', { name: new RegExp('^Друзья 2027.*Код ' + invitationCode) }).click();
-  await expect(page.getByRole('button', { name: 'Участники · 1' })).toBeVisible();
+  await expect(page.getByText('1 игрок', { exact: true })).toBeVisible();
 });

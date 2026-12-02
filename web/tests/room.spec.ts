@@ -220,7 +220,7 @@ test('opens the waiting room from the list and saves a wishlist comment', async 
   await page.getByRole('button', { name: /Друзья 2027/ }).click();
   await expect(page).toHaveURL(/\/dev\/room\.html\?id=/);
   await expect(page.getByRole('heading', { name: 'Комната Друзья 2027' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Участники · 8' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Состав комнаты' })).toBeVisible();
 
   const wishes = page.getByRole('button', { name: 'Мои пожелания' });
   await wishes.click();

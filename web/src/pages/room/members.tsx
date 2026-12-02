@@ -51,13 +51,14 @@ export function MembersScreen({ room, members, onBack, onRemove, onRoleChange }:
             {members.map((member) => {
               const self = member.id === room.my_membership.id;
               const role = member.role === 'admin' ? (self ? 'Организатор' : 'Администратор') : '';
-              const wishlist = member.wishlist_filled ? 'Пожелания заполнены' : 'Пожелания не заполнены';
+              const participation = !member.participates ? 'Не участвует в обмене'
+                : member.wishlist_filled ? 'Пожелания заполнены' : 'Пожелания не заполнены';
               return (
                 <li className={styles.row} key={member.id}>
                   <img src={people} alt="" />
                   <div className={styles.rowText}>
                     <strong>{member.display_name}{self && ' · ты'}</strong>
-                    <span>{role ? `${role} · ${wishlist.toLowerCase()}` : wishlist}</span>
+                    <span>{role ? `${role} · ${participation.toLowerCase()}` : participation}</span>
                   </div>
                   {!self && (manageAdmins || canRemove(member)) && (
                     <button

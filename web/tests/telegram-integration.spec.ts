@@ -24,6 +24,25 @@ async function telegram(page: Page, startCode?: string) {
   });
 }
 
+test('distinguishes an organizer from players while waiting for the draw', async ({ page }) => {
+  await telegram(page);
+  const organizer = { ...room.my_membership, role: 'admin', participates: false };
+  await page.route('**/api/v1/rooms/' + roomId, (route) => route.fulfill({ json: {
+    ...room, my_membership: organizer, stats: { ...room.stats, participants: 0 },
+    capabilities: { start_draw: false },
+  } }));
+  await page.route('**/api/v1/rooms/' + roomId + '/members', (route) => route.fulfill({ json: [organizer] }));
+
+  await page.goto('/rooms/' + roomId);
+  await expect(page.getByText('0 игроков', { exact: true })).toBeVisible();
+  await expect(page.getByText('Для жеребьёвки нужно хотя бы 2 игрока.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Начать жеребьёвку' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Состав комнаты' }).click();
+  const members = page.getByRole('list', { name: 'Список участников' });
+  await expect(members.getByRole('listitem')).toHaveCount(1);
+  await expect(members.getByRole('listitem')).toContainText('Организатор · не участвует в обмене');
+});
+
 for (const { platform, version, expected } of [
   { platform: 'android', version: '8.0', expected: 'expand,#00483a,fullscreen' },
   { platform: 'ios', version: '7.10', expected: 'expand' },

@@ -5,7 +5,7 @@ import gift from '../../shared/assets/room/gift-24.svg';
 import people from '../../shared/assets/room/people-24.svg';
 import ready from '../../shared/assets/room/ready.svg';
 import reminder from '../../shared/assets/room/reminder.svg';
-import { formatParticipantCount } from '../../shared/lib/room-format';
+import { formatPlayerCount } from '../../shared/lib/room-format';
 import { ActionButton, ArtScreen } from '../../shared/ui';
 import { GameRulesSheet } from './game-rules';
 import { GiftCard } from './gift-card';
@@ -60,7 +60,10 @@ export function PlayRoomScreen({ room, onBack, onInvite, onSettings, onStart, on
         ) : (
           <div className={styles.progress}>
             <h2>{title}</h2>
-            <strong>{formatParticipantCount(stats.participants)}</strong>
+            <strong>{formatPlayerCount(stats.participants)}</strong>
+            {registering && !capabilities.start_draw && stats.participants < 2 && (
+              <p>Для жеребьёвки нужно хотя бы 2 игрока.</p>
+            )}
             {stats.participants > 0 && (
               <>
                 <p>{progress} из {stats.participants} {registering ? 'заполнили пожелания' : 'подготовили подарки'}</p>
@@ -73,7 +76,7 @@ export function PlayRoomScreen({ room, onBack, onInvite, onSettings, onStart, on
         <RoomRules settings={room.settings} />
         <div className={`${roomStyles.menu} ${styles.menu}`}>
           {capabilities.edit_wishlist && !registering && <MenuItem label="Мои пожелания" icon={gift} onClick={onWishes} />}
-          <MenuItem label={`Участники · ${stats.participants}`} icon={people} onClick={onMembers} />
+          <MenuItem label="Состав комнаты" icon={people} onClick={onMembers} />
           {capabilities.edit_wishlist && registering && <MenuItem label="Мои пожелания" icon={gift} onClick={onWishes} />}
         </div>
         {capabilities.start_draw && <ActionButton onClick={onStart}>Начать жеребьёвку</ActionButton>}

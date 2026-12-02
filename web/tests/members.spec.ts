@@ -22,7 +22,7 @@ for (const { step, reference } of frames) {
 test('updates the demo membership and restores focus on a narrow screen', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 680 });
   await page.goto('/dev/room.html');
-  await page.getByRole('button', { name: 'Участники · 8' }).click();
+  await page.getByRole('button', { name: 'Состав комнаты' }).click();
   const list = page.getByRole('list', { name: 'Список участников' });
   await expect(list.getByRole('listitem')).toHaveCount(8);
   await expect(list.getByRole('button', { name: 'Действия: Александр' })).toHaveCount(0);
@@ -60,7 +60,7 @@ test('updates the demo membership and restores focus on a narrow screen', async 
   await expect(list.getByRole('listitem')).toHaveCount(7);
   await expect(page.getByText('5 из 7 заполнили пожелания')).toBeVisible();
   await page.getByRole('button', { name: 'Друзья 2027' }).click();
-  await expect(page.getByRole('button', { name: 'Участники · 7' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Состав комнаты' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
