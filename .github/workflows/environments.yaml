@@ -112,8 +112,8 @@ jobs:
         env:
           PUBLIC_URL: ${{ inputs.stack == 'prod' && 'https://kotanta.ru' || 'https://dev.kotanta.ru' }}
         run: |
-          curl_options=(--retry 4 --retry-all-errors --retry-delay 3 --connect-timeout 5 --max-time 10 --silent --show-error)
-          echo "Checking $PUBLIC_URL/"
+          curl_options=(--ipv4 --retry 4 --retry-all-errors --retry-delay 3 --connect-timeout 5 --max-time 10 --silent --show-error)
+          echo "Checking $PUBLIC_URL/ over IPv4"
           page="$(curl "${curl_options[@]}" --fail "$PUBLIC_URL/")"
           grep -q '<div id="root"' <<< "$page"
           echo "Checking $PUBLIC_URL/api/v1/users/me (expected HTTP 401)"
