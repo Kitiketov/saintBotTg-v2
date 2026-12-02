@@ -1,5 +1,7 @@
 import logging
+from base64 import urlsafe_b64encode
 from typing import Any
+from urllib.parse import urlencode
 
 from aiohttp import ClientError, ClientSession
 
@@ -41,13 +43,16 @@ def classify(status: int, body: object) -> Delivery:
 
 
 class TelegramSender(NotificationSender):
-    def __init__(self, token: str, session: ClientSession, metrics: Metrics) -> None:
+    def __init__(
+        self, token: str, session: ClientSession, metrics: Metrics, web_origin: str | None = None
+    ) -> None:
         self._endpoint = f"https://api.telegram.org/bot{token}"
         self._session = session
         self._metrics = metrics
+        self._web_origin = web_origin
 
     async def send(self, job: Job) -> Delivery:
-        method, payload = telegram_payload(job)
+        method, payload = telegram_payload(job, self._web_origin)
         try:
             async with self._session.post(
                 f"{self._endpoint}/{method}",
@@ -72,9 +77,20 @@ class TelegramSender(NotificationSender):
         return result
 
 
-def telegram_payload(job: Job) -> tuple[str, dict[str, Any]]:
+def telegram_payload(job: Job, web_origin: str | None = None) -> tuple[str, dict[str, Any]]:
     if job.content is None:
-        return "sendMessage", {"text": MESSAGES[job.event]}
+        payload: dict[str, Any] = {"text": MESSAGES[job.event]}
+        if job.event is Event.DRAW_STARTED and job.room_id is not None:
+            compact_id = urlsafe_b64encode(job.room_id.bytes).decode("ascii").rstrip("=")
+            # The chatbot consumes the existing Click callback for Action.REVEAL.
+            rows: list[list[dict[str, Any]]] = [
+                [{"text": "Открыть конверт в боте", "callback_data": f"s:re:{compact_id}:"}]
+            ]
+            if web_origin:
+                url = f"{web_origin}/?{urlencode({'room_id': str(job.room_id)})}"
+                rows.insert(0, [{"text": "Открыть Mini App", "web_app": {"url": url}}])
+            payload["reply_markup"] = {"inline_keyboard": rows}
+        return "sendMessage", payload
     content = job.content
     keyboard = {}
     if content.get("button_url"):

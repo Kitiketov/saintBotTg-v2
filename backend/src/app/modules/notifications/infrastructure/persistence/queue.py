@@ -119,7 +119,14 @@ class SqlAlchemyJobQueue(JobQueue):
                 }
             )
         return Job(
-            model.id, model.user_id, Event(model.event), chat_id, model.attempts, token, content
+            model.id,
+            model.user_id,
+            Event(model.event),
+            chat_id,
+            model.attempts,
+            token,
+            content=content,
+            room_id=model.room_id,
         )
 
     async def finish(self, job: Job, delivery: Delivery, now: datetime) -> bool:

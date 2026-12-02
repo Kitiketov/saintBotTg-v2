@@ -1,4 +1,4 @@
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from aiohttp import ClientSession, web
@@ -6,7 +6,11 @@ from aiohttp.test_utils import TestServer
 
 from app.infrastructure.observability.metrics import Metrics
 from app.modules.notifications.domain.job import Event, Job
-from app.modules.notifications.infrastructure.channels.telegram import TelegramSender, classify
+from app.modules.notifications.infrastructure.channels.telegram import (
+    TelegramSender,
+    classify,
+    telegram_payload,
+)
 from app.modules.rooms.domain.services.draw import draw_pairs
 
 
@@ -25,6 +29,25 @@ def test_telegram_retry_after_and_terminal_failures_are_distinguished() -> None:
     assert classify(503, {}).retryable
     assert not classify(403, {}).retryable
     assert classify(200, {"ok": True}).error is None
+
+
+def test_draw_notification_buttons_target_the_room_and_the_chat_envelope() -> None:
+    room_id = UUID(int=1)
+    job = Job(uuid4(), uuid4(), Event.DRAW_STARTED, 12345, 1, uuid4(), room_id=room_id)
+
+    method, payload = telegram_payload(job, "https://dev.santa.test")
+
+    assert method == "sendMessage"
+    assert set(payload) == {"text", "reply_markup"}
+    assert payload["reply_markup"]["inline_keyboard"] == [
+        [
+            {
+                "text": "Открыть Mini App",
+                "web_app": {"url": f"https://dev.santa.test/?room_id={room_id}"},
+            }
+        ],
+        [{"text": "Открыть конверт в боте", "callback_data": "s:re:AAAAAAAAAAAAAAAAAAAAAQ:"}],
+    ]
 
 
 @pytest.mark.asyncio

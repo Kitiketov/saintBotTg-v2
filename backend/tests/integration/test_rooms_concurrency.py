@@ -271,6 +271,7 @@ async def test_expired_jobs_are_reclaimed_and_429_delays_every_worker(room: Room
         original = await first.queue.claim(now)
         await first.commit()
     assert original is not None
+    assert original.room_id == room.room_id
     async with second:
         assert await second.queue.claim(now + timedelta(seconds=2)) is None
         reclaimed = await second.queue.claim(now + timedelta(seconds=61))

@@ -557,7 +557,9 @@ async def test_deep_link_previews_before_join_and_photo_uses_authorized_api() ->
         assert bot.button("Подтвердить вступление")
         assert ("POST", "/api/v1/rooms/join") not in calls
         await bot.click(1002, bot.button("Подтвердить вступление"))
-        await bot.click(1002, bot.button("Открыть конверт"))
+        notification_callback = f"s:re:{compact(ROOM_ID)}:"
+        assert bot.button("Открыть конверт") == notification_callback
+        await bot.click(1002, notification_callback)
         assert "Получатель" in bot.recorded.messages[-1].text
         assert bot.recorded.messages[-1].protect_content is True
         await bot.click(1002, bot.button("Фото 1"))
