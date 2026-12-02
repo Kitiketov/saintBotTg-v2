@@ -205,6 +205,19 @@ button.ready[aria-pressed='true'] {
   font: 500 18px/22px var(--font-body);
 }
 
+.recipientProfile {
+  justify-self: start;
+  color: inherit;
+  font: 600 17px/22px var(--font-body);
+  text-underline-offset: 3px;
+}
+
+.recipientTitle[data-has-profile='true'] p {
+  margin-top: 5px;
+  color: var(--color-cream);
+  font: 500 14px/19px var(--font-body);
+}
+
 .celebrationCard {
   gap: 16px;
   padding-block: 24px 20px;

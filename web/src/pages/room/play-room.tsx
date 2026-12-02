@@ -11,6 +11,7 @@ import { GameRulesSheet } from './game-rules';
 import { GiftCard } from './gift-card';
 import { RoomArt } from './room-art';
 import { RoomLayout } from './screen-layout';
+import { TelegramProfileLink } from './telegram-profile-link';
 import { MenuItem, RoomRules, RoomTitle } from './waiting';
 import styles from './play-room.module.css';
 import roomStyles from './room.module.css';
@@ -124,11 +125,17 @@ export function DrawCelebration({ roomName, onOpen, onLater }: { roomName: strin
   );
 }
 
-export function RecipientScreen({ room, data, onBack }: { room: Room; data: Recipient; onBack: () => void }) {
+export function RecipientScreen({ room, data, telegramUsername, onBack }: {
+  room: Room;
+  data: Recipient;
+  telegramUsername?: string;
+  onBack: () => void;
+}) {
   return (
     <RoomLayout compact backLabel={room.name} onBack={onBack}>
-      <header className={styles.recipientTitle}>
+      <header className={styles.recipientTitle} data-has-profile={Boolean(telegramUsername)}>
         <h1><span>ТЫ ДАРИШЬ</span><strong>{data.recipient.display_name}</strong></h1>
+        {telegramUsername && <TelegramProfileLink username={telegramUsername} className={styles.recipientProfile} />}
         <p>Пожелания получателя</p>
       </header>
       <RoomArt scene="recipient" />

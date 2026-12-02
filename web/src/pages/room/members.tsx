@@ -10,15 +10,17 @@ import { formatParticipantCount } from '../../shared/lib/room-format';
 import { DisplayTitle } from '../../shared/ui';
 import { MemberActions } from './member-actions';
 import { RoomLayout } from './screen-layout';
+import { TelegramProfileLink } from './telegram-profile-link';
 import styles from './members.module.css';
 import roomStyles from './room.module.css';
 
 type Room = components['schemas']['RoomDetail'];
 type Member = components['schemas']['Membership'];
 
-export function MembersScreen({ room, members, onBack, onRemove, onRoleChange }: {
+export function MembersScreen({ room, members, telegramUsernames, onBack, onRemove, onRoleChange }: {
   room: Pick<Room, 'name' | 'my_membership' | 'stats' | 'capabilities'>;
   members: Member[];
+  telegramUsernames?: Readonly<Record<string, string>>;
   onBack: () => void;
   onRemove: (memberId: Member['id']) => void;
   onRoleChange: (memberId: Member['id'], role: Member['role']) => void;
@@ -50,6 +52,7 @@ export function MembersScreen({ room, members, onBack, onRemove, onRoleChange }:
           <ul className={styles.list} aria-label="Список участников" tabIndex={0} ref={list}>
             {members.map((member) => {
               const self = member.id === room.my_membership.id;
+              const telegramUsername = telegramUsernames?.[member.user_id];
               const role = member.role === 'admin' ? (self ? 'Организатор' : 'Администратор') : '';
               const participation = !member.participates ? 'Не участвует в обмене'
                 : member.wishlist_filled ? 'Пожелания заполнены' : 'Пожелания не заполнены';
@@ -58,6 +61,7 @@ export function MembersScreen({ room, members, onBack, onRemove, onRoleChange }:
                   <img src={people} alt="" />
                   <div className={styles.rowText}>
                     <strong>{member.display_name}{self && ' · ты'}</strong>
+                    {telegramUsername && <TelegramProfileLink username={telegramUsername} className={styles.profile} />}
                     <span>{role ? `${role} · ${participation.toLowerCase()}` : participation}</span>
                   </div>
                   {!self && (manageAdmins || canRemove(member)) && (
