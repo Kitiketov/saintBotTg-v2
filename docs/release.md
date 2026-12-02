@@ -16,14 +16,15 @@
 `SANTA_TELEGRAM_PUBLICATION_OWNER_ID`. В BotFather у тестового бота установи
 `https://dev.kotanta.ru` как Main Mini App. Для проверки `/invite` включи
 Inline Mode командой `/setinline`. Чтобы применить новый токен на текущей
-версии стенда, выполни на VPS:
+версии стенда, передай его через SSH без вывода команды в журнал:
 
-```sh
-cd /opt/kotanta-dev/current
-docker compose --env-file /opt/kotanta-dev/.env -p kotanta-dev \
-  -f infra/compose.yaml -f infra/compose.dev.yaml \
-  --profile media --profile bot up --build --wait api worker bot
+```powershell
+[System.Net.NetworkCredential]::new('', (Read-Host 'Вставь токен тестового бота' -AsSecureString)).Password | ssh -T -i "$env:USERPROFILE\.ssh\kotanta_deploy" root@31.76.27.145 "runuser -u kotanta-deploy -- /usr/local/sbin/kotanta-dev-set-token"
 ```
+
+На VPS `/usr/local/sbin/kotanta-dev-set-token` устанавливается администратором
+из `scripts/set_dev_token.sh` с правами `755`. Скрипт проверяет токен через
+`getMe`, обновляет серверный `.env` и применяет конфигурацию API, worker и бота.
 
 ## Нагрузка
 

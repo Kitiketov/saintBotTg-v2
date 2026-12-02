@@ -6,7 +6,11 @@ services:
     restart: unless-stopped
     environment:
       SANTA_TRUSTED_PROXIES: 172.31.247.2
-    networks: [private, egress, proxy]
+    networks: !override
+      private:
+      egress:
+      proxy:
+        ipv4_address: 172.31.247.3
 
   worker:
     restart: unless-stopped
