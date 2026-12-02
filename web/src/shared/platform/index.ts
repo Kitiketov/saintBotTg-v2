@@ -7,12 +7,8 @@ type BackButton = {
 
 type WebApp = {
   initData?: string;
-  platform?: string;
   ready?(): void;
   expand?(): void;
-  isVersionAtLeast?(version: string): boolean;
-  setHeaderColor?(color: string): void;
-  requestFullscreen?(): void;
   BackButton?: BackButton;
 };
 
@@ -52,19 +48,9 @@ export function telegramStartCode() {
   return start && /^[A-Z2-7]{8}$/.test(start) ? start : undefined;
 }
 
-export function showTelegramApp(headerColor: string) {
-  const app = webApp();
-  app?.ready?.();
-  app?.expand?.();
-  if (!app || !['android', 'android_x', 'ios'].includes(app.platform ?? '')) return;
-  if (app.isVersionAtLeast?.('8.0') === false) return;
-
-  try {
-    if (headerColor) app.setHeaderColor?.(headerColor);
-    app.requestFullscreen?.();
-  } catch {
-    // The expanded viewport remains available on clients that reject fullscreen.
-  }
+export function showTelegramApp() {
+  webApp()?.ready?.();
+  webApp()?.expand?.();
 }
 
 export function bindTelegramBack(handler?: () => void) {

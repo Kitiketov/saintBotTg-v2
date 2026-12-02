@@ -8,7 +8,7 @@ body {
 }
 
 :root {
-  --app-viewport-height: min(var(--tg-viewport-stable-height, 100dvh), 100dvh);
+  --app-viewport-height: var(--tg-viewport-stable-height, 100dvh);
   --app-safe-top: max(env(safe-area-inset-top, 0px), var(--tg-safe-area-inset-top, 0px), var(--tg-content-safe-area-inset-top, 0px));
   --app-safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--tg-safe-area-inset-bottom, 0px), var(--tg-content-safe-area-inset-bottom, 0px));
   --app-safe-left: max(env(safe-area-inset-left, 0px), var(--tg-safe-area-inset-left, 0px), var(--tg-content-safe-area-inset-left, 0px));

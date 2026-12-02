@@ -43,32 +43,6 @@ test('distinguishes an organizer from players while waiting for the draw', async
   await expect(members.getByRole('listitem')).toContainText('Организатор · не участвует в обмене');
 });
 
-for (const { platform, version, expected } of [
-  { platform: 'android', version: '8.0', expected: 'expand,#00483a,fullscreen' },
-  { platform: 'ios', version: '7.10', expected: 'expand' },
-  { platform: 'tdesktop', version: '8.0', expected: 'expand' },
-]) {
-  test(`sets the Telegram viewport on ${platform} ${version}`, async ({ page }) => {
-    await page.addInitScript(({ platform, version }) => {
-      const calls: string[] = [];
-      const record = (call: string) => {
-        calls.push(call);
-        document.documentElement.dataset.viewportCalls = calls.join(',');
-      };
-      Object.defineProperty(window, 'Telegram', { value: { WebApp: {
-        platform, initData: 'hash=test-fixture',
-        expand: () => record('expand'),
-        isVersionAtLeast: (minimum: string) => Number.parseInt(version) >= Number.parseInt(minimum),
-        setHeaderColor: record,
-        requestFullscreen: () => record('fullscreen'),
-      } } });
-    }, { platform, version });
-    await page.route('**/api/v1/auth/telegram', (route) => route.fulfill({ json: user }));
-    await page.goto('/');
-    await expect(page.locator('html')).toHaveAttribute('data-viewport-calls', expected);
-  });
-}
-
 test('corrects rejected room settings and copies the Telegram invitation link', async ({ page, context }) => {
   await telegram(page);
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
