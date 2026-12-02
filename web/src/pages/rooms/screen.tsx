@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import type { KeyboardEvent, MouseEvent } from 'react';
+import type { KeyboardEvent } from 'react';
 
 import type { components } from '../../shared/api';
 import back from '../../shared/assets/controls/back.svg';
@@ -7,7 +7,7 @@ import gifts from '../../shared/assets/home/winter-gifts.png';
 import goldStar from '../../shared/assets/rooms/gold-star.svg';
 import arrow from '../../shared/assets/rooms/row-arrow.svg';
 import star from '../../shared/assets/rooms/star.svg';
-import { ActionButton, ActionLink, ArtScreen } from '../../shared/ui';
+import { ActionButton, ActionLink, ArtScreen, BottomSheet } from '../../shared/ui';
 import styles from './rooms.module.css';
 
 type Room = components['schemas']['RoomSummary'];
@@ -81,12 +81,6 @@ export function RoomsScreen({ entries, initialTab = 'active', initiallyAdding = 
     dialogTitle.current?.focus();
   }
 
-  function dismissFromBackdrop(event: MouseEvent<HTMLDialogElement>) {
-    if (event.target === event.currentTarget && event.clientY < event.currentTarget.getBoundingClientRect().top) {
-      event.currentTarget.close();
-    }
-  }
-
   function moveBetweenTabs(event: KeyboardEvent<HTMLButtonElement>) {
     let next: RoomsTab;
     if (event.key === 'Home') next = 'active';
@@ -151,16 +145,12 @@ export function RoomsScreen({ entries, initialTab = 'active', initiallyAdding = 
           </div>
         </section>
       </div>
-      <dialog className={styles.sheet} ref={dialog} aria-labelledby={`${id}-add-title`} onClick={dismissFromBackdrop}>
-        <div className={styles.sheetContent}>
-          <div className={styles.handle} aria-hidden="true"><span /></div>
-          <h2 id={`${id}-add-title`} tabIndex={-1} ref={dialogTitle}>Новая комната</h2>
-          <p>Создай свою игру или вступи по приглашению.</p>
-          <ActionLink className={styles.createAction} to="/rooms/new" reloadDocument>Создать комнату</ActionLink>
-          <ActionLink variant="homeSecondary" to="/rooms/join" reloadDocument>ПРИСОЕДИНИТЬСЯ</ActionLink>
-          <ActionButton variant="text" onClick={() => dialog.current?.close()}>Отмена</ActionButton>
-        </div>
-      </dialog>
+      <BottomSheet title="Новая комната" titleRef={dialogTitle} dialogRef={dialog}>
+        <p className={styles.sheetDescription}>Создай свою игру или вступи по приглашению.</p>
+        <ActionLink className={styles.createAction} to="/rooms/new" reloadDocument>Создать комнату</ActionLink>
+        <ActionLink variant="homeSecondary" to="/rooms/join" reloadDocument>ПРИСОЕДИНИТЬСЯ</ActionLink>
+        <ActionButton variant="text" onClick={() => dialog.current?.close()}>Отмена</ActionButton>
+      </BottomSheet>
     </ArtScreen>
   );
 }

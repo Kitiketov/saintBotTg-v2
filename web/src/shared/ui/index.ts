@@ -6,3 +6,4 @@ export { DisplayTitle } from './display-title';
 export { StepNavigation } from './step-navigation';
 export { CountdownBanner, CountdownDigit } from './countdown-banner';
 export { Switch } from './switch';
+export { BottomSheet } from './bottom-sheet';

@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import type { components } from '../src/shared/api';
-import { WaitingRoomScreen, WishlistScreen } from '../src/pages/room';
+import { GiftEditor, WaitingRoomScreen, WishlistScreen } from '../src/pages/room';
 import { demoRooms, waitingRoom } from './room-data';
 
 import '../src/shared/ui/fonts.css';
@@ -13,16 +13,30 @@ import './rooms.css';
 const params = new URLSearchParams(location.search);
 const entry = demoRooms.find(({ room }) => room.id === (params.get('id') ?? waitingRoom.id));
 const defaultComment = 'Люблю читать фантастику и играть с друзьями. Лучше без сладостей.';
-const items: components['schemas']['Wishlist']['items'] = [
+type Gift = components['schemas']['WishlistItem'];
+type GiftRequest = components['schemas']['WishlistItemRequest'];
+const initialItems: Gift[] = [
   { id: '98f1c617-9a5d-49ff-b223-27b0e03e0004', title: 'Книга', comment: 'Фантастика или подарочное издание', url: null, position: 0, media: [] },
   { id: '98f1c617-9a5d-49ff-b223-27b0e03e0005', title: 'Настольная игра', comment: 'Для компании друзей', url: null, position: 1, media: [] },
 ];
 
 function RoomDemo() {
-  const [view, setView] = useState(params.has('wishes') && !params.has('locked') ? 'wishes' : 'waiting');
+  const initiallyAdding = params.has('gift') && !params.has('locked');
+  const [view, setView] = useState((params.has('wishes') && !params.has('locked')) || initiallyAdding ? 'wishes' : 'waiting');
   const [comment, setComment] = useState(defaultComment);
   const [draft, setDraft] = useState(defaultComment);
   const [message, setMessage] = useState('');
+  const [items, setItems] = useState(initialItems);
+  const [editor, setEditor] = useState<{ item?: Gift } | null>(initiallyAdding ? {} : null);
+  const photoUrls = useRef(new Set<string>());
+
+  useEffect(() => {
+    const urls = photoUrls.current;
+    return () => {
+      for (const url of urls) URL.revokeObjectURL(url);
+      urls.clear();
+    };
+  }, []);
 
   if (!entry || entry.room.status !== 'registration') {
     return <p>Это состояние комнаты появится в следующем демо. <a href="/rooms">Мои комнаты</a></p>;
@@ -48,6 +62,33 @@ function RoomDemo() {
     window.scrollTo(0, 0);
   }
 
+  function releasePhotos(photos: Gift['media'], retainedIds: string[] = []) {
+    for (const photo of photos) {
+      if (!retainedIds.includes(photo.id) && photoUrls.current.delete(photo.url)) URL.revokeObjectURL(photo.url);
+    }
+  }
+
+  function saveGift({ title, comment, url, media_ids: ids = [] }: GiftRequest, files: ReadonlyMap<string, File>) {
+    const previous = editor?.item;
+    const media = ids.flatMap((id) => {
+      const file = files.get(id);
+      if (!file) return previous?.media.filter((photo) => photo.id === id) ?? [];
+      const url = URL.createObjectURL(file);
+      photoUrls.current.add(url);
+      return [{ id, url, mime_type: file.type, size_bytes: file.size }];
+    });
+    const gift: Gift = {
+      id: previous?.id ?? crypto.randomUUID(),
+      title,
+      comment: comment ?? null,
+      url: url ?? null,
+      position: previous?.position ?? (items.at(-1)?.position ?? -1) + 1,
+      media,
+    };
+    if (previous) releasePhotos(previous.media, ids);
+    setItems(previous ? items.map((item) => item.id === previous.id ? gift : item) : [...items, gift]);
+  }
+
   return (
     <>
       {view === 'wishes' ? (
@@ -62,8 +103,8 @@ function RoomDemo() {
             show('waiting');
             setMessage('Пожелания сохранены в демо.');
           }}
-          onAdd={() => setMessage('Редактор подарков будет следующим шагом.')}
-          onEdit={() => setMessage('Редактор подарков будет следующим шагом.')}
+          onAdd={() => setEditor({})}
+          onEdit={(item) => setEditor({ item })}
         />
       ) : (
         <WaitingRoomScreen
@@ -76,6 +117,19 @@ function RoomDemo() {
           }}
           onMembers={() => setMessage('Экран участников появится отдельно.')}
           onLeave={() => setMessage('Подтверждение выхода появится отдельно.')}
+        />
+      )}
+      {room.capabilities.edit_wishlist && editor && view === 'wishes' && (
+        <GiftEditor
+          item={editor.item}
+          onSave={saveGift}
+          onClose={() => setEditor(null)}
+          onDelete={() => {
+            const item = editor.item;
+            if (!item) return;
+            releasePhotos(item.media);
+            setItems(items.filter(({ id }) => id !== item.id));
+          }}
         />
       )}
       {message && <output className="selected-room-demo">{message}</output>}

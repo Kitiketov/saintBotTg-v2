@@ -270,10 +270,35 @@
 }
 
 .item {
+  min-width: 0;
+  overflow-wrap: anywhere;
   gap: 7px;
   padding: 16px;
   border: 1px solid var(--color-pine);
   border-radius: 16px;
+}
+
+.itemPhotos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.itemPhotos img {
+  display: block;
+  width: 64px;
+  height: 64px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.itemLink {
+  justify-self: start;
+  color: var(--color-pine);
+  font: 700 14px/17px var(--font-body);
 }
 
 .item button {

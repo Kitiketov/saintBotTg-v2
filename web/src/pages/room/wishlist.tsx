@@ -51,10 +51,20 @@ export function WishlistScreen({ roomName, items, comment, onCommentChange, onSa
             <article key={item.id} className={styles.item}>
               <h3>{item.title}</h3>
               {item.comment && <p>{item.comment}</p>}
-              <button type="button" onClick={() => onEdit(item)} aria-label={`Редактировать «${item.title}»`}>Редактировать</button>
+              {item.media.length > 0 && (
+                <ul className={styles.itemPhotos}>
+                  {item.media.map((photo, index) => (
+                    <li key={photo.id}><img src={photo.url} alt={`Фото подарка ${index + 1}`} /></li>
+                  ))}
+                </ul>
+              )}
+              {item.url && /^https?:\/\//i.test(item.url) && (
+                <a className={styles.itemLink} href={item.url} target="_blank" rel="noopener noreferrer">Открыть ссылку</a>
+              )}
+              <button type="button" onClick={() => onEdit(item)} aria-haspopup="dialog" aria-label={`Редактировать «${item.title}»`}>Редактировать</button>
             </article>
           ))}
-          <ActionButton variant="addGift" className={styles.addGift} onClick={onAdd}>Добавить подарок</ActionButton>
+          <ActionButton variant="addGift" className={styles.addGift} onClick={onAdd} aria-haspopup="dialog">Добавить подарок</ActionButton>
         </section>
         <ActionButton type="submit">Сохранить</ActionButton>
       </form>
