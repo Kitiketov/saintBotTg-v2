@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import type { components } from '../src/shared/api';
-import { GiftEditor, MembersScreen, WaitingRoomScreen, WishlistScreen } from '../src/pages/room';
-import { demoMembers, demoRooms, waitingRoom } from './room-data';
+import { GiftEditor, MembersScreen, RoomConfirmation, WaitingRoomScreen, WishlistScreen } from '../src/pages/room';
+import { demoLeftRoomsKey, demoMembers, demoRooms, waitingRoom } from './room-data';
 
 import '../src/shared/ui/fonts.css';
 import '../src/shared/ui/tokens.css';
@@ -12,6 +12,7 @@ import './rooms.css';
 
 const params = new URLSearchParams(location.search);
 const entry = demoRooms.find(({ room }) => room.id === (params.get('id') ?? waitingRoom.id));
+const leftRooms = new URLSearchParams(sessionStorage.getItem(demoLeftRoomsKey) ?? '');
 const defaultComment = 'Люблю читать фантастику и играть с друзьями. Лучше без сладостей.';
 type Gift = components['schemas']['WishlistItem'];
 type GiftRequest = components['schemas']['WishlistItemRequest'];
@@ -33,6 +34,7 @@ function RoomDemo() {
   const [items, setItems] = useState(initialItems);
   const [editor, setEditor] = useState<{ item?: Gift } | null>(initiallyAdding ? {} : null);
   const [members, setMembers] = useState(demoMembers);
+  const [leaving, setLeaving] = useState(false);
   const photoUrls = useRef(new Set<string>());
 
   useEffect(() => {
@@ -43,7 +45,7 @@ function RoomDemo() {
     };
   }, []);
 
-  if (!entry || entry.room.status !== 'registration') {
+  if (!entry || leftRooms.has(entry.room.id) || entry.room.status !== 'registration') {
     return <p>Это состояние комнаты появится в следующем демо. <a href="/rooms">Мои комнаты</a></p>;
   }
 
@@ -53,6 +55,8 @@ function RoomDemo() {
     ? { ...member, wishlist_filled: Boolean(comment.trim() || items.length) }
     : member);
   const participants = roomMembers.filter((member) => member.participates);
+  const needsTransfer = canManage && roomMembers.length > 1
+    && !roomMembers.some((member) => member.id !== entry.room.my_membership.id && member.role === 'admin');
   const room: components['schemas']['RoomDetail'] = {
     ...entry.room,
     stats: { participants: participants.length, wishlists_filled: participants.filter((member) => member.wishlist_filled).length, gifts_ready: 0 },
@@ -60,11 +64,18 @@ function RoomDemo() {
     capabilities: {
       start_draw: false, edit_settings: false, manage_members: canManage,
       manage_admins: canManage, edit_wishlist: editable, reveal_recipient: false,
-      mark_gift_ready: false, leave_room: editable, rotate_invitation: false,
+      mark_gift_ready: false, leave_room: editable && !needsTransfer, rotate_invitation: false,
       complete_room: false, send_reminder: false, cancel_room: false,
       set_participation: false, revoke_invitation: false,
     },
   };
+
+  function leave() {
+    if (!room.capabilities.leave_room) return;
+    leftRooms.set(room.id, '');
+    sessionStorage.setItem(demoLeftRoomsKey, leftRooms.toString());
+    location.assign('/rooms');
+  }
 
   function show(next: RoomView) {
     setMessage('');
@@ -134,7 +145,26 @@ function RoomDemo() {
             show('wishes');
           }}
           onMembers={() => show('members')}
-          onLeave={() => setMessage('Подтверждение выхода появится отдельно.')}
+          onLeave={editable ? () => setLeaving(true) : undefined}
+        />
+      )}
+      {leaving && (
+        <RoomConfirmation
+          title={needsTransfer ? 'Передай управление' : 'Покинуть комнату?'}
+          lead={needsTransfer ? 'Ты единственный администратор этой комнаты.' : 'Ты больше не будешь участвовать в этой игре.'}
+          note={needsTransfer
+            ? 'Чтобы выйти, сначала назначь другого администратора.'
+            : 'До жеребьёвки можно вернуться по действующему приглашению.'}
+          action={needsTransfer ? 'К участникам' : 'Покинуть комнату'}
+          onClose={() => setLeaving(false)}
+          onConfirm={() => {
+            if (!needsTransfer) {
+              leave();
+              return;
+            }
+            setLeaving(false);
+            show('members');
+          }}
         />
       )}
       {room.capabilities.edit_wishlist && editor && view === 'wishes' && (

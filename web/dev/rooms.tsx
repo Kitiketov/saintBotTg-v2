@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 
 import { RoomsScreen } from '../src/pages/rooms';
-import { demoRooms } from './room-data';
+import { demoLeftRoomsKey, demoRooms } from './room-data';
 
 import '../src/shared/ui/fonts.css';
 import '../src/shared/ui/tokens.css';
@@ -11,7 +11,8 @@ import '../src/app/layouts/base.css';
 import './rooms.css';
 
 const params = new URLSearchParams(location.search);
-const entries = params.has('empty') ? [] : demoRooms;
+const leftRooms = new URLSearchParams(sessionStorage.getItem(demoLeftRoomsKey) ?? '');
+const entries = params.has('empty') ? [] : demoRooms.filter(({ room }) => !leftRooms.has(room.id));
 
 function RoomsDemo() {
   const [selected, setSelected] = useState('');

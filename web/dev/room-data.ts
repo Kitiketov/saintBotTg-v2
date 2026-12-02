@@ -21,6 +21,7 @@ function fixture(id: string, name: string, status: RoomListEntry['room']['status
 }
 
 export const waitingRoom = { id: '98f1c617-9a5d-49ff-b223-27b0e03e0001' };
+export const demoLeftRoomsKey = 'kotanta-demo-left-rooms';
 const registrationRoom = fixture(waitingRoom.id, 'Друзья 2027', 'registration', 'admin', 8);
 
 export const demoRooms = [

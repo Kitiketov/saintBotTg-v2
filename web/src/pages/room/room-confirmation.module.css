@@ -1,0 +1,25 @@
+h2.title {
+  font-size: 25px;
+  line-height: 30px;
+  translate: 0 1px;
+}
+
+.lead,
+.note {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.lead {
+  font: 500 16px/19px var(--font-body);
+  translate: 0 1px;
+}
+
+.note {
+  color: var(--color-muted-pine);
+  font: 500 14px/17px var(--font-body);
+}
+
+.cancel > span {
+  translate: 0 1px;
+}

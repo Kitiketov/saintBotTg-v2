@@ -68,7 +68,7 @@ export function WaitingRoomScreen({ room, onBack, onWishes, onMembers, onLeave, 
   onBack: () => void;
   onWishes: () => void;
   onMembers: () => void;
-  onLeave: () => void;
+  onLeave?: () => void;
   initiallyShowingRules?: boolean;
 }) {
   const [showRules, setShowRules] = useState(initiallyShowingRules);
@@ -92,7 +92,7 @@ export function WaitingRoomScreen({ room, onBack, onWishes, onMembers, onLeave, 
           <MenuItem label={`Участники · ${room.stats.participants}`} icon={people} onClick={onMembers} />
         </div>
       </div>
-      {room.capabilities.leave_room && (
+      {onLeave && (
         <ActionButton variant="text" className={styles.leave} onClick={onLeave}>Покинуть комнату</ActionButton>
       )}
       {showRules && <GameRulesSheet onClose={() => setShowRules(false)} />}

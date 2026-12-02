@@ -21,6 +21,24 @@ test('matches the Figma game rules sheet', async ({ page }, testInfo) => {
   });
 });
 
+test('requires an administrator handover before confirming departure', async ({ page }) => {
+  await page.goto('/dev/room.html');
+  const leave = page.getByRole('button', { name: 'Покинуть комнату' });
+  await leave.click();
+  await page.getByRole('dialog', { name: 'Передай управление' }).getByRole('button', { name: 'К участникам' }).click();
+  await page.getByRole('button', { name: 'Действия: Мария' }).click();
+  await page.getByRole('button', { name: 'Назначить администратором' }).click();
+  await page.getByRole('button', { name: 'Друзья 2027' }).click();
+  await leave.click();
+  const confirm = page.getByRole('dialog', { name: 'Покинуть комнату?' });
+  await confirm.getByRole('button', { name: 'Отмена' }).click();
+  await expect(leave).toBeFocused();
+  await leave.click();
+  await confirm.getByRole('button', { name: 'Покинуть комнату' }).click();
+  await expect(page.getByRole('heading', { name: 'МОИ КОМНАТЫ' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Друзья 2027/ })).toHaveCount(0);
+});
+
 test('opens the rules from help and closes them on short and regular screens', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 420 });
   await page.goto('/dev/room.html?locked');
