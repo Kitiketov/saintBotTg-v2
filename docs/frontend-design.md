@@ -66,3 +66,15 @@
 ## Сборка авторского шрифта
 
 Из каталога `web/` выполни `python -m pip install -r scripts/font-requirements.txt`, затем `python scripts/build-display-font.py`. Скрипт читает 33 исходных SVG из `src/shared/assets/glyphs/letters/` и собирает `src/shared/assets/kotanta-display.woff2`. Единая базовая линия соответствует нижней границе 100 px в мастер-компоненте. Дополнительные выступы сохраняются там, где исходник их не обрезает. Шрифт предназначен для прописных декоративных надписей. Цифры остаются оригинальными SVG, обычный текст использует Manrope или Dela Gothic One согласно макету.
+
+## Компоненты React
+
+| Экспорт из `shared/ui` | Вариант | Мастер Figma |
+| --- | --- | --- |
+| `ActionButton`, `ActionLink` | `homePrimary` / `homeSecondary` | 97:8224 / 97:8226 |
+| `ActionButton`, `ActionLink` | `primary` / `share` / `copy` | 97:8216 / 97:8218 / 97:8221 |
+| `ActionButton`, `ActionLink` | `text` / `addGift` / `dangerOutline` | 97:8240 / 97:8242 / 97:8250 |
+| `Field` | `text` / `amount` / `date` | 97:8228 / 97:8230 / 97:8235 |
+| `TextArea` | Многострочное поле | 97:8238 |
+
+Для проверки запусти `pnpm dev` из `web/` и открой `/dev/ui.html`. Каталог имеет самостоятельный Vite-вход для разработки. Поле даты использует нативный редактор браузера. Для disabled-состояния применена прозрачность 55%, отдельный мастер в секции не найден.

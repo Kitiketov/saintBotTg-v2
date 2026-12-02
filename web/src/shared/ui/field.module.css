@@ -1,0 +1,62 @@
+.field {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--color-pine);
+  border-radius: var(--radius-input);
+  background: var(--color-paper);
+  color: var(--color-pine);
+  font: 700 18px/normal var(--font-body);
+}
+
+.field:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.field:disabled {
+  opacity: 0.55;
+}
+
+.field::placeholder {
+  color: var(--color-muted-pine);
+  opacity: 1;
+}
+
+.text {
+  min-height: 52px;
+  padding-inline: 20px;
+  font-size: 23px;
+}
+
+.amount,
+.date {
+  min-height: 45px;
+}
+
+.amount {
+  padding-inline: 17px;
+  border-radius: 12px;
+}
+
+.date {
+  padding-inline: 20px 16px;
+}
+
+.date::-webkit-calendar-picker-indicator {
+  width: 21px;
+  height: 21px;
+  padding: 0;
+  background: url('../assets/controls/calendar.svg') center no-repeat;
+  cursor: pointer;
+}
+
+.multiline {
+  display: block;
+  min-height: 66px;
+  padding: 10px 14px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.2;
+  resize: vertical;
+}
