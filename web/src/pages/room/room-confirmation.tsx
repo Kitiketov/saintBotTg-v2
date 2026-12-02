@@ -4,11 +4,13 @@ import type { PropsWithChildren } from 'react';
 import { ActionButton, BottomSheet } from '../../shared/ui';
 import styles from './room-confirmation.module.css';
 
-export function RoomConfirmation({ title, lead, note, action, onConfirm, onClose, children }: PropsWithChildren<{
+export function RoomConfirmation({ title, lead, note, action, pending, error, onConfirm, onClose, children }: PropsWithChildren<{
   title: string;
   lead: string;
   note?: string;
   action: string;
+  pending?: boolean;
+  error?: string;
   onConfirm: () => void;
   onClose: () => void;
 }>) {
@@ -23,12 +25,13 @@ export function RoomConfirmation({ title, lead, note, action, onConfirm, onClose
   }, [title]);
 
   return (
-    <BottomSheet title={title} titleRef={heading} titleClassName={styles.title} dialogRef={dialog} onClose={onClose}>
+    <BottomSheet title={title} titleRef={heading} titleClassName={styles.title} dialogRef={dialog} onClose={onClose} locked={pending}>
       <p className={styles.lead}>{lead}</p>
       {note && <p className={styles.note}>{note}</p>}
-      <ActionButton onClick={onConfirm}>{action}</ActionButton>
+      {error && <p role="alert">{error}</p>}
+      <ActionButton onClick={onConfirm} disabled={pending}>{pending ? 'Подожди…' : action}</ActionButton>
       {children}
-      <ActionButton variant="text" className={styles.cancel} onClick={() => dialog.current?.close()}>Отмена</ActionButton>
+      <ActionButton variant="text" className={styles.cancel} disabled={pending} onClick={() => dialog.current?.close()}>Отмена</ActionButton>
     </BottomSheet>
   );
 }

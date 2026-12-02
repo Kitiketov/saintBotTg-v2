@@ -7,7 +7,7 @@ import '../shared/ui/tokens.css';
 import './layouts/base.css';
 
 import { AppProviders } from './providers';
-import { router } from './router';
+import { initializeTelegram, showTelegramApp } from '../shared/platform';
 
 const root = document.getElementById('root');
 
@@ -15,10 +15,14 @@ if (!root) {
   throw new Error('Missing app root');
 }
 
-createRoot(root).render(
-  <StrictMode>
-    <AppProviders>
-      <RouterProvider router={router} />
-    </AppProviders>
-  </StrictMode>,
-);
+void initializeTelegram().then(async () => {
+  const { router } = await import('./router');
+  createRoot(root).render(
+    <StrictMode>
+      <AppProviders>
+        <RouterProvider router={router} />
+      </AppProviders>
+    </StrictMode>,
+  );
+  showTelegramApp();
+});

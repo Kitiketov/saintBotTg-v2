@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
+import { apiMessage } from '../../shared/api';
 import type { components } from '../../shared/api';
 import inviteThread from '../../shared/assets/create-room/invite-thread.svg';
 import rulesThread from '../../shared/assets/create-room/rules-thread.svg';
@@ -81,7 +82,7 @@ export function CreateRoomFlow({
   initialDraft: CreateRoomDraft;
   initialStep?: 1 | 2;
   initialInvitation?: Invitation;
-  createRoom: (request: Request) => Promise<Invitation>;
+  createRoom: (request: Request) => Promise<Invitation | null>;
   onExit: () => void;
   onShare?: (code: string) => Promise<void>;
   onCopy: (code: string) => Promise<void>;
@@ -113,10 +114,11 @@ export function CreateRoomFlow({
     setError('');
     try {
       const result = await createRoom({ name: draft.name.trim(), participates: draft.participates, settings });
+      if (!result) return;
       setInvitation(result);
       setStep(3);
-    } catch {
-      setError('Не удалось создать комнату. Попробуй ещё раз.');
+    } catch (error) {
+      setError(apiMessage(error, 'Не удалось завершить создание комнаты. Попробуй ещё раз.'));
     } finally {
       setPending(false);
     }

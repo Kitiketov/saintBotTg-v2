@@ -9,3 +9,32 @@ export const api = createClient<paths>({
 });
 
 export type { components } from './generated/schema';
+
+export class ApiError extends Error {
+  constructor(public readonly status: number, public readonly code?: string) {
+    super('API request failed (' + status + ')');
+  }
+}
+
+type Result<T> = { data?: T; error?: unknown; response: Response };
+
+export async function apiData<T>(request: Promise<Result<T>>): Promise<T> {
+  const result = await request;
+  if (!result.response.ok) {
+    const error = result.error;
+    const code = error && typeof error === 'object' && 'code' in error && typeof error.code === 'string'
+      ? error.code : undefined;
+    throw new ApiError(result.response.status, code);
+  }
+  return result.data as T;
+}
+
+export function apiMessage(error: unknown, fallback = 'Не удалось выполнить действие. Попробуй ещё раз.') {
+  if (!(error instanceof ApiError)) return fallback;
+  if (error.status === 401) return 'Сессия истекла. Открой приложение снова в Telegram.';
+  if (error.status === 403) return 'Это действие тебе недоступно.';
+  if (error.status === 429) return 'Слишком много запросов. Попробуй немного позже.';
+  if (error.status === 413) return 'Файл слишком большой.';
+  if (error.status === 415) return 'Этот формат фото не поддерживается.';
+  return fallback;
+}

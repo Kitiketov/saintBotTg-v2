@@ -1,0 +1,122 @@
+import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+
+const roomId = 'c5690444-43c5-45a9-a550-533d8503fd10';
+const user = { id: 'b6f852be-e054-4e8d-a304-e3d56697c674', display_name: 'Мария' };
+const settings = { budget_min: null, budget_max: null, currency: 'RUB', exchange_date: null, exchange_type: 'together' };
+const room = {
+  id: roomId, name: 'Праздник', status: 'registration', settings,
+  my_membership: { id: user.id, user_id: user.id, display_name: user.display_name, role: 'member', participates: true, status: 'active', wishlist_filled: false },
+  stats: { participants: 2, wishlists_filled: 0, gifts_ready: 0 },
+  assignment: null,
+  capabilities: { edit_wishlist: true, leave_room: true },
+};
+
+async function telegram(page: Page, startCode?: string) {
+  const initData = startCode ? 'start_param=' + startCode + '&hash=test-fixture' : 'hash=test-fixture';
+  await page.addInitScript((data) => {
+    Object.defineProperty(window, 'Telegram', { value: { WebApp: { initData: data } } });
+  }, initData);
+  await page.route('**/api/v1/auth/telegram', async (route) => {
+    expect(route.request().method()).toBe('POST');
+    expect(route.request().postDataJSON()).toEqual({ init_data: initData });
+    await route.fulfill({ json: user });
+  });
+}
+
+test('joins with a Telegram launch code and saves wishes through the API', async ({ page }) => {
+  const code = 'A5EA7C2D';
+  await telegram(page, code);
+  await page.route('**/api/v1/invitations/' + code + '/preview', (route) => route.fulfill({
+    json: { name: room.name, settings, can_join: true },
+  }));
+  await page.route('**/api/v1/rooms/join', async (route) => {
+    expect(route.request().postDataJSON()).toEqual({ code });
+    await route.fulfill({ json: room });
+  });
+  await page.route('**/api/v1/rooms/' + roomId, (route) => route.fulfill({ json: room }));
+  await page.route('**/api/v1/rooms/' + roomId + '/wishlist/me', async (route) => {
+    expect(route.request().method()).toBe('PATCH');
+    expect(route.request().postDataJSON()).toEqual({ comment: 'Люблю книги' });
+    await route.fulfill({ json: { comment: 'Люблю книги', items: [] } });
+  });
+
+  await page.goto('/');
+  await expect(page.getByRole('textbox', { name: 'Код комнаты' })).toHaveValue(code);
+  await page.getByRole('button', { name: /Далее/ }).click();
+  await expect(page.getByRole('textbox', { name: 'Твоё имя' })).toHaveValue(user.display_name);
+  await page.getByRole('button', { name: /Далее/ }).click();
+  await page.getByRole('textbox', { name: 'Комментарий для Санты' }).fill('Люблю книги');
+  await page.getByRole('button', { name: 'Сохранить и войти' }).click();
+  await expect(page.getByRole('heading', { name: 'Комната Праздник' })).toBeVisible();
+  await expect(page).toHaveURL(new RegExp('/rooms/' + roomId + '$'));
+});
+
+test('opens a bot wishlist link, keeps the draft on API failure and retries', async ({ page }) => {
+  await telegram(page);
+  await page.route('**/api/v1/rooms/' + roomId, (route) => route.fulfill({ json: room }));
+  let failed = false;
+  await page.route('**/api/v1/rooms/' + roomId + '/wishlist/me', async (route) => {
+    if (route.request().method() === 'GET') {
+      await route.fulfill({ json: { comment: 'До правки', items: [] } });
+      return;
+    }
+    expect(route.request().postDataJSON()).toEqual({ comment: 'После правки' });
+    if (!failed) {
+      failed = true;
+      await route.fulfill({ status: 503, json: { code: 'unavailable', message: 'Temporary failure' } });
+    } else await route.fulfill({ json: { comment: 'После правки', items: [] } });
+  });
+
+  await page.goto('/?room_id=' + roomId + '&screen=wishlist');
+  const comment = page.getByRole('textbox', { name: 'Комментарий для Санты' });
+  await expect(comment).toHaveValue('До правки');
+  await comment.fill('После правки');
+  await page.getByRole('button', { name: 'Сохранить', exact: true }).click();
+  await expect(page.getByRole('alert')).toHaveText('Не удалось выполнить действие. Попробуй ещё раз.');
+  await expect(comment).toHaveValue('После правки');
+  await page.getByRole('button', { name: 'Сохранить', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Комната Праздник' })).toBeVisible();
+});
+
+test('uploads gift photos before saving the item and releases an unattached upload on failure', async ({ page }) => {
+  await telegram(page);
+  await page.route('**/api/v1/rooms/' + roomId, (route) => route.fulfill({ json: room }));
+  await page.route('**/api/v1/rooms/' + roomId + '/wishlist/me', (route) => route.fulfill({
+    json: { comment: null, items: [] },
+  }));
+  const photoId = '0265d19c-99a0-4bfe-a0eb-046ad4df2dea';
+  const photo = { id: photoId, url: '/photo.png', mime_type: 'image/png', size_bytes: 68 };
+  let saved = false;
+  await page.route('**/api/v1/media', async (route) => {
+    expect(route.request().headers()['content-type']).toContain('multipart/form-data; boundary=');
+    expect(route.request().postData()).toContain('filename="photo.png"');
+    await route.fulfill({ status: 201, json: photo });
+  });
+  const removed = page.waitForRequest((request) => request.method() === 'DELETE' && request.url().endsWith('/media/' + photoId));
+  await page.route('**/api/v1/media/' + photoId, (route) => route.fulfill({ status: 204 }));
+  await page.route('**/api/v1/rooms/' + roomId + '/wishlist/items', async (route) => {
+    const body = route.request().postDataJSON();
+    expect(body).toMatchObject({ title: 'Книга', media_ids: [photoId] });
+    if (!saved) {
+      saved = true;
+      await route.fulfill({ status: 503, json: { code: 'unavailable', message: 'Temporary failure' } });
+    } else await route.fulfill({ status: 201, json: { ...body, id: photoId, position: 0, media: [photo] } });
+  });
+
+  await page.goto('/?room_id=' + roomId + '&screen=wishlist');
+  await page.getByRole('button', { name: 'Добавить подарок' }).click();
+  const editor = page.getByRole('dialog');
+  await editor.getByRole('textbox', { name: /Название подарка/ }).fill('Книга');
+  await editor.locator('input[type=file]').setInputFiles({
+    name: 'photo.png', mimeType: 'image/png',
+    buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a+FoAAAAASUVORK5CYII=', 'base64'),
+  });
+  await editor.getByRole('button', { name: 'Сохранить' }).click();
+  await removed;
+  await expect(editor.getByRole('alert')).toBeVisible();
+  await expect(editor.getByRole('textbox', { name: /Название подарка/ })).toHaveValue('Книга');
+  await editor.getByRole('button', { name: 'Сохранить' }).click();
+  await expect(editor).toBeHidden();
+  await expect(page.getByText('Книга', { exact: true })).toBeVisible();
+});
