@@ -584,7 +584,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ValidationError'
-      description: Retain assignments after draw. Reject last-admin departure when room still needs management.
+      description: Leave before the draw. Reject last-admin departure when room still needs management.
       parameters:
       - name: room_id
         in: path
@@ -2066,7 +2066,7 @@ paths:
       tags:
       - Media
       summary: Get media content
-      description: Download the image through the authenticated API. B3 restricts reads to the owner.
+      description: Download the image as its owner or as the assigned giver after opening the envelope.
       responses:
         '200':
           description: Sanitized image
@@ -2112,6 +2112,34 @@ paths:
         schema:
           type: string
           format: uuid
+  /internal/v1/stats:
+    get:
+      operationId: get_system_stats
+      tags:
+      - Internal
+      summary: Get system statistics
+      description: Requires a user bearer for a configured system administrator.
+      security:
+      - UserBearer: []
+      responses:
+        '200':
+          description: Aggregate counts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemStats'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: System administrator required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 components:
   securitySchemes:
     CookieSession:
@@ -2126,6 +2154,26 @@ components:
       scheme: bearer
       description: Service credential only, separate from user bearer.
   schemas:
+    SystemStats:
+      type: object
+      properties:
+        users:
+          type: integer
+          minimum: 0
+        participants:
+          type: integer
+          minimum: 0
+        rooms:
+          type: integer
+          minimum: 0
+        started_games:
+          type: integer
+          minimum: 0
+      required:
+      - users
+      - participants
+      - rooms
+      - started_games
     RoomStatus:
       type: string
       enum:

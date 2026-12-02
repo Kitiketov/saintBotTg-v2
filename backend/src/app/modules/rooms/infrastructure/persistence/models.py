@@ -58,6 +58,7 @@ class RoomModel(Base):
 class MembershipModel(Base):
     __tablename__ = "room_memberships"
     __table_args__ = (
+        UniqueConstraint("room_id", "id", name="uq_room_memberships_room_id"),
         UniqueConstraint("room_id", "user_id", name="uq_room_memberships_room_user"),
         CheckConstraint("role IN ('admin', 'member')", name="ck_room_memberships_role"),
         CheckConstraint(

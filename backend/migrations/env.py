@@ -9,6 +9,12 @@ from app.core.config import Settings
 from app.infrastructure.db.base import Base
 from app.modules.auth.infrastructure.persistence.models import SessionModel, UserIdentityModel
 from app.modules.media.infrastructure.persistence.models import MediaFileModel
+from app.modules.notifications.infrastructure.persistence.models import (
+    NotificationJobModel,
+    TelegramChannelModel,
+    TelegramDispatchModel,
+)
+from app.modules.rooms.infrastructure.persistence.assignment import AssignmentModel
 from app.modules.rooms.infrastructure.persistence.models import (
     InvitationModel,
     MembershipModel,
@@ -37,6 +43,10 @@ assert all(
         WishlistModel,
         WishlistItemModel,
         WishlistItemMediaModel,
+        AssignmentModel,
+        NotificationJobModel,
+        TelegramChannelModel,
+        TelegramDispatchModel,
     )
 )
 

@@ -13,9 +13,11 @@ from app.core.config import Settings
 from app.infrastructure.observability.metrics import Metrics
 from app.modules.auth.presentation.routers.session import router as auth_router
 from app.modules.media.presentation.routers.media import router as media_router
+from app.modules.rooms.presentation.routers.draw import router as draw_router
 from app.modules.rooms.presentation.routers.invitation import router as invitation_router
 from app.modules.rooms.presentation.routers.membership import router as membership_router
 from app.modules.rooms.presentation.routers.room import router as room_router
+from app.modules.rooms.presentation.routers.system_stats import router as system_stats_router
 from app.modules.users.presentation.routers.user import router as users_router
 from app.modules.wishlists.presentation.routers.wishlist import router as wishlist_router
 
@@ -45,6 +47,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(invitation_router)
     app.include_router(membership_router)
     app.include_router(room_router)
+    app.include_router(draw_router)
+    app.include_router(system_stats_router)
     app.include_router(media_router)
     app.include_router(wishlist_router)
     return app

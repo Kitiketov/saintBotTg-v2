@@ -5,9 +5,13 @@ from uuid import UUID
 from app.modules.rooms.domain.entities.invitation import Invitation
 from app.modules.rooms.domain.entities.membership import Membership
 from app.modules.rooms.domain.entities.room import Room, RoomScope, RoomStatus, RoomSummary
+from app.modules.rooms.domain.entities.system_stats import SystemStats
 
 
 class RoomsRepository(ABC):
+    @abstractmethod
+    async def system_stats(self, actor_id: UUID, admin_ids: tuple[str, ...]) -> SystemStats: ...
+
     @abstractmethod
     async def get(self, room_id: UUID, *, lock: bool = False) -> Room: ...
 
@@ -24,6 +28,9 @@ class RoomsRepository(ABC):
 
     @abstractmethod
     async def close(self, room_id: UUID, status: RoomStatus, now: datetime) -> None: ...
+
+    @abstractmethod
+    async def activate(self, room_id: UUID, now: datetime) -> None: ...
 
     @abstractmethod
     async def add_member(self, room_id: UUID, user_id: UUID, now: datetime) -> None: ...

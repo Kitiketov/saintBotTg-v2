@@ -10,11 +10,20 @@ class AddWishlistItem:
         self.uow = uow
 
     async def execute(
-        self, actor: UUID, room_id: UUID, title: str, changes: ItemChanges
+        self,
+        actor: UUID,
+        room_id: UUID,
+        title: str,
+        changes: ItemChanges,
+        *,
+        notify: bool = False,
     ) -> WishlistItem:
         async with self.uow:
             membership = await self.uow.wishlists.membership(actor, room_id, write=True)
             await self.uow.media.lock_owned_ready(actor, changes.get("media_ids", ()))
-            item = await self.uow.wishlists.add(membership, title, changes, datetime.now(UTC))
+            now = datetime.now(UTC)
+            item = await self.uow.wishlists.add(membership, title, changes, now)
+            if notify:
+                await self.uow.jobs.wishlist_changed(membership, now)
             await self.uow.commit()
             return item

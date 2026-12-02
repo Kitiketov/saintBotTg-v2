@@ -18,3 +18,8 @@ class InvitationNotFound(Exception):
 
 class InvitationUnavailable(Exception):
     pass
+
+
+class ReminderLimited(Exception):
+    def __init__(self, retry_after: int) -> None:
+        self.retry_after = retry_after

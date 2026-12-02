@@ -5,6 +5,7 @@ from typing import Self
 from uuid import UUID
 
 from app.modules.media.application.ports.repository import MediaRepository
+from app.modules.notifications.application.ports.jobs import JobWriter
 from app.modules.wishlists.domain.entities.wishlist import ItemChanges, Wishlist, WishlistItem
 
 
@@ -40,6 +41,7 @@ class WishlistsRepository(ABC):
 class WishlistsUnitOfWork(ABC):
     wishlists: WishlistsRepository
     media: MediaRepository
+    jobs: JobWriter
 
     @abstractmethod
     async def __aenter__(self) -> Self: ...

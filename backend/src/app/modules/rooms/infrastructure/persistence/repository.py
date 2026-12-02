@@ -4,11 +4,13 @@ from datetime import datetime
 from secrets import token_bytes
 from uuid import UUID, uuid4
 
-from sqlalchemy import or_, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.auth.infrastructure.persistence.models import UserIdentityModel
 from app.modules.rooms.application.ports.repository import RoomsRepository
+from app.modules.rooms.domain.entities.assignment import AssignmentState
 from app.modules.rooms.domain.entities.invitation import Invitation
 from app.modules.rooms.domain.entities.membership import Membership, MembershipStatus, Role
 from app.modules.rooms.domain.entities.room import (
@@ -19,7 +21,9 @@ from app.modules.rooms.domain.entities.room import (
     RoomStatus,
     RoomSummary,
 )
-from app.modules.rooms.domain.errors import InvitationNotFound, RoomNotFound
+from app.modules.rooms.domain.entities.system_stats import SystemStats
+from app.modules.rooms.domain.errors import InvitationNotFound, RoomForbidden, RoomNotFound
+from app.modules.rooms.infrastructure.persistence.assignment import AssignmentModel
 from app.modules.rooms.infrastructure.persistence.mappers import (
     to_invitation,
     to_member,
@@ -40,6 +44,43 @@ class SqlAlchemyRoomsRepository(RoomsRepository):
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
 
+    async def system_stats(self, actor_id: UUID, admin_ids: tuple[str, ...]) -> SystemStats:
+        if not admin_ids:
+            raise RoomForbidden
+        admin = (
+            select(UserIdentityModel.id)
+            .where(
+                UserIdentityModel.user_id == actor_id,
+                UserIdentityModel.provider == "telegram",
+                UserIdentityModel.provider_subject.in_(admin_ids),
+            )
+            .exists()
+        )
+        participants = (
+            select(func.count(MembershipModel.id))
+            .join(RoomModel, RoomModel.id == MembershipModel.room_id)
+            .where(
+                RoomModel.status.in_(OPEN_STATUSES),
+                MembershipModel.status == MembershipStatus.ACTIVE,
+                MembershipModel.participates.is_(True),
+            )
+            .scalar_subquery()
+        )
+        result = await self._session.execute(
+            select(
+                select(func.count(UserModel.id)).scalar_subquery(),
+                participants,
+                select(func.count(RoomModel.id)).scalar_subquery(),
+                select(func.count(RoomModel.id))
+                .where(RoomModel.started_at.is_not(None))
+                .scalar_subquery(),
+            ).where(admin)
+        )
+        row = result.one_or_none()
+        if row is None:
+            raise RoomForbidden
+        return SystemStats(*row)
+
     async def get(self, room_id: UUID, *, lock: bool = False) -> Room:
         query = select(RoomModel).where(RoomModel.id == room_id)
         if lock:
@@ -48,12 +89,26 @@ class SqlAlchemyRoomsRepository(RoomsRepository):
         if model is None:
             raise RoomNotFound
         memberships = await self._session.execute(
-            select(MembershipModel, UserModel.display_name, wishlist_filled())
+            select(
+                MembershipModel,
+                UserModel.display_name,
+                wishlist_filled(),
+                AssignmentModel.id,
+                AssignmentModel.revealed_at.is_not(None),
+                AssignmentModel.gift_ready_at.is_not(None),
+            )
             .join(UserModel, MembershipModel.user_id == UserModel.id)
+            .outerjoin(AssignmentModel, AssignmentModel.giver_membership_id == MembershipModel.id)
             .where(MembershipModel.room_id == room_id)
             .order_by(MembershipModel.joined_at, MembershipModel.id)
         )
-        return to_room(model, tuple(to_member(m, name, filled) for m, name, filled in memberships))
+        return to_room(
+            model,
+            tuple(
+                to_member(member, name, filled, AssignmentState(revealed, ready) if aid else None)
+                for member, name, filled, aid, revealed, ready in memberships
+            ),
+        )
 
     async def list_for_user(
         self, actor_id: UUID, scope: RoomScope | None, limit: int, offset: int
@@ -135,6 +190,13 @@ class SqlAlchemyRoomsRepository(RoomsRepository):
     async def close(self, room_id: UUID, status: RoomStatus, now: datetime) -> None:
         await self._session.execute(
             update(RoomModel).where(RoomModel.id == room_id).values(status=status, completed_at=now)
+        )
+
+    async def activate(self, room_id: UUID, now: datetime) -> None:
+        await self._session.execute(
+            update(RoomModel)
+            .where(RoomModel.id == room_id)
+            .values(status=RoomStatus.ACTIVE, started_at=now)
         )
 
     async def add_member(self, room_id: UUID, user_id: UUID, now: datetime) -> None:

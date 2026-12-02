@@ -12,6 +12,6 @@ class ReadMedia:
 
     async def execute(self, actor: UUID, media_id: UUID) -> ImageContent:
         async with self.uow:
-            stored = await self.uow.media.get_owned(actor, media_id)
+            stored = await self.uow.media.get_accessible(actor, media_id)
         data = await self.storage.get(stored.key, stored.media.size_bytes)
         return ImageContent(data, stored.media.mime_type)

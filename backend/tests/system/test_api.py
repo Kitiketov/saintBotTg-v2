@@ -93,6 +93,7 @@ def test_postgres_readiness_and_metrics() -> None:
 
     assert metrics.status_code == 200
     assert "text/plain" in metrics.headers["Content-Type"]
-    assert 'santa_db_query_duration_seconds_count{operation="select"} 1.0' in metrics.text
+    assert 'santa_db_query_duration_seconds_count{operation="select"}' in metrics.text
+    assert 'santa_notification_jobs{status="pending"}' in metrics.text
     assert 'santa_db_pool_checked_out{service="api"} 0.0' in metrics.text
     assert 'method="GET",route_template="/health/ready",status_class="2xx"' in metrics.text

@@ -3,6 +3,8 @@ from datetime import datetime
 from enum import StrEnum
 from uuid import UUID
 
+from app.modules.rooms.domain.entities.assignment import AssignmentState
+
 
 class Role(StrEnum):
     ADMIN = "admin"
@@ -26,3 +28,4 @@ class Membership:
     joined_at: datetime
     left_at: datetime | None = None
     wishlist_filled: bool = False
+    assignment: AssignmentState | None = None

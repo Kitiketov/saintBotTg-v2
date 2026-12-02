@@ -2,6 +2,7 @@ from dataclasses import replace
 from datetime import UTC, datetime
 from uuid import UUID
 
+from app.modules.notifications.domain.job import Event
 from app.modules.rooms.application.ports.unit_of_work import RoomsUnitOfWork
 from app.modules.rooms.domain.entities.membership import Membership, Role
 from app.modules.rooms.domain.errors import RoomConflict
@@ -24,6 +25,9 @@ class DemoteAdmin:
             await self.uow.rooms.update_member(member)
             await self.uow.rooms.audit(
                 room_id, actor_id, "admin_demoted", datetime.now(UTC), member_id=member.id
+            )
+            await self.uow.jobs.enqueue(
+                room_id, (member.user_id,), Event.ADMIN_DEMOTED, datetime.now(UTC)
             )
             await self.uow.commit()
             return member

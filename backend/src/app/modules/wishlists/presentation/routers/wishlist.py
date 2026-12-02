@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends
 
 from app.api.errors import Error
 from app.di import inject
+from app.modules.auth.domain.entities.session import SessionKind
 from app.modules.media.presentation.dependencies import MediaLinks
 from app.modules.rooms.presentation.dependencies import Actor, disable_caching
 from app.modules.wishlists.application.use_cases.add_wishlist_item import AddWishlistItem
@@ -53,7 +54,12 @@ async def update_my_wishlist(
     body: WishlistPatch,
     handler: Annotated[UpdateMyWishlist, Depends(inject(UpdateMyWishlist))],
 ) -> Wishlist:
-    wishlist = await handler.execute(actor.user.id, room_id, body.comment)
+    wishlist = await handler.execute(
+        actor.user.id,
+        room_id,
+        body.comment,
+        notify=actor.kind is SessionKind.COOKIE,
+    )
     return Wishlist.from_record(wishlist, links)
 
 
@@ -65,7 +71,13 @@ async def add_wishlist_item(
     body: WishlistItemRequest,
     handler: Annotated[AddWishlistItem, Depends(inject(AddWishlistItem))],
 ) -> WishlistItem:
-    item = await handler.execute(actor.user.id, room_id, body["title"], item_changes(body))
+    item = await handler.execute(
+        actor.user.id,
+        room_id,
+        body["title"],
+        item_changes(body),
+        notify=actor.kind is SessionKind.COOKIE,
+    )
     return WishlistItem.from_record(item, links)
 
 
@@ -77,7 +89,12 @@ async def update_wishlist_item(
     body: WishlistItemPatch,
     handler: Annotated[UpdateWishlistItem, Depends(inject(UpdateWishlistItem))],
 ) -> WishlistItem:
-    item = await handler.execute(actor.user.id, item_id, item_changes(body))
+    item = await handler.execute(
+        actor.user.id,
+        item_id,
+        item_changes(body),
+        notify=actor.kind is SessionKind.COOKIE,
+    )
     return WishlistItem.from_record(item, links)
 
 
@@ -87,4 +104,4 @@ async def delete_wishlist_item(
     actor: Actor,
     handler: Annotated[DeleteWishlistItem, Depends(inject(DeleteWishlistItem))],
 ) -> None:
-    await handler.execute(actor.user.id, item_id)
+    await handler.execute(actor.user.id, item_id, notify=actor.kind is SessionKind.COOKIE)

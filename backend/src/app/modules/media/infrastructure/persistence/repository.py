@@ -10,6 +10,7 @@ from app.modules.media.domain.entities.media import Media, MediaStatus, StoredMe
 from app.modules.media.domain.errors import MediaAttached, MediaNotFound
 from app.modules.media.infrastructure.persistence.models import MediaFileModel
 from app.modules.rooms.domain.entities.membership import MembershipStatus
+from app.modules.rooms.infrastructure.persistence.assignment import AssignmentModel
 from app.modules.rooms.infrastructure.persistence.models import MembershipModel
 from app.modules.wishlists.infrastructure.persistence.models import (
     WishlistItemMediaModel,
@@ -62,7 +63,7 @@ class SqlAlchemyMediaRepository(MediaRepository):
             .correlate(MediaFileModel)
         )
 
-    async def get_owned(self, actor: UUID, media_id: UUID) -> StoredMedia:
+    async def get_accessible(self, actor: UUID, media_id: UUID) -> StoredMedia:
         active_attachment = (
             select(WishlistItemMediaModel.item_id)
             .join(WishlistItemModel, WishlistItemModel.id == WishlistItemMediaModel.item_id)
@@ -76,12 +77,32 @@ class SqlAlchemyMediaRepository(MediaRepository):
             .exists()
             .correlate(MediaFileModel)
         )
+        revealed_attachment = (
+            select(WishlistItemMediaModel.item_id)
+            .join(WishlistItemModel, WishlistItemModel.id == WishlistItemMediaModel.item_id)
+            .join(WishlistModel, WishlistModel.id == WishlistItemModel.wishlist_id)
+            .join(
+                AssignmentModel,
+                AssignmentModel.recipient_membership_id == WishlistModel.membership_id,
+            )
+            .join(MembershipModel, MembershipModel.id == AssignmentModel.giver_membership_id)
+            .where(
+                WishlistItemMediaModel.media_id == MediaFileModel.id,
+                AssignmentModel.revealed_at.is_not(None),
+                MembershipModel.user_id == actor,
+                MembershipModel.status == MembershipStatus.ACTIVE,
+            )
+            .exists()
+            .correlate(MediaFileModel)
+        )
         row = await self.session.scalar(
             select(MediaFileModel).where(
                 MediaFileModel.id == media_id,
-                MediaFileModel.owner_id == actor,
                 MediaFileModel.status == MediaStatus.READY,
-                or_(~self._attached(), active_attachment),
+                or_(
+                    (MediaFileModel.owner_id == actor) & or_(~self._attached(), active_attachment),
+                    revealed_attachment,
+                ),
             )
         )
         if row is None:

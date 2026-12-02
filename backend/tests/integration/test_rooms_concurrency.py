@@ -14,6 +14,15 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from app.container_factory import create_container
 from app.core.config import Settings
 from app.di import AppContainer
+from app.modules.auth.infrastructure.persistence.models import UserIdentityModel
+from app.modules.notifications.application.ports.jobs import JobsUnitOfWork
+from app.modules.notifications.domain.job import Delivery, Event, JobStatus
+from app.modules.notifications.infrastructure.persistence.models import (
+    NotificationJobModel,
+    TelegramDispatchModel,
+)
+from app.modules.notifications.infrastructure.persistence.writer import SqlAlchemyJobWriter
+from app.modules.rooms.application.ports.unit_of_work import RoomsUnitOfWork
 from app.modules.rooms.application.use_cases.cancel_room import CancelRoom
 from app.modules.rooms.application.use_cases.complete_room import CompleteRoom
 from app.modules.rooms.application.use_cases.create_room import CreateRoom
@@ -23,9 +32,11 @@ from app.modules.rooms.application.use_cases.leave_room import LeaveRoom
 from app.modules.rooms.application.use_cases.preview_invitation import PreviewInvitation
 from app.modules.rooms.application.use_cases.promote_member import PromoteMember
 from app.modules.rooms.application.use_cases.rotate_invitation import RotateInvitation
+from app.modules.rooms.application.use_cases.start_draw import StartDraw
 from app.modules.rooms.domain.entities.membership import MembershipStatus, Role
 from app.modules.rooms.domain.entities.room import ExchangeType, RoomSettings, RoomStatus
 from app.modules.rooms.domain.errors import InvitationNotFound, RoomConflict
+from app.modules.rooms.infrastructure.persistence.assignment import AssignmentModel
 from app.modules.rooms.infrastructure.persistence.models import (
     InvitationModel,
     MembershipModel,
@@ -148,7 +159,7 @@ async def test_expired_code_and_concurrent_rotation_leave_a_single_current_code(
 
 
 @pytest.mark.asyncio
-async def test_active_room_rejects_join_and_cancel_but_keeps_departed_membership(
+async def test_active_room_rejects_join_cancel_and_departure(
     room: RoomFixture,
 ) -> None:
     first, second, third = room.users
@@ -166,7 +177,8 @@ async def test_active_room_rejects_join_and_cancel_but_keeps_departed_membership
     with pytest.raises(RoomConflict):
         await room.container.get(CancelRoom).execute(first.id, room.room_id)
 
-    await room.container.get(LeaveRoom).execute(second.id, room.room_id)
+    with pytest.raises(RoomConflict, match="registration is closed"):
+        await room.container.get(LeaveRoom).execute(second.id, room.room_id)
     async with room.engine.connect() as conn:
         record = (
             await conn.execute(
@@ -175,7 +187,118 @@ async def test_active_room_rejects_join_and_cancel_but_keeps_departed_membership
                 )
             )
         ).one()
-        assert record.status == MembershipStatus.LEFT
-        assert record.left_at is not None
+        assert record.status == MembershipStatus.ACTIVE
+        assert record.left_at is None
     completed = await room.container.get(CompleteRoom).execute(first.id, room.room_id)
     assert completed.status is RoomStatus.COMPLETED
+
+
+@pytest.mark.asyncio
+async def test_draw_rolls_back_without_outbox_and_concurrent_retry_creates_one_draw(
+    room: RoomFixture,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    first, second, third = room.users
+    for participant in (second, third):
+        await room.container.get(JoinRoom).execute(participant.id, room.invitation_code)
+
+    with monkeypatch.context() as overrides:
+
+        async def broken_enqueue(self: object, *args: object) -> None:
+            raise RuntimeError("queue failure")
+
+        overrides.setattr(SqlAlchemyJobWriter, "enqueue", broken_enqueue)
+        with pytest.raises(RuntimeError, match="queue failure"):
+            await room.container.get(StartDraw).execute(first.id, room.room_id)
+    async with room.engine.connect() as conn:
+        assert (
+            await conn.scalar(select(RoomModel.status).where(RoomModel.id == room.room_id))
+            == RoomStatus.REGISTRATION
+        )
+        assert not await conn.scalar(
+            select(AssignmentModel.id).where(AssignmentModel.room_id == room.room_id).limit(1)
+        )
+
+    draws = await asyncio.gather(
+        *(room.container.get(StartDraw).execute(first.id, room.room_id) for _ in range(2)),
+        return_exceptions=True,
+    )
+    assert sum(isinstance(result, RoomConflict) for result in draws) == 1
+    async with room.engine.connect() as conn:
+        pairs = (
+            await conn.execute(
+                select(
+                    AssignmentModel.giver_membership_id, AssignmentModel.recipient_membership_id
+                ).where(AssignmentModel.room_id == room.room_id)
+            )
+        ).all()
+        assert len(pairs) == 3
+        assert {giver for giver, _ in pairs} == {recipient for _, recipient in pairs}
+        assert all(giver != recipient for giver, recipient in pairs)
+        events = (
+            await conn.scalars(
+                select(NotificationJobModel.event).where(
+                    NotificationJobModel.room_id == room.room_id
+                )
+            )
+        ).all()
+        assert events == [Event.DRAW_STARTED] * 3
+
+
+@pytest.mark.asyncio
+async def test_expired_jobs_are_reclaimed_and_429_delays_every_worker(room: RoomFixture) -> None:
+    user = room.users[0]
+    async with room.engine.begin() as conn:
+        previous = (await conn.execute(select(TelegramDispatchModel.next_send_at))).scalar_one()
+        await conn.execute(
+            insert(UserIdentityModel).values(
+                id=uuid4(),
+                user_id=user.id,
+                provider="telegram",
+                provider_subject=str(user.id.int % (2**51) + 2**51),
+                profile_data={},
+            )
+        )
+    now = max(datetime(2000, 1, 1, tzinfo=UTC), previous + timedelta(seconds=1))
+    writer = room.container.get(RoomsUnitOfWork)  # type: ignore[type-abstract]
+    async with writer:
+        await writer.jobs.enqueue(room.room_id, (user.id,), Event.REMINDER, now)
+        await writer.commit()
+
+    first = room.container.get(JobsUnitOfWork)  # type: ignore[type-abstract]
+    second = room.container.get(JobsUnitOfWork)  # type: ignore[type-abstract]
+    async with first:
+        original = await first.queue.claim(now)
+        await first.commit()
+    assert original is not None
+    async with second:
+        assert await second.queue.claim(now + timedelta(seconds=2)) is None
+        reclaimed = await second.queue.claim(now + timedelta(seconds=61))
+        await second.commit()
+    assert reclaimed is not None and reclaimed.id == original.id and reclaimed.attempts == 2
+    assert reclaimed.lease_token != original.lease_token
+    async with first:
+        assert not await first.queue.finish(original, Delivery(), now + timedelta(seconds=62))
+        await first.commit()
+    async with second:
+        assert await second.queue.finish(
+            reclaimed,
+            Delivery("telegram_rate_limited", retryable=True, retry_after=73),
+            now + timedelta(seconds=62),
+        )
+        await second.commit()
+    async with first:
+        assert await first.queue.claim(now + timedelta(seconds=134)) is None
+        final = await first.queue.claim(now + timedelta(seconds=136))
+        await first.commit()
+    assert final is not None and final.attempts == 3
+    async with second:
+        assert await second.queue.finish(final, Delivery(), now + timedelta(seconds=137))
+        await second.commit()
+    async with room.engine.connect() as conn:
+        assert (
+            await conn.scalar(
+                select(NotificationJobModel.status).where(NotificationJobModel.id == final.id)
+            )
+            == JobStatus.SENT
+        )

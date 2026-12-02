@@ -102,6 +102,18 @@ class RoomStats(BaseModel):
     wishlists_filled: Annotated[int, Field(ge=0)]
     gifts_ready: Annotated[int, Field(ge=0)]
 
+    @classmethod
+    def from_room(cls, room: Room) -> Self:
+        participants = room.participants
+        return cls(
+            participants=len(participants),
+            wishlists_filled=sum(member.wishlist_filled for member in participants),
+            gifts_ready=sum(
+                member.assignment is not None and member.assignment.gift_ready
+                for member in participants
+            ),
+        )
+
 
 class AssignmentState(BaseModel):
     revealed: bool
@@ -153,32 +165,32 @@ class RoomDetail(RoomSummary):
         summary = room.summary_for(actor_id)
         member = summary.my_membership
         can_manage = room.can_manage(member)
+        assignment = member.assignment
+        in_play = room.status is RoomStatus.ACTIVE
         return cls(
             id=summary.id,
             name=summary.name,
             status=summary.status,
             my_membership=Membership.from_domain(member),
             settings=RoomSettings.from_domain(summary.settings),
-            stats=RoomStats(
-                participants=sum(member.participates for member in room.active_members),
-                wishlists_filled=sum(
-                    m.participates and m.wishlist_filled for m in room.active_members
-                ),
-                gifts_ready=0,
-            ),
-            assignment=None,
+            stats=RoomStats.from_room(room),
+            assignment=AssignmentState(
+                revealed=assignment.revealed, gift_ready=assignment.gift_ready
+            )
+            if assignment is not None
+            else None,
             capabilities=Capabilities(
-                start_draw=False,
+                start_draw=room.can_start_draw(member),
                 edit_settings=can_manage,
                 manage_members=can_manage,
                 manage_admins=can_manage,
                 edit_wishlist=can_edit_wishlist(room.status, member.participates),
-                reveal_recipient=False,
-                mark_gift_ready=False,
+                reveal_recipient=in_play and assignment is not None and not assignment.revealed,
+                mark_gift_ready=in_play and assignment is not None and assignment.revealed,
                 leave_room=room.can_leave(member),
                 rotate_invitation=can_manage and sharing_available,
                 complete_room=room.can_complete(member),
-                send_reminder=False,
+                send_reminder=room.can_send_reminder(member),
                 cancel_room=can_manage,
                 set_participation=room.status is RoomStatus.REGISTRATION,
                 revoke_invitation=can_manage,

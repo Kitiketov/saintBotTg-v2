@@ -1,3 +1,4 @@
+from app.modules.rooms.domain.entities.assignment import AssignmentState
 from app.modules.rooms.domain.entities.invitation import Invitation
 from app.modules.rooms.domain.entities.membership import Membership, MembershipStatus, Role
 from app.modules.rooms.domain.entities.room import ExchangeType, Room, RoomSettings, RoomStatus
@@ -22,7 +23,12 @@ def to_room(model: RoomModel, members: tuple[Membership, ...]) -> Room:
     return Room(model.id, model.name, RoomStatus(model.status), to_settings(model), members)
 
 
-def to_member(model: MembershipModel, display_name: str, filled: bool) -> Membership:
+def to_member(
+    model: MembershipModel,
+    display_name: str,
+    filled: bool,
+    assignment: AssignmentState | None = None,
+) -> Membership:
     return Membership(
         model.id,
         model.user_id,
@@ -33,6 +39,7 @@ def to_member(model: MembershipModel, display_name: str, filled: bool) -> Member
         model.joined_at,
         model.left_at,
         filled,
+        assignment,
     )
 
 

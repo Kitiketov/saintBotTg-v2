@@ -2,9 +2,10 @@ from dataclasses import replace
 from datetime import UTC, datetime
 from uuid import UUID
 
+from app.modules.notifications.domain.job import Event
 from app.modules.rooms.application.ports.unit_of_work import RoomsUnitOfWork
-from app.modules.rooms.domain.entities.membership import MembershipStatus
-from app.modules.rooms.domain.entities.room import OPEN_STATUSES, RoomStatus
+from app.modules.rooms.domain.entities.membership import MembershipStatus, Role
+from app.modules.rooms.domain.entities.room import RoomStatus
 from app.modules.rooms.domain.errors import RoomConflict
 
 
@@ -19,8 +20,7 @@ class LeaveRoom:
             if previous is not None and previous.status is MembershipStatus.LEFT:
                 return
             member = room.require_member(actor_id)
-            if room.status not in OPEN_STATUSES:
-                raise RoomConflict("room_closed", "Room is closed")
+            room.require_registration()
             if not room.can_leave(member):
                 raise RoomConflict("last_admin", "Transfer administration first")
             now = datetime.now(UTC)
@@ -28,6 +28,10 @@ class LeaveRoom:
                 replace(member, status=MembershipStatus.LEFT, left_at=now)
             )
             await self.uow.rooms.audit(room_id, actor_id, "member_left", now, member_id=member.id)
+            admins = tuple(
+                m.user_id for m in room.active_members if m.role is Role.ADMIN and m.id != member.id
+            )
+            await self.uow.jobs.enqueue(room_id, admins, Event.MEMBER_LEFT, now)
             if room.is_last_admin(member):
                 await self.uow.rooms.close(room_id, RoomStatus.CANCELLED, now)
                 await self.uow.rooms.revoke_invitation(room_id, now)

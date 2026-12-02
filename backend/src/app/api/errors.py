@@ -14,6 +14,7 @@ from app.modules.media.domain.errors import (
 from app.modules.rooms.domain.errors import (
     InvitationNotFound,
     InvitationUnavailable,
+    ReminderLimited,
     RoomConflict,
     RoomForbidden,
     RoomNotFound,
@@ -79,6 +80,18 @@ def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(RoomConflict)
     async def room_conflict(request: Request, exc: RoomConflict) -> JSONResponse:
         return await api_error(request, ApiError(409, exc.code, exc.message))
+
+    @app.exception_handler(ReminderLimited)
+    async def reminder_limited(request: Request, exc: ReminderLimited) -> JSONResponse:
+        return await api_error(
+            request,
+            ApiError(
+                429,
+                "rate_limited",
+                "A reminder was recently queued",
+                headers={"Retry-After": str(exc.retry_after)},
+            ),
+        )
 
     @app.exception_handler(InvitationNotFound)
     async def invitation_not_found(request: Request, exc: InvitationNotFound) -> JSONResponse:

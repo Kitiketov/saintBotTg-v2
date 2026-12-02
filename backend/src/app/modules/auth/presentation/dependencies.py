@@ -57,6 +57,15 @@ async def current_session(
     return await authenticate.execute(cookie, SessionKind.COOKIE)
 
 
+async def current_user_bearer(
+    bearer: Annotated[HTTPAuthorizationCredentials | None, Security(user_bearer_scheme)],
+    authenticate: Annotated[AuthenticateSession, Depends(inject(AuthenticateSession))],
+) -> AuthenticatedSession:
+    if bearer is None:
+        raise InvalidCredentials
+    return await authenticate.execute(bearer.credentials, SessionKind.BEARER)
+
+
 async def rate_limit_login(
     request: Request,
     limiter: Annotated[RequestRateLimiter, Depends(inject(RequestRateLimiter))],

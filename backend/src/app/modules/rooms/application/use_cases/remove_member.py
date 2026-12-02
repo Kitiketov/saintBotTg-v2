@@ -2,6 +2,7 @@ from dataclasses import replace
 from datetime import UTC, datetime
 from uuid import UUID
 
+from app.modules.notifications.domain.job import Event
 from app.modules.rooms.application.ports.unit_of_work import RoomsUnitOfWork
 from app.modules.rooms.domain.entities.membership import MembershipStatus, Role
 from app.modules.rooms.domain.errors import RoomConflict
@@ -27,4 +28,5 @@ class RemoveMember:
             await self.uow.rooms.audit(
                 room_id, actor_id, "member_removed", now, member_id=target.id
             )
+            await self.uow.jobs.enqueue(room_id, (target.user_id,), Event.MEMBER_REMOVED, now)
             await self.uow.commit()

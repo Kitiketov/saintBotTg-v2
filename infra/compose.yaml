@@ -44,6 +44,7 @@ services:
       SANTA_S3_SECRET_ACCESS_KEY: ${SANTA_S3_SECRET_ACCESS_KEY:-}
       SANTA_MEDIA_MAX_BYTES: ${SANTA_MEDIA_MAX_BYTES:-8388608}
       SANTA_MEDIA_UPLOAD_REQUESTS_PER_MINUTE: ${SANTA_MEDIA_UPLOAD_REQUESTS_PER_MINUTE:-12}
+      SANTA_SYSTEM_ADMIN_TELEGRAM_IDS: ${SANTA_SYSTEM_ADMIN_TELEGRAM_IDS:-}
     depends_on:
       db:
         condition: service_healthy
@@ -59,12 +60,14 @@ services:
     networks: [private, egress]
 
   worker:
-    profiles: [media]
+    profiles: [media, notifications]
     image: *backend_image
     build: *backend_build
     environment:
       SANTA_DATABASE_URL: ${SANTA_DATABASE_URL:?Set SANTA_DATABASE_URL}
       SANTA_LOG_LEVEL: ${SANTA_LOG_LEVEL:-INFO}
+      SANTA_TELEGRAM_BOT_TOKEN: ${SANTA_TELEGRAM_BOT_TOKEN:-}
+      SANTA_WEB_ORIGIN: ${SANTA_WEB_ORIGIN:-}
       SANTA_S3_BUCKET: ${SANTA_S3_BUCKET:-}
       SANTA_S3_ENDPOINT_URL: ${SANTA_S3_ENDPOINT_URL:-}
       SANTA_S3_REGION: ${SANTA_S3_REGION:-us-east-1}

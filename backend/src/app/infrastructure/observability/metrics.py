@@ -56,6 +56,40 @@ class Metrics:
             ("operation",),
             registry=self.registry,
         )
+        self.draws = Counter(
+            "santa_draws_total", "Room draws", ("outcome",), registry=self.registry
+        )
+        self.draw_duration = Histogram(
+            "santa_draw_duration_seconds", "Room draw duration", registry=self.registry
+        )
+        self.notification_attempts = Counter(
+            "santa_notification_attempts_total",
+            "Notification delivery attempts",
+            ("channel", "outcome"),
+            registry=self.registry,
+        )
+        self.notification_jobs = Gauge(
+            "santa_notification_jobs",
+            "Notification jobs by status",
+            ("status",),
+            registry=self.registry,
+        )
+        self.notification_oldest_pending_age = Gauge(
+            "santa_notification_oldest_pending_age_seconds",
+            "Age of oldest pending notification",
+            registry=self.registry,
+        )
+        self.telegram_requests = Counter(
+            "santa_telegram_requests_total",
+            "Telegram requests",
+            ("method", "outcome"),
+            registry=self.registry,
+        )
+        self.telegram_retry_after = Counter(
+            "santa_telegram_retry_after_total",
+            "Telegram rate limit responses",
+            registry=self.registry,
+        )
 
     def instrument_database(self, engine: AsyncEngine) -> None:
         @event.listens_for(engine.sync_engine, "before_cursor_execute")

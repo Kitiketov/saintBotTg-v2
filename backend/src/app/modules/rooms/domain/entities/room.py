@@ -127,11 +127,21 @@ class Room:
         )
 
     def can_leave(self, member: Membership) -> bool:
-        if self.status not in OPEN_STATUSES:
+        if self.status is not RoomStatus.REGISTRATION:
             return False
         if not self.is_last_admin(member):
             return True
-        return self.status is RoomStatus.REGISTRATION and len(self.active_members) == 1
+        return len(self.active_members) == 1
+
+    @property
+    def participants(self) -> tuple[Membership, ...]:
+        return tuple(member for member in self.active_members if member.participates)
+
+    def can_start_draw(self, member: Membership) -> bool:
+        return self.can_manage(member) and len(self.participants) >= 2
+
+    def can_send_reminder(self, member: Membership) -> bool:
+        return self.can_complete(member) and bool(self.participants)
 
     def can_join(self, actor_id: UUID) -> bool:
         member = self.find_user(actor_id)

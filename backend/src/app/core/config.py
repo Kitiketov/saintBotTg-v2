@@ -33,6 +33,21 @@ class Settings(BaseSettings):
     s3_secret_access_key: SecretStr | None = None
     media_max_bytes: Annotated[int, Field(ge=1024, le=33_554_432)] = 8_388_608
     media_upload_requests_per_minute: Annotated[int, Field(gt=0)] = 12
+    system_admin_telegram_ids: str = Field(default="", repr=False)
+
+    @field_validator("system_admin_telegram_ids")
+    @classmethod
+    def validate_system_admin_ids(cls, value: str) -> str:
+        subjects = tuple(subject.strip() for subject in value.split(",")) if value else ()
+        if any(
+            not subject.isascii()
+            or not subject.isdecimal()
+            or len(subject) > 16
+            or not 0 < int(subject) < 2**52
+            for subject in subjects
+        ):
+            raise ValueError("Expected a comma-separated list of Telegram user IDs")
+        return ",".join(str(int(subject)) for subject in subjects)
 
     @field_validator("database_url")
     @classmethod

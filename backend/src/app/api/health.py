@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from app.core.config import Settings
 from app.di import inject
 from app.infrastructure.observability.metrics import Metrics
+from app.modules.notifications.infrastructure.persistence.metrics import collect_notification_gauges
 
 router = APIRouter(include_in_schema=False)
 logger = logging.getLogger(__name__)
@@ -38,5 +39,9 @@ async def ready(
 
 
 @router.get("/metrics")
-async def metrics(metrics: Annotated[Metrics, Depends(inject(Metrics))]) -> Response:
+async def metrics(
+    metrics: Annotated[Metrics, Depends(inject(Metrics))],
+    engine: Annotated[AsyncEngine, Depends(inject(AsyncEngine))],
+) -> Response:
+    await collect_notification_gauges(engine, metrics)
     return Response(generate_latest(metrics.registry), media_type=CONTENT_TYPE_LATEST)
