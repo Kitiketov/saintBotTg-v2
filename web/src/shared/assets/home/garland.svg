@@ -1,4 +1,4 @@
-<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="499" height="316" viewBox="-25 0 499 316" fill="none" xmlns="http://www.w3.org/2000/svg">
+<svg width="558" height="316" viewBox="-54 0 558 316" fill="none" xmlns="http://www.w3.org/2000/svg">
 <g id="&#208;&#147;&#208;&#184;&#209;&#128;&#208;&#187;&#209;&#143;&#208;&#189;&#208;&#180;&#208;&#176; / 5 &#209;&#132;&#208;&#187;&#208;&#176;&#208;&#182;&#208;&#186;&#208;&#190;&#208;&#178;" clip-path="url(#clip0_0_199)">
 <g id="Group">
 <path id="Vector" d="M-0.473242 197.409L66.4937 209.217L49.9971 302.774L20.3339 275.204L-16.9698 290.966L-0.473242 197.409Z" fill="url(#paint0_linear_0_199)"/>
@@ -20,7 +20,7 @@
 <path id="Vector_9" d="M356.318 97.6674L401.819 47.1336L472.418 110.701L433.318 121.247L426.917 161.235L356.318 97.6674Z" fill="url(#paint4_linear_0_199)"/>
 <path id="Vector_10" d="M374.154 113.727L419.655 63.1927L423.37 66.5384L377.87 117.072L374.154 113.727Z" fill="#D8C58B"/>
 </g>
-<path id="Vector_11" d="M-25 186.3L-20 188C86 224 173 222 258 174C343 126 381 89 432 -15" stroke-width="4" stroke-linecap="round" stroke="#D32219"/>
+<path id="Vector_11" d="M-55 175C-43 180 -30 184.6 -20 188C86 224 173 222 258 174C335 130 373 96 417 14C428 -6 461 6 505 3" stroke-width="4" stroke-linecap="round" stroke="#D32219"/>
 <g id="Group_6">
 <path id="Vector_12" d="M-8.46827 190.922L55.5442 202.209L41.4787 281.979L12.9454 256.639L-22.5338 270.692L-8.46827 190.922Z" fill="#D32219"/>
 <g id="Group_7">
@@ -42,7 +42,7 @@
 <g id="Group_12">
 <path id="Vector_18" d="M346.58 101.01L390.074 52.7057L450.269 106.905L413.659 117.675L406.775 155.21L346.58 101.01Z" fill="#D32219"/>
 </g>
-<path id="Vector_19" d="M-8 193C36 179 56 179 69 194C82 209 49 232 88 239C127 246 148 207 162 226C176 245 147 266 193 259C239 252 255 207 245 184C235 161 262 154 287 168C312 182 331 148 343 109C355 70 389 70 430 74C446 76 460 72 474 65" stroke-width="1.5" stroke-linecap="round" stroke="#F6EFDA"/>
+<path id="Vector_19" d="M-55 204C-38 203 -22 197 -8 193C36 179 56 179 69 194C82 209 49 232 88 239C127 246 148 207 162 226C176 245 147 266 193 259C239 252 255 207 245 184C235 161 262 154 287 168C312 182 331 148 343 109C355 70 389 70 430 74C461 77 487 70 505 54" stroke-width="1.5" stroke-linecap="round" stroke="#F6EFDA"/>
 </g>
 <defs>
 <linearGradient id="paint0_linear_0_199" x1="-0.473242" y1="197.409" x2="-16.9698" y2="290.966" gradientUnits="userSpaceOnUse">
@@ -66,7 +66,7 @@
 <stop offset="1" stop-color="#759375"/>
 </linearGradient>
 <clipPath id="clip0_0_199">
-<rect x="-25" width="499" height="316" fill="white"/>
+<rect x="-54" width="558" height="316" fill="white"/>
 </clipPath>
 </defs>
 </svg>

@@ -55,12 +55,15 @@ test('keeps the garland on both edges as its height decreases', async ({ page })
     }
   ` });
   const compact = await garland.boundingBox();
+  const compactLogo = await logo.boundingBox();
   const nav = await page.getByRole('navigation', { name: 'Комнаты' }).boundingBox();
-  if (!full || !compact || !nav) throw new Error('Expected the garland and the navigation to be visible');
+  if (!full || !compact || !compactLogo || !nav) throw new Error('Expected the home artwork and navigation to be visible');
   expect(compact.height).toBeLessThan(full.height);
+  expect(compact.width / compact.height).toBeCloseTo(558 / 316, 2);
   expect(compact.x).toBeCloseTo(0, 1);
   expect(compact.x + compact.width).toBeCloseTo(390, 1);
-  expect((await logo.boundingBox())?.x).toBeLessThan(32);
+  expect(compactLogo.x).toBeLessThan(32);
+  expect(compactLogo.width).toBeGreaterThanOrEqual(195);
   expect(nav.y + nav.height).toBeLessThanOrEqual(620);
   await expect(heading).toHaveCSS('overflow', 'visible');
 });
