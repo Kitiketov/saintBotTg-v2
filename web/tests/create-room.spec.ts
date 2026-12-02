@@ -50,10 +50,18 @@ test('creates an invitation after correcting the budget and preserving the draft
   await next.click();
 
   const min = page.getByRole('textbox', { name: 'Минимальный бюджет' });
-  await min.fill('2000');
-  await next.click();
+  const max = page.getByRole('textbox', { name: 'Максимальный бюджет' });
+  await min.fill('4');
+  await max.fill('0');
   await expect(page.getByRole('alert')).toContainText('Минимальный бюджет');
+  await expect(next).toBeDisabled();
 
+  await min.fill('0');
+  await expect(next).toBeEnabled();
+  await min.fill('-1');
+  await expect(page.getByRole('alert')).toHaveText('Укажи бюджет числом от нуля.');
+  await expect(next).toBeDisabled();
+  await max.fill('1000');
   await min.fill('500,50');
   await page.getByRole('textbox', { name: 'Дата обмена', exact: true }).fill('2027-12-30');
   const secret = page.getByRole('radio', { name: 'Тайное вручение' });

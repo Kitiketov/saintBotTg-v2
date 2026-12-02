@@ -84,3 +84,28 @@
   display: grid;
   gap: 10px;
 }
+
+@media (max-height: 800px) {
+  .flow {
+    gap: 8px;
+    padding-block:
+      calc(12px + var(--app-safe-top, 0px))
+      calc(12px + var(--app-safe-bottom, 0px));
+  }
+
+  .hero {
+    aspect-ratio: 394 / 202;
+    overflow: clip;
+    overflow-clip-margin: 16px;
+  }
+
+  .winter {
+    max-height: clamp(48px, calc(100dvh - 620px), 112px);
+  }
+}
+
+@media (max-height: 640px) {
+  .winter {
+    display: none;
+  }
+}

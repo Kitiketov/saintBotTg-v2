@@ -21,9 +21,27 @@ for (const width of [320, 360, 390, 426, 430]) {
     const rooms = nav.getByRole('link', { name: 'МОИ КОМНАТЫ' });
     await expect(rooms).toHaveAttribute('href', '/rooms');
 
-    await rooms.scrollIntoViewIfNeeded();
-    await expect(rooms).toBeInViewport();
+    await expect(nav).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  });
+}
+
+for (const height of [620, 680]) {
+  test(`all room actions fit above the bottom inset in a ${height}px Telegram viewport`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height });
+    await page.goto('/');
+    await page.addStyleTag({ content: `
+      :root {
+        --tg-viewport-stable-height: 790px;
+        --tg-content-safe-area-inset-top: 40px;
+        --tg-content-safe-area-inset-bottom: 20px;
+      }
+    ` });
+    await waitForArtwork(page);
+    const nav = page.getByRole('navigation', { name: 'Комнаты' });
+    await expect(nav).toBeInViewport({ ratio: 1 });
+    const box = await nav.boundingBox();
+    expect(box && box.y + box.height).toBeLessThanOrEqual(height - 20);
   });
 }
 

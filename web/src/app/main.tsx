@@ -24,5 +24,6 @@ void initializeTelegram().then(async () => {
       </AppProviders>
     </StrictMode>,
   );
-  showTelegramApp();
+  const headerColor = getComputedStyle(document.documentElement).getPropertyValue('--color-home-start').trim();
+  showTelegramApp(headerColor);
 });

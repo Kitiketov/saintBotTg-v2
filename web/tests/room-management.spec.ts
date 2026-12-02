@@ -9,8 +9,8 @@ test('changes organizer settings and retains them on returning to the room', asy
   await name.fill('Семейный обмен');
   const min = page.getByRole('textbox', { name: 'Минимальный бюджет' });
   await min.fill('2000');
-  await page.getByRole('button', { name: 'Сохранить' }).click();
   await expect(page.getByRole('alert')).toContainText('Минимальный бюджет');
+  await expect(page.getByRole('button', { name: 'Сохранить' })).toBeDisabled();
   await min.fill('700');
   await page.getByRole('radio', { name: 'Тайное вручение' }).check();
   await page.getByRole('button', { name: 'Сохранить' }).click();

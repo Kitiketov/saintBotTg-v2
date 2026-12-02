@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 
-import { apiMessage } from '../../shared/api';
+import { ApiError, apiMessage } from '../../shared/api';
 import type { components } from '../../shared/api';
 import inviteThread from '../../shared/assets/create-room/invite-thread.svg';
 import rulesThread from '../../shared/assets/create-room/rules-thread.svg';
@@ -9,6 +9,7 @@ import people from '../../shared/assets/create-room/people-icon.svg';
 import ticket from '../../shared/assets/create-room/invite-ticket.svg';
 import ticketStar from '../../shared/assets/create-room/invite-ticket-star.svg';
 import { MAX_ROOM_NAME_LENGTH } from '../../shared/lib/room-format';
+import { bindTelegramBack } from '../../shared/platform';
 import { ActionButton, ArtScreen, DisplayTitle, Field, NextButton, StepNavigation, Switch } from '../../shared/ui';
 import { CreateRoomArtwork } from './artwork';
 import { RuleHeading, RulesForm } from './rules';
@@ -91,9 +92,10 @@ export function CreateRoomFlow({
   const [step, setStep] = useState<1 | 2 | 3>(initialInvitation ? 3 : initialStep);
   const [invitation, setInvitation] = useState(initialInvitation);
   const [error, setError] = useState('');
+  const [canFixError, setCanFixError] = useState(false);
   const [pending, setPending] = useState(false);
 
-  function back() {
+  const back = useCallback(() => {
     if (pending) return;
     if (step === 2) {
       setError('');
@@ -101,7 +103,8 @@ export function CreateRoomFlow({
     } else {
       onExit();
     }
-  }
+  }, [onExit, pending, step]);
+  useEffect(() => bindTelegramBack(back), [back]);
 
   function goToRules(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -118,7 +121,10 @@ export function CreateRoomFlow({
       setInvitation(result);
       setStep(3);
     } catch (error) {
-      setError(apiMessage(error, 'Не удалось завершить создание комнаты. Попробуй ещё раз.'));
+      const invalid = error instanceof ApiError && error.status === 422;
+      setCanFixError(invalid);
+      setError(invalid ? 'Проверь название, бюджет и дату обмена.'
+        : apiMessage(error, 'Не удалось завершить создание комнаты. Попробуй ещё раз.'));
     } finally {
       setPending(false);
     }
@@ -153,7 +159,7 @@ export function CreateRoomFlow({
             <NextButton disabled={!draft.name.trim()} />
           </form>
         )}
-        {step === 2 && <RulesForm draft={draft.rules} onChange={(rules) => setDraft({ ...draft, rules })} onNext={submitRoom} pending={pending} error={error} onError={setError} />}
+        {step === 2 && <RulesForm draft={draft.rules} onChange={(rules) => setDraft({ ...draft, rules })} onNext={submitRoom} pending={pending} error={error} onError={setError} canFixError={canFixError} />}
         {step === 3 && invitation && <InvitationCard invitation={invitation} onShare={onShare} onCopy={onCopy} onDone={onExit} />}
       </div>
     </ArtScreen>

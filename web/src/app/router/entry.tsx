@@ -57,7 +57,6 @@ export function CreateRoute() {
   const client = useQueryClient();
   const roomId = useRef<string>(undefined);
   const back = () => { void navigate(roomId.current ? '/rooms/' + roomId.current : '/'); };
-  useTelegramBack(back);
 
   return <CreateRoomFlow
     initialDraft={{ name: '', participates: true, rules: { min: '', max: '', date: '', exchangeType: 'together' } }}

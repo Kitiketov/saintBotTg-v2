@@ -24,6 +24,70 @@ async function telegram(page: Page, startCode?: string) {
   });
 }
 
+for (const { platform, version, expected } of [
+  { platform: 'android', version: '8.0', expected: 'expand,#00483a,fullscreen' },
+  { platform: 'ios', version: '7.10', expected: 'expand' },
+  { platform: 'tdesktop', version: '8.0', expected: 'expand' },
+]) {
+  test(`sets the Telegram viewport on ${platform} ${version}`, async ({ page }) => {
+    await page.addInitScript(({ platform, version }) => {
+      const calls: string[] = [];
+      const record = (call: string) => {
+        calls.push(call);
+        document.documentElement.dataset.viewportCalls = calls.join(',');
+      };
+      Object.defineProperty(window, 'Telegram', { value: { WebApp: {
+        platform, initData: 'hash=test-fixture',
+        expand: () => record('expand'),
+        isVersionAtLeast: (minimum: string) => Number.parseInt(version) >= Number.parseInt(minimum),
+        setHeaderColor: record,
+        requestFullscreen: () => record('fullscreen'),
+      } } });
+    }, { platform, version });
+    await page.route('**/api/v1/auth/telegram', (route) => route.fulfill({ json: user }));
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveAttribute('data-viewport-calls', expected);
+  });
+}
+
+test('corrects rejected room settings without losing the draft', async ({ page }) => {
+  await telegram(page);
+  let submissions = 0;
+  await page.route('**/api/v1/rooms', async (route) => {
+    expect(route.request().method()).toBe('POST');
+    submissions++;
+    const body = route.request().postDataJSON();
+    expect(body.name).toBe('Праздник');
+    expect(body.settings.budget_min).toBe(4);
+    if (submissions === 1) {
+      await route.fulfill({ status: 422, json: { detail: [{ loc: ['body', 'settings'], msg: 'Invalid budget' }] } });
+      return;
+    }
+    expect(body.settings.budget_max).toBe(10);
+    await route.fulfill({ status: 201, json: room });
+  });
+  await page.route('**/api/v1/rooms/' + roomId + '/invitation', (route) => route.fulfill({ json: { code: 'A5EA7C2D' } }));
+  await page.goto('/rooms/new');
+  await page.getByRole('textbox', { name: 'Название комнаты' }).fill('Праздник');
+  const next = page.getByRole('button', { name: /Далее/ });
+  await next.click();
+  const min = page.getByRole('textbox', { name: 'Минимальный бюджет' });
+  const max = page.getByRole('textbox', { name: 'Максимальный бюджет' });
+  await min.fill('4');
+  await max.fill('0');
+  await expect(next).toBeDisabled();
+  expect(submissions).toBe(0);
+  await max.fill('5');
+  await next.click();
+  await expect(page.getByRole('alert')).toContainText('Проверь');
+  await page.getByRole('button', { name: 'Исправить данные' }).click();
+  await expect(min).toBeFocused();
+  await expect(max).toHaveValue('5');
+  await max.fill('10');
+  await next.click();
+  await expect(page.locator('code')).toHaveText('A5EA7C2D');
+});
+
 test.describe('mobile Telegram launch without the bridge script', () => {
   const { viewport, deviceScaleFactor, isMobile, hasTouch, userAgent } = devices['Pixel 7'];
   test.use({ viewport, deviceScaleFactor, isMobile, hasTouch, userAgent });
