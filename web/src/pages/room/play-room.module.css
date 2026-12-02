@@ -1,0 +1,165 @@
+.roomFlow {
+  gap: 8px;
+}
+
+.art {
+  position: relative;
+  flex: none;
+  width: 100%;
+  margin-inline: auto;
+  overflow: clip;
+}
+
+.art img {
+  position: absolute;
+  object-fit: contain;
+}
+
+.card,
+.recipientCard,
+.celebrationCard {
+  display: grid;
+  padding: 20px;
+  gap: 10px;
+}
+
+.card > dl,
+.recipientCard > dl {
+  padding: 0;
+}
+
+.card .menu {
+  padding: 0;
+}
+
+.progress,
+.recipientState {
+  display: grid;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgb(0 75 59 / 18%);
+}
+
+.progress h2 {
+  font: 700 24px/29px var(--font-body);
+}
+
+.recipientState h2 {
+  font: 700 27px/33px var(--font-body);
+}
+
+.progress strong,
+.celebrationCard p {
+  font: 700 18px/22px var(--font-body);
+}
+
+.progress p,
+.recipientState p,
+.recipientCard p {
+  color: var(--color-muted-pine);
+}
+
+.progress progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  appearance: none;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: rgb(0 75 59 / 16%);
+}
+
+.progress progress::-webkit-progress-bar {
+  background: rgb(0 75 59 / 16%);
+}
+
+.progress progress::-webkit-progress-value {
+  border-radius: var(--radius-pill);
+  background: var(--color-pine);
+}
+
+.progress progress::-moz-progress-bar {
+  border-radius: var(--radius-pill);
+  background: var(--color-pine);
+}
+
+button.shortPrimary,
+button.reminder,
+button.ready {
+  min-height: 52px;
+}
+
+button.reminder,
+button.ready {
+  font-size: 20px;
+}
+
+.reminder > span,
+.ready > span {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+button.ready {
+  border: 1.2px solid var(--color-pine);
+  border-radius: 16px;
+}
+
+button.ready[aria-pressed='true'] {
+  background-color: rgb(0 75 59 / 13%);
+}
+
+.celebration {
+  padding-top: calc(52px + var(--app-safe-top, env(safe-area-inset-top, 0px)));
+  gap: 16px;
+}
+
+.celebrationTitle,
+.recipientTitle {
+  display: grid;
+  gap: 8px;
+  color: var(--color-paper);
+  overflow-wrap: anywhere;
+}
+
+.celebrationTitle h1,
+.celebrationTitle p,
+.recipientTitle h1,
+.recipientTitle p {
+  margin: 0;
+}
+
+.celebrationTitle h1,
+.recipientTitle h1 {
+  display: grid;
+  gap: 8px;
+}
+
+.celebrationTitle h1 span,
+.recipientTitle h1 span {
+  font: 400 min(39px, calc((100cqw - 32px) / 8.7))/1.18 var(--font-display);
+}
+
+.recipientTitle h1 span {
+  font-size: min(32px, calc((100cqw - 32px) / 9.5));
+}
+
+.recipientTitle h1 strong {
+  font: 700 min(38px, 11cqw)/1.2 var(--font-body);
+}
+
+.celebrationTitle p,
+.recipientTitle p {
+  font: 600 18px/22px var(--font-body);
+}
+
+.celebrationCard {
+  gap: 16px;
+}
+
+.recipientCard > div > h2 {
+  margin-bottom: 4px;
+  font-size: 18px;
+}

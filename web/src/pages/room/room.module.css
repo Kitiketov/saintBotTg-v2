@@ -24,6 +24,17 @@
   justify-content: space-between;
 }
 
+.headerActions {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+
+.back {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .back,
 .help {
   display: flex;

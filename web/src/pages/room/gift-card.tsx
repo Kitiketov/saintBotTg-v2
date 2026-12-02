@@ -5,7 +5,7 @@ import styles from './room.module.css';
 
 type Item = components['schemas']['WishlistItem'];
 
-export function GiftCard({ item, onEdit }: { item: Item; onEdit: (item: Item) => void }) {
+export function GiftCard({ item, onEdit }: { item: Item; onEdit?: (item: Item) => void }) {
   const [expanded, setExpanded] = useState(false);
   const [clipped, setClipped] = useState(false);
   const detailsId = useId();
@@ -13,6 +13,8 @@ export function GiftCard({ item, onEdit }: { item: Item; onEdit: (item: Item) =>
   const commentRef = useRef<HTMLParagraphElement>(null);
   const { title, comment, media, url } = item;
   const cover = media[0];
+  const canExpand = Boolean(cover || clipped || expanded);
+  const link = url && /^https?:\/\//i.test(url) ? url : undefined;
 
   useEffect(() => {
     if (expanded || cover) return;
@@ -45,17 +47,17 @@ export function GiftCard({ item, onEdit }: { item: Item; onEdit: (item: Item) =>
           </ul>
         )}
       </div>
-      <div className={styles.itemActions}>
-        {(cover || clipped || expanded) && (
+      {(canExpand || link || onEdit) && <div className={styles.itemActions}>
+        {canExpand && (
           <button type="button" aria-expanded={expanded} aria-controls={detailsId} onClick={() => setExpanded(!expanded)}>
             {expanded ? 'Свернуть' : 'Подробнее'}
           </button>
         )}
-        {url && /^https?:\/\//i.test(url) && (
-          <a className={styles.itemLink} href={url} target="_blank" rel="noopener noreferrer">Открыть ссылку</a>
+        {link && (
+          <a className={styles.itemLink} href={link} target="_blank" rel="noopener noreferrer">Открыть ссылку</a>
         )}
-        <button type="button" onClick={() => onEdit(item)} aria-haspopup="dialog" aria-label={`Редактировать «${title}»`}>Редактировать</button>
-      </div>
+        {onEdit && <button type="button" onClick={() => onEdit(item)} aria-haspopup="dialog" aria-label={`Редактировать «${title}»`}>Редактировать</button>}
+      </div>}
     </article>
   );
 }

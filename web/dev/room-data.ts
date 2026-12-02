@@ -22,6 +22,8 @@ function fixture(id: string, name: string, status: RoomListEntry['room']['status
 
 export const waitingRoom = { id: '98f1c617-9a5d-49ff-b223-27b0e03e0001' };
 export const demoLeftRoomsKey = 'kotanta-demo-left-rooms';
+const demoRoomStatusKey = 'kotanta-demo-room-status';
+type Assignment = components['schemas']['RevealedAssignment'];
 const registrationRoom = fixture(waitingRoom.id, 'Друзья 2027', 'registration', 'admin', 8);
 
 export const demoRooms = [
@@ -30,15 +32,35 @@ export const demoRooms = [
   fixture('98f1c617-9a5d-49ff-b223-27b0e03e0003', 'Семейный Новый год', 'completed', 'member', 6),
 ];
 
-export const demoMembers: components['schemas']['Membership'][] = [
-  registrationRoom.room.my_membership,
-  ...['Мария', 'Дмитрий', 'Анна', 'Иван', 'Ольга', 'Максим', 'Елена'].map((displayName, index) => ({
-    id: `98f1c617-9a5d-49ff-b223-27b0e03e001${index}`,
-    user_id: `98f1c617-9a5d-49ff-b223-27b0e03e002${index}`,
+export function getDemoMembers(room: RoomListEntry): components['schemas']['Membership'][] {
+  const names = ['Мария', 'Дмитрий', 'Анна', 'Иван', 'Ольга', 'Максим', 'Елена', 'Алина', 'Павел', 'Ирина', 'Сергей'];
+  return [room.room.my_membership, ...names.slice(0, (room.participantCount ?? 1) - 1).map((displayName, index) => ({
+    id: `98f1c617-9a5d-49ff-b223-27b0e03e01${String(index).padStart(2, '0')}`,
+    user_id: `98f1c617-9a5d-49ff-b223-27b0e03e02${String(index).padStart(2, '0')}`,
     display_name: displayName,
     role: 'member' as const,
     participates: true,
     status: 'active' as const,
     wishlist_filled: index < 5,
-  })),
-];
+  }))];
+}
+
+export function getDemoRoomStatus(room: RoomListEntry['room']) {
+  const status = new URLSearchParams(sessionStorage.getItem(demoRoomStatusKey) ?? '').get(room.id);
+  return status === 'active' || status === 'completed' || status === 'cancelled' ? status : room.status;
+}
+
+export function setDemoRoomStatus(id: string, status: RoomListEntry['room']['status']) {
+  const statuses = new URLSearchParams(sessionStorage.getItem(demoRoomStatusKey) ?? '');
+  statuses.set(id, status);
+  sessionStorage.setItem(demoRoomStatusKey, statuses.toString());
+}
+
+export function getDemoAssignment(id: string): Assignment | undefined {
+  const saved = sessionStorage.getItem(`kotanta-demo-assignment-${id}`);
+  return saved ? JSON.parse(saved) as Assignment : undefined;
+}
+
+export function setDemoAssignment(id: string, assignment: Assignment) {
+  sessionStorage.setItem(`kotanta-demo-assignment-${id}`, JSON.stringify(assignment));
+}

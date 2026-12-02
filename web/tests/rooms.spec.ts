@@ -35,7 +35,7 @@ test('opens the room list, switches tabs with the keyboard, and selects a room',
   await expect(history).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('button', { name: /Коллеги/ })).toHaveCount(0);
   await page.getByRole('button', { name: /Семейный Новый год/ }).click();
-  await expect(page.getByRole('status')).toHaveText('Выбрана комната «Семейный Новый год»');
+  await expect(page.getByRole('heading', { name: 'Игра завершена' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 

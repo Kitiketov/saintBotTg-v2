@@ -18,7 +18,7 @@ import styles from './room.module.css';
 
 type Room = components['schemas']['RoomDetail'];
 
-function RoomTitle({ name }: { name: string }) {
+export function RoomTitle({ name }: { name: string }) {
   const words = name.toLocaleUpperCase('ru-RU').trim().split(/\s+/);
   return (
     <h1 className={styles.roomTitle} aria-label={name}>
@@ -29,11 +29,11 @@ function RoomTitle({ name }: { name: string }) {
   );
 }
 
-function RoomRules({ settings }: { settings: Room['settings'] }) {
+export function RoomRules({ settings, brief = false }: { settings: Room['settings']; brief?: boolean }) {
   const budget = formatBudget(settings);
   const eventDate = settings.exchange_date;
   const rows = [
-    { icon: coins, label: 'Стоимость подарка', value: budget },
+    { icon: coins, label: brief ? 'Бюджет' : 'Стоимость подарка', value: budget },
     { icon: date, label: 'Дата обмена', value: eventDate ? formatExchangeDate(eventDate) : null },
     {
       icon: gift,
@@ -43,7 +43,7 @@ function RoomRules({ settings }: { settings: Room['settings'] }) {
   ];
   return (
     <dl className={styles.rules}>
-      {rows.filter(({ value }) => value !== null).map(({ icon, label, value }) => (
+      {(brief ? rows.slice(0, 2) : rows).filter(({ value }) => value !== null).map(({ icon, label, value }) => (
         <div className={styles.rule} key={label}>
           <img src={icon} alt="" />
           <div><dt>{label}</dt><dd>{value}</dd></div>
@@ -53,7 +53,7 @@ function RoomRules({ settings }: { settings: Room['settings'] }) {
   );
 }
 
-function MenuItem({ label, icon, onClick }: { label: string; icon: string; onClick: () => void }) {
+export function MenuItem({ label, icon, onClick }: { label: string; icon: string; onClick: () => void }) {
   return (
     <button className={styles.menuItem} type="button" onClick={onClick}>
       <img src={icon} alt="" />

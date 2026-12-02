@@ -1,0 +1,135 @@
+import { useState } from 'react';
+
+import type { components } from '../../shared/api';
+import gift from '../../shared/assets/room/gift-24.svg';
+import people from '../../shared/assets/room/people-24.svg';
+import ready from '../../shared/assets/room/ready.svg';
+import reminder from '../../shared/assets/room/reminder.svg';
+import { formatParticipantCount } from '../../shared/lib/room-format';
+import { ActionButton, ArtScreen } from '../../shared/ui';
+import { GameRulesSheet } from './game-rules';
+import { GiftCard } from './gift-card';
+import { RoomArt } from './room-art';
+import { RoomLayout } from './screen-layout';
+import { MenuItem, RoomRules, RoomTitle } from './waiting';
+import styles from './play-room.module.css';
+import roomStyles from './room.module.css';
+
+type Room = components['schemas']['RoomDetail'];
+type Recipient = components['schemas']['RevealedAssignment'];
+
+export function PlayRoomScreen({ room, onBack, onInvite, onSettings, onStart, onWishes, onMembers, onLeave, onReveal, onReady, onReminder, onComplete, onCancel }: {
+  room: Room;
+  onBack: () => void;
+  onInvite?: () => void;
+  onSettings?: () => void;
+  onStart: () => void;
+  onWishes: () => void;
+  onMembers: () => void;
+  onLeave?: () => void;
+  onReveal: () => void;
+  onReady: (ready: boolean) => void;
+  onReminder: () => void;
+  onComplete: () => void;
+  onCancel: () => void;
+}) {
+  const [rules, setRules] = useState(false);
+  const { assignment, capabilities, stats, status } = room;
+  const registering = status === 'registration';
+  const ended = status === 'completed' || status === 'cancelled';
+  const hasRecipient = assignment && (assignment.revealed || capabilities.reveal_recipient);
+  const title = registering ? 'Подготовка к игре' : status === 'completed' ? 'Игра завершена' : status === 'cancelled' ? 'Игра отменена' : 'Игра началась';
+  const progress = registering ? stats.wishlists_filled : stats.gifts_ready;
+
+  return (
+    <RoomLayout className={styles.roomFlow} backLabel="Мои комнаты" onBack={onBack} onHelp={() => setRules(true)}
+      onInvite={onInvite} onSettings={onSettings}>
+      <RoomTitle name={room.name} />
+      <RoomArt scene={registering ? 'host' : assignment ? 'sealed' : 'observer'} />
+      <section className={`${roomStyles.paper} ${styles.card}`}>
+        {hasRecipient ? (
+          <div className={styles.recipientState}>
+            <strong>{title}</strong>
+            <h2>{assignment.revealed ? 'Твой получатель' : 'Твой конверт'}</h2>
+            {!assignment.revealed && <p>Имя получателя скрыто. Открой конверт, чтобы посмотреть пожелания.</p>}
+            <ActionButton className={styles.shortPrimary} onClick={onReveal}>
+              {assignment.revealed ? 'Посмотреть пожелания' : 'Открыть конверт'}
+            </ActionButton>
+          </div>
+        ) : (
+          <div className={styles.progress}>
+            <h2>{title}</h2>
+            <strong>{formatParticipantCount(stats.participants)}</strong>
+            {stats.participants > 0 && (
+              <>
+                <p>{progress} из {stats.participants} {registering ? 'заполнили пожелания' : 'подготовили подарки'}</p>
+                <progress aria-label={registering ? 'Пожелания заполнены' : 'Подарки готовы'} value={progress} max={stats.participants} />
+              </>
+            )}
+            {!room.my_membership.participates && !ended && <p>Ты организатор и не участвуешь в обмене.</p>}
+          </div>
+        )}
+        <RoomRules settings={room.settings} />
+        <div className={`${roomStyles.menu} ${styles.menu}`}>
+          {capabilities.edit_wishlist && !registering && <MenuItem label="Мои пожелания" icon={gift} onClick={onWishes} />}
+          <MenuItem label={`Участники · ${stats.participants}`} icon={people} onClick={onMembers} />
+          {capabilities.edit_wishlist && registering && <MenuItem label="Мои пожелания" icon={gift} onClick={onWishes} />}
+        </div>
+        {capabilities.start_draw && <ActionButton onClick={onStart}>Начать жеребьёвку</ActionButton>}
+        {capabilities.mark_gift_ready && assignment && (
+          <ActionButton variant="text" className={styles.ready} aria-pressed={assignment.gift_ready} onClick={() => onReady(!assignment.gift_ready)}>
+            <img src={ready} alt="" /> Подарок готов
+          </ActionButton>
+        )}
+        {capabilities.send_reminder && (
+          <ActionButton className={styles.reminder} onClick={onReminder}><img src={reminder} alt="" /> Напомнить участникам</ActionButton>
+        )}
+        {capabilities.complete_room && <ActionButton variant="text" onClick={onComplete}>Завершить игру</ActionButton>}
+      </section>
+      {onLeave && <ActionButton variant="text" className={roomStyles.leave} onClick={onLeave}>Покинуть комнату</ActionButton>}
+      {capabilities.cancel_room && <ActionButton variant="text" className={roomStyles.leave} onClick={onCancel}>Отменить игру</ActionButton>}
+      {rules && <GameRulesSheet onClose={() => setRules(false)} />}
+    </RoomLayout>
+  );
+}
+
+export function DrawCelebration({ roomName, onOpen, onLater }: { roomName: string; onOpen: () => void; onLater: () => void }) {
+  return (
+    <ArtScreen hasUpperThread>
+      <div className={`${roomStyles.flow} ${styles.celebration}`}>
+        <header className={styles.celebrationTitle}>
+          <p>{roomName}</p>
+          <h1 aria-label="Ты теперь Санта"><span>ТЫ ТЕПЕРЬ</span><span>САНТА</span></h1>
+        </header>
+        <RoomArt scene="draw" />
+        <section className={`${roomStyles.paper} ${styles.celebrationCard}`}>
+          <p>Жеребьёвка прошла! Открой конверт и узнай, кому дарить подарок.</p>
+          <ActionButton onClick={onOpen}>Открыть конверт</ActionButton>
+          <ActionButton variant="text" onClick={onLater}>Посмотреть позже</ActionButton>
+        </section>
+      </div>
+    </ArtScreen>
+  );
+}
+
+export function RecipientScreen({ room, data, onBack }: { room: Room; data: Recipient; onBack: () => void }) {
+  return (
+    <RoomLayout compact backLabel={room.name} onBack={onBack}>
+      <header className={styles.recipientTitle}>
+        <h1><span>ТЫ ДАРИШЬ</span><strong>{data.recipient.display_name}</strong></h1>
+        <p>Пожелания получателя</p>
+      </header>
+      <RoomArt scene="recipient" />
+      <section className={`${roomStyles.paper} ${styles.recipientCard} ${roomStyles.items}`}>
+        <RoomRules settings={room.settings} brief />
+        {data.wishlist.comment && <div><h2>Комментарий для Санты</h2><p>{data.wishlist.comment}</p></div>}
+        {data.wishlist.items.length > 0 ? (
+          <>
+            <h2>Желаемые подарки</h2>
+            {data.wishlist.items.map((item) => <GiftCard key={item.id} item={item} />)}
+          </>
+        ) : !data.wishlist.comment && <p>Получатель пока не оставил пожеланий.</p>}
+      </section>
+    </RoomLayout>
+  );
+}

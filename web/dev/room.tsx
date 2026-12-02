@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import type { components } from '../src/shared/api';
-import { GiftEditor, MembersScreen, RoomConfirmation, WaitingRoomScreen, WishlistScreen } from '../src/pages/room';
-import { demoLeftRoomsKey, demoMembers, demoRooms, waitingRoom } from './room-data';
+import { ActionButton } from '../src/shared/ui';
+import { DrawCelebration, GiftEditor, MembersScreen, PlayRoomScreen, RecipientScreen, RoomConfirmation, WaitingRoomScreen, WishlistScreen } from '../src/pages/room';
+import { demoLeftRoomsKey, demoRooms, getDemoAssignment, getDemoMembers, getDemoRoomStatus, setDemoAssignment, setDemoRoomStatus, waitingRoom } from './room-data';
 
 import '../src/shared/ui/fonts.css';
 import '../src/shared/ui/tokens.css';
@@ -16,7 +17,10 @@ const leftRooms = new URLSearchParams(sessionStorage.getItem(demoLeftRoomsKey) ?
 const defaultComment = 'Люблю читать фантастику и играть с друзьями. Лучше без сладостей.';
 type Gift = components['schemas']['WishlistItem'];
 type GiftRequest = components['schemas']['WishlistItemRequest'];
-type RoomView = 'waiting' | 'wishes' | 'members';
+type RoomView = 'waiting' | 'wishes' | 'members' | 'draw' | 'recipient';
+type RoomAction = 'participation' | 'start' | 'complete' | 'cancel';
+type RoomStatus = components['schemas']['RoomStatus'];
+type Recipient = components['schemas']['RevealedAssignment'];
 const initialItems: Gift[] = [
   { id: '98f1c617-9a5d-49ff-b223-27b0e03e0004', title: 'Книга', comment: 'Фантастика или подарочное издание', url: null, position: 0, media: [] },
   { id: '98f1c617-9a5d-49ff-b223-27b0e03e0005', title: 'Настольная игра', comment: 'Для компании друзей', url: null, position: 1, media: [] },
@@ -26,15 +30,25 @@ function RoomDemo() {
   const initiallyAdding = params.has('gift') && !params.has('locked');
   const [view, setView] = useState<RoomView>(() => {
     if (initiallyAdding || (params.has('wishes') && !params.has('locked'))) return 'wishes';
-    return params.has('members') ? 'members' : 'waiting';
+    if (params.has('members')) return 'members';
+    return params.has('drawn') ? 'draw' : 'waiting';
   });
   const [comment, setComment] = useState(defaultComment);
   const [draft, setDraft] = useState(defaultComment);
   const [message, setMessage] = useState('');
   const [items, setItems] = useState(initialItems);
   const [editor, setEditor] = useState<{ item?: Gift } | null>(initiallyAdding ? {} : null);
-  const [members, setMembers] = useState(demoMembers);
+  const [members, setMembers] = useState(() => entry ? getDemoMembers(entry) : []);
   const [leaving, setLeaving] = useState(false);
+  const [action, setAction] = useState<RoomAction>();
+  const [status, setStatus] = useState<RoomStatus>(() => {
+    if (params.has('drawn') || params.has('sealed') || params.has('observer')) return 'active';
+    return entry ? getDemoRoomStatus(entry.room) : 'registration';
+  });
+  const participationKey = `kotanta-demo-participation-${entry?.room.id}`;
+  const [participates, setParticipates] = useState(() => !params.has('observer') && !params.has('nonparticipant')
+    && sessionStorage.getItem(participationKey) !== 'false');
+  const [recipient, setRecipient] = useState<Recipient | undefined>(() => entry ? getDemoAssignment(entry.room.id) : undefined);
   const photoUrls = useRef(new Set<string>());
 
   useEffect(() => {
@@ -45,28 +59,42 @@ function RoomDemo() {
     };
   }, []);
 
-  if (!entry || leftRooms.has(entry.room.id) || entry.room.status !== 'registration') {
-    return <p>Это состояние комнаты появится в следующем демо. <a href="/rooms">Мои комнаты</a></p>;
+  if (!entry || leftRooms.has(entry.room.id)) {
+    return <p>Комната недоступна. <a href="/rooms">Мои комнаты</a></p>;
   }
 
   const editable = !params.has('locked');
-  const canManage = editable && entry.room.my_membership.role === 'admin';
+  const registering = status === 'registration';
+  const active = status === 'active';
+  const admin = editable && entry.room.my_membership.role === 'admin';
+  const canManage = admin && registering;
+  const hostView = params.has('organizer') || (params.has('id') && admin);
   const roomMembers = members.map((member) => member.id === entry.room.my_membership.id
-    ? { ...member, wishlist_filled: Boolean(comment.trim() || items.length) }
+    ? { ...member, participates, wishlist_filled: Boolean(comment.trim() || items.length) }
     : member);
   const participants = roomMembers.filter((member) => member.participates);
+  const self = entry.room.my_membership;
+  const hasAssignment = participates && (active || status === 'completed');
+  const giftReady = recipient?.gift_ready ?? false;
   const needsTransfer = canManage && roomMembers.length > 1
     && !roomMembers.some((member) => member.id !== entry.room.my_membership.id && member.role === 'admin');
   const room: components['schemas']['RoomDetail'] = {
     ...entry.room,
-    stats: { participants: participants.length, wishlists_filled: participants.filter((member) => member.wishlist_filled).length, gifts_ready: 0 },
-    assignment: null,
+    status,
+    my_membership: { ...self, participates },
+    stats: {
+      participants: participants.length,
+      wishlists_filled: participants.filter((member) => member.wishlist_filled).length,
+      gifts_ready: (giftReady ? 1 : 0) + (params.has('observer') ? Math.min(6, participants.length) : 0),
+    },
+    assignment: hasAssignment ? { revealed: Boolean(recipient), gift_ready: giftReady } : null,
     capabilities: {
-      start_draw: false, edit_settings: false, manage_members: canManage,
-      manage_admins: canManage, edit_wishlist: editable, reveal_recipient: false,
-      mark_gift_ready: false, leave_room: editable && !needsTransfer, rotate_invitation: false,
-      complete_room: false, send_reminder: false, cancel_room: false,
-      set_participation: false, revoke_invitation: false,
+      start_draw: canManage && participants.length >= 2, edit_settings: false, manage_members: canManage,
+      manage_admins: canManage, edit_wishlist: editable && participates && (registering || active),
+      reveal_recipient: editable && active && hasAssignment && !recipient,
+      mark_gift_ready: editable && active && Boolean(recipient), leave_room: editable && registering && !needsTransfer,
+      rotate_invitation: false, complete_room: admin && active, send_reminder: admin && active && participants.length > 0,
+      cancel_room: canManage, set_participation: editable && registering, revoke_invitation: false,
     },
   };
 
@@ -81,6 +109,37 @@ function RoomDemo() {
     setMessage('');
     setView(next);
     window.scrollTo(0, 0);
+  }
+
+  function changeStatus(next: RoomStatus) {
+    setStatus(next);
+    setDemoRoomStatus(room.id, next);
+    setAction(undefined);
+  }
+
+  function reveal() {
+    if (!room.capabilities.reveal_recipient && !recipient) return;
+    if (!recipient) {
+      const target = participants.find((member) => member.id !== self.id);
+      if (!target) return;
+      const revealed: Recipient = {
+        recipient: { id: target.user_id, display_name: target.display_name },
+        wishlist: target.wishlist_filled ? {
+          comment: defaultComment,
+          items: initialItems.map((item, index) => index ? { ...item, url: 'https://example.com/board-game' } : item),
+        } : { comment: null, items: [] },
+        gift_ready: false,
+        revealed_at: new Date().toISOString(),
+      };
+      setRecipient(revealed);
+      setDemoAssignment(room.id, revealed);
+    }
+    show('recipient');
+  }
+
+  function openWishes() {
+    setDraft(comment);
+    show('wishes');
   }
 
   function releasePhotos(photos: Gift['media'], retainedIds: string[] = []) {
@@ -135,17 +194,67 @@ function RoomDemo() {
           onRemove={(id) => setMembers((current) => current.filter((member) => member.id !== id))}
           onRoleChange={(id, role) => setMembers((current) => current.map((member) => member.id === id ? { ...member, role } : member))}
         />
+      ) : view === 'draw' && hasAssignment ? (
+        <DrawCelebration roomName={room.name} onOpen={reveal} onLater={() => show('waiting')} />
+      ) : view === 'recipient' && recipient ? (
+        <RecipientScreen room={room} data={recipient} onBack={() => show('waiting')} />
+      ) : !registering || hostView ? (
+        <PlayRoomScreen
+          room={room}
+          onBack={() => location.assign('/rooms')}
+          onStart={() => setAction(participates ? 'start' : 'participation')}
+          onWishes={openWishes}
+          onMembers={() => show('members')}
+          onLeave={editable && registering ? () => setLeaving(true) : undefined}
+          onReveal={reveal}
+          onReady={(ready) => {
+            if (!recipient || !room.capabilities.mark_gift_ready) return;
+            const updated = { ...recipient, gift_ready: ready };
+            setRecipient(updated);
+            setDemoAssignment(room.id, updated);
+          }}
+          onReminder={() => setMessage('Напоминание принято в демо.')}
+          onComplete={() => setAction('complete')}
+          onCancel={() => setAction('cancel')}
+        />
       ) : (
         <WaitingRoomScreen
           room={room}
           onBack={() => location.assign('/rooms')}
           initiallyShowingRules={params.has('rules')}
-          onWishes={() => {
-            setDraft(comment);
-            show('wishes');
-          }}
+          onWishes={openWishes}
           onMembers={() => show('members')}
           onLeave={editable ? () => setLeaving(true) : undefined}
+        />
+      )}
+      {action === 'participation' && (
+        <RoomConfirmation title="Не хочешь участвовать?" lead="Ты пока только организатор. Хочешь тоже стать Тайным Сантой и получить подарок?"
+          note="После жеребьёвки изменить состав участников уже нельзя."
+          action="Да, я участвую" onClose={() => setAction(undefined)} onConfirm={() => {
+            setParticipates(true);
+            setAction('start');
+          }}>
+          <ActionButton variant="text" onClick={() => setAction('start')}>Продолжить без участия</ActionButton>
+        </RoomConfirmation>
+      )}
+      {action === 'start' && (
+        <RoomConfirmation title="Начать жеребьёвку?"
+          lead={`Участников: ${room.stats.participants}. Заполнили пожелания: ${room.stats.wishlists_filled}. Это не мешает начать игру.`}
+          note="После запуска добавлять и удалять участников нельзя." action="Начать жеребьёвку"
+          onClose={() => setAction(undefined)} onConfirm={() => {
+            if (!room.capabilities.start_draw) return;
+            sessionStorage.setItem(participationKey, String(participates));
+            changeStatus('active');
+            show(participates ? 'draw' : 'waiting');
+          }} />
+      )}
+      {(action === 'complete' || action === 'cancel') && (
+        <RoomConfirmation
+          title={action === 'complete' ? 'Завершить игру?' : 'Отменить игру?'}
+          lead={action === 'complete' ? 'Комната перейдёт в историю.' : 'Жеребьёвка в этой комнате не состоится.'}
+          action={action === 'complete' ? 'Завершить игру' : 'Отменить игру'}
+          onClose={() => setAction(undefined)}
+          onConfirm={() => changeStatus(action === 'complete' ? 'completed' : 'cancelled')}
         />
       )}
       {leaving && (
