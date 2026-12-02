@@ -169,6 +169,12 @@
   background: #e8ddbb;
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .choice:hover {
+    background-image: linear-gradient(rgb(0 75 59 / 12%), rgb(0 75 59 / 12%));
+  }
+}
+
 .choice strong,
 .choice small {
   display: block;

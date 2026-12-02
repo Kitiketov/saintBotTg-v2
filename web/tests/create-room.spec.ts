@@ -45,6 +45,9 @@ test('creates an invitation after correcting the budget and preserving the draft
   await min.fill('500,50');
   await page.getByRole('textbox', { name: 'Дата обмена', exact: true }).fill('2027-12-30');
   const secret = page.getByRole('radio', { name: 'Тайное вручение' });
+  await secret.hover();
+  await expect(secret.locator('..')).toHaveCSS('background-image', /0\.12/);
+  await expect(secret).not.toBeChecked();
   await secret.check();
   await expect(secret).toBeChecked();
   await next.click();

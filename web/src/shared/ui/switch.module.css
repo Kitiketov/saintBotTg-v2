@@ -65,6 +65,12 @@
   content: '';
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .label:hover .track {
+    filter: brightness(0.92);
+  }
+}
+
 .track:has(:focus-visible) {
   outline: 2px solid var(--color-pine);
   outline-offset: 2px;

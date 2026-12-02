@@ -54,6 +54,9 @@ test('previews reusable controls without a backend', async ({ page }) => {
 
   const participation = page.getByRole('switch', { name: 'Я тоже участвую' });
   await expect(participation).not.toBeChecked();
+  await participation.hover();
+  await expect(participation.locator('..')).toHaveCSS('filter', 'brightness(0.92)');
+  await expect(participation).not.toBeChecked();
   await participation.focus();
   await page.keyboard.press('Space');
   await expect(participation).toBeChecked();
