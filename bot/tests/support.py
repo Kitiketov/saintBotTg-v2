@@ -6,7 +6,7 @@ from typing import Any, cast
 import httpx
 from aiogram import Bot, Dispatcher
 from aiogram.client.session.base import BaseSession
-from aiogram.methods import AnswerCallbackQuery, SendMessage, SendPhoto
+from aiogram.methods import AnswerCallbackQuery, AnswerInlineQuery, SendMessage, SendPhoto
 from aiogram.methods.base import TelegramMethod
 from aiogram.types import InlineKeyboardMarkup, Message, Update
 from pydantic import SecretStr
@@ -26,6 +26,7 @@ class TelegramRecorder(BaseSession):
         self.messages: list[SendMessage] = []
         self.photos: list[SendPhoto] = []
         self.acknowledgements: list[AnswerCallbackQuery] = []
+        self.inline: list[AnswerInlineQuery] = []
 
     async def close(self) -> None:
         pass
@@ -38,6 +39,9 @@ class TelegramRecorder(BaseSession):
     ) -> T:
         if isinstance(method, AnswerCallbackQuery):
             self.acknowledgements.append(method)
+            return cast(T, True)
+        if isinstance(method, AnswerInlineQuery):
+            self.inline.append(method)
             return cast(T, True)
         if isinstance(method, SendMessage):
             self.messages.append(method)
@@ -86,12 +90,34 @@ class Chat:
             "date": datetime.now(UTC),
         }
 
-    async def message(self, actor: int, text: str, *, chat_type: str = "private") -> None:
+    async def message(
+        self,
+        actor: int,
+        text: str,
+        *,
+        chat_type: str = "private",
+        entities: list[dict[str, Any]] | None = None,
+    ) -> None:
         self.sequence += 1
         update = Update.model_validate(
             {
                 "update_id": self.sequence,
-                "message": {**self._message(actor, chat_type), "text": text},
+                "message": {**self._message(actor, chat_type), "text": text, "entities": entities},
+            }
+        )
+        await self.dispatcher.feed_update(self.bot, update)
+
+    async def inline_query(self, actor: int, query: str) -> None:
+        self.sequence += 1
+        update = Update.model_validate(
+            {
+                "update_id": self.sequence,
+                "inline_query": {
+                    "id": str(self.sequence),
+                    "from": self._user(actor),
+                    "query": query,
+                    "offset": "",
+                },
             }
         )
         await self.dispatcher.feed_update(self.bot, update)

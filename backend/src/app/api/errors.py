@@ -11,6 +11,7 @@ from app.modules.media.domain.errors import (
     MediaNotFound,
     StorageUnavailable,
 )
+from app.modules.notifications.domain.publication import PublicationConflict, PublicationNotFound
 from app.modules.rooms.domain.errors import (
     InvitationNotFound,
     InvitationUnavailable,
@@ -48,6 +49,14 @@ def register_error_handlers(app: FastAPI) -> None:
             status_code=exc.status,
             headers={"Cache-Control": "no-store", **exc.headers},
         )
+
+    @app.exception_handler(PublicationNotFound)
+    async def publication_not_found(request: Request, exc: PublicationNotFound) -> JSONResponse:
+        return await api_error(request, ApiError(404, "publication_not_found", "Draft not found"))
+
+    @app.exception_handler(PublicationConflict)
+    async def publication_conflict(request: Request, exc: PublicationConflict) -> JSONResponse:
+        return await api_error(request, ApiError(409, "publication_conflict", "Draft changed"))
 
     @app.exception_handler(InvalidCredentials)
     async def invalid_credentials(request: Request, exc: InvalidCredentials) -> JSONResponse:

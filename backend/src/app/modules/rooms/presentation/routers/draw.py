@@ -49,7 +49,7 @@ async def start_draw(
         outcome = "ok"
     finally:
         metrics.draws.labels(outcome).inc()
-    return RoomDetail.from_room(room, actor.user.id, settings.bot_username is not None)
+    return RoomDetail.from_room(room, actor.user.id, settings.sharing_enabled)
 
 
 @router.get("/assignment/me", operation_id="get_assignment", tags=["Draw"])

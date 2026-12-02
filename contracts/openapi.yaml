@@ -2140,6 +2140,270 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /internal/v1/admin/publications/{publication_id}:
+    put:
+      tags:
+      - Admin publications
+      summary: Save Publication
+      operationId: save_publication
+      security:
+      - UserBearer: []
+      parameters:
+      - name: publication_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Publication Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublicationRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicationView'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Service Unavailable
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+    get:
+      tags:
+      - Admin publications
+      summary: Get Publication
+      operationId: get_publication
+      security:
+      - UserBearer: []
+      parameters:
+      - name: publication_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Publication Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicationView'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Service Unavailable
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+    delete:
+      tags:
+      - Admin publications
+      summary: Delete Publication
+      operationId: delete_publication
+      security:
+      - UserBearer: []
+      parameters:
+      - name: publication_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Publication Id
+      - name: revision
+        in: query
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+          title: Revision
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+  /internal/v1/admin/broadcast-audience:
+    get:
+      tags:
+      - Admin publications
+      summary: Get Broadcast Audience
+      operationId: get_broadcast_audience
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BroadcastAudience'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - UserBearer: []
+  /internal/v1/admin/broadcasts/{publication_id}/confirm:
+    post:
+      tags:
+      - Admin publications
+      summary: Confirm Broadcast
+      operationId: confirm_broadcast
+      security:
+      - UserBearer: []
+      parameters:
+      - name: publication_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Publication Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmBroadcastRequest'
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BroadcastAudience'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
 components:
   securitySchemes:
     CookieSession:
@@ -2154,6 +2418,147 @@ components:
       scheme: bearer
       description: Service credential only, separate from user bearer.
   schemas:
+    PublicationContent:
+      properties:
+        text:
+          type: string
+          maxLength: 4096
+          title: Text
+          default: ''
+        photo_id:
+          anyOf:
+          - type: string
+            maxLength: 512
+            minLength: 1
+          - type: 'null'
+          title: Photo Id
+        entities:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+          maxItems: 200
+          title: Entities
+          default: []
+        link_preview_options:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Link Preview Options
+        show_caption_above_media:
+          type: boolean
+          title: Show Caption Above Media
+          default: false
+        has_media_spoiler:
+          type: boolean
+          title: Has Media Spoiler
+          default: false
+        button_text:
+          anyOf:
+          - type: string
+            maxLength: 64
+            minLength: 1
+          - type: 'null'
+          title: Button Text
+        button_url:
+          anyOf:
+          - type: string
+            maxLength: 2048
+            minLength: 1
+          - type: 'null'
+          title: Button Url
+      type: object
+      title: PublicationContent
+    PublicationRequest:
+      properties:
+        kind:
+          type: string
+          enum:
+          - invite
+          - broadcast
+          title: Kind
+        revision:
+          type: integer
+          minimum: 0.0
+          title: Revision
+        content:
+          $ref: '#/components/schemas/PublicationContent'
+        room_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Room Id
+      type: object
+      required:
+      - kind
+      - revision
+      - content
+      title: PublicationRequest
+    PublicationView:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        revision:
+          type: integer
+          title: Revision
+        kind:
+          type: string
+          enum:
+          - invite
+          - broadcast
+          title: Kind
+        content:
+          $ref: '#/components/schemas/PublicationContent'
+        room_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Room Id
+        inline_query:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Inline Query
+        bot_chat_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Bot Chat Url
+      type: object
+      required:
+      - id
+      - revision
+      - kind
+      - content
+      - room_id
+      - inline_query
+      - bot_chat_url
+      title: PublicationView
+    BroadcastAudience:
+      properties:
+        count:
+          type: integer
+          minimum: 0.0
+          title: Count
+      type: object
+      required:
+      - count
+      title: BroadcastAudience
+    ConfirmBroadcastRequest:
+      properties:
+        revision:
+          type: integer
+          minimum: 1.0
+          title: Revision
+      type: object
+      required:
+      - revision
+      title: ConfirmBroadcastRequest
     SystemStats:
       type: object
       properties:

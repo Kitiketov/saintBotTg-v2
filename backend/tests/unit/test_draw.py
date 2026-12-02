@@ -44,7 +44,7 @@ async def test_sender_posts_safe_message_and_honors_telegram_retry_after(
     async with TestServer(app) as server, ClientSession() as session:
         metrics = Metrics()
         sender = TelegramSender("synthetic-token", session, metrics)
-        monkeypatch.setattr(sender, "_endpoint", str(server.make_url("/sendMessage")))
+        monkeypatch.setattr(sender, "_endpoint", str(server.make_url("/")).rstrip("/"))
         job = Job(uuid4(), uuid4(), Event.WISHLIST_CHANGED, 12345, 1, uuid4())
         result = await sender.send(job)
         assert result.retry_after == 73 and result.retryable

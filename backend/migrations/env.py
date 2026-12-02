@@ -11,6 +11,7 @@ from app.modules.auth.infrastructure.persistence.models import SessionModel, Use
 from app.modules.media.infrastructure.persistence.models import MediaFileModel
 from app.modules.notifications.infrastructure.persistence.models import (
     NotificationJobModel,
+    PublicationModel,
     TelegramChannelModel,
     TelegramDispatchModel,
 )
@@ -45,6 +46,7 @@ assert all(
         WishlistItemMediaModel,
         AssignmentModel,
         NotificationJobModel,
+        PublicationModel,
         TelegramChannelModel,
         TelegramDispatchModel,
     )

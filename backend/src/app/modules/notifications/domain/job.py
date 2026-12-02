@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import Any
 from uuid import UUID
 
 
@@ -11,6 +12,8 @@ class Event(StrEnum):
     ADMIN_DEMOTED = "admin_demoted"
     MEMBER_REMOVED = "member_removed"
     MEMBER_LEFT = "member_left"
+    BROADCAST = "broadcast"
+    BROADCAST_REPORT = "broadcast_report"
 
 
 class JobStatus(StrEnum):
@@ -28,6 +31,7 @@ class Job:
     chat_id: int
     attempts: int
     lease_token: UUID
+    content: dict[str, Any] | None = None
 
 
 @dataclass(frozen=True, slots=True)

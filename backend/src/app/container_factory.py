@@ -3,6 +3,7 @@ from app.di import AppContainer
 from app.infrastructure.db.bootstrap import attach_database
 from app.infrastructure.observability.metrics import Metrics
 from app.infrastructure.rate_limit import RequestRateLimiter
+from app.infrastructure.telegram_links import TelegramIdentity
 from app.modules.auth.bootstrap import attach_auth
 from app.modules.media.bootstrap import attach_media
 from app.modules.notifications.bootstrap import attach_notifications
@@ -16,6 +17,7 @@ def create_container(settings: Settings) -> AppContainer:
     container.share(Settings, settings)
     container.share(Metrics, metrics)
     container.share(RequestRateLimiter, RequestRateLimiter())
+    container.share(TelegramIdentity, TelegramIdentity(settings))
     attach_database(container, settings, metrics)
     attach_auth(container, settings)
     attach_rooms(container, settings)

@@ -1,6 +1,7 @@
 import json
 import os
 from secrets import randbelow
+from typing import Any
 from uuid import UUID, uuid4
 
 import httpx
@@ -9,6 +10,102 @@ from aiogram.types import BufferedInputFile, InlineKeyboardMarkup
 
 from bot.keyboards.actions import Action, Click, compact
 from tests.support import SERVICE, chat
+
+
+@pytest.mark.asyncio
+async def test_admin_publications_keep_inline_private_and_guard_broadcast_confirmation() -> None:
+    admin = 1001
+    drafts: dict[str, dict[str, Any]] = {}
+    confirmations: list[str] = []
+    prefix = "/internal/v1/admin/"
+
+    def api(request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        if path == "/internal/v1/auth/telegram":
+            return exchange(request)
+        assert path.startswith(prefix)
+        if request.headers["Authorization"] != f"Bearer user-{admin}":
+            return httpx.Response(403, json={"code": "forbidden", "message": "Forbidden"})
+        if path.endswith("broadcast-audience"):
+            return httpx.Response(200, json={"count": 12})
+        if path.endswith("/confirm"):
+            key = path.split("/")[-2]
+            assert json.loads(request.content)["revision"] == drafts[key]["revision"]
+            confirmations.append(key)
+            return httpx.Response(202, json={"count": 12})
+        key = path.rsplit("/", 1)[1]
+        if request.method == "PUT":
+            body = json.loads(request.content)
+            body["id"] = key
+            body["revision"] += 1
+            if body["kind"] == "invite":
+                body["inline_query"] = f"@ExampleBot invite_{UUID(key).hex}"
+                body["bot_chat_url"] = "https://t.me/ExampleBot"
+                body["content"]["button_text"] = (
+                    body["content"].get("button_text") or "Открыть Тайного Санту"
+                )
+                body["content"]["button_url"] = "https://t.me/ExampleBot?startapp"
+            else:
+                body.update(inline_query=None, bot_chat_url=None)
+            drafts[key] = body
+            return httpx.Response(200, json=body)
+        if key not in drafts:
+            return httpx.Response(404, json={"code": "publication_not_found", "message": "Missing"})
+        if request.method == "DELETE":
+            del drafts[key]
+            return httpx.Response(204)
+        return httpx.Response(200, json=drafts[key])
+
+    async with chat(httpx.MockTransport(api)) as bot:
+        await bot.message(1002, "/invite")
+        assert not drafts
+        await bot.message(admin, "/admin")
+        await bot.click(admin, bot.button("Кастомное приглашение"))
+        await bot.photo(admin)
+        photo = bot.recorded.photos[-1]
+        assert isinstance(photo.reply_markup, InlineKeyboardMarkup)
+        assert photo.reply_markup.inline_keyboard[0][0].url == "https://t.me/ExampleBot?startapp"
+        await bot.click(admin, bot.button("Название кнопки"))
+        await bot.message(admin, "К игре")
+        markup = bot.recorded.messages[-1].reply_markup
+        assert isinstance(markup, InlineKeyboardMarkup)
+        query = markup.inline_keyboard[0][0].switch_inline_query
+        assert query
+        await bot.inline_query(1002, query)
+        assert bot.recorded.inline[-1].results == []
+        await bot.inline_query(admin, query)
+        result = bot.recorded.inline[-1]
+        assert result.cache_time == 0 and result.is_personal and len(result.results) == 1
+        assert result.results[0].reply_markup is not None
+        assert result.results[0].reply_markup.inline_keyboard[0][0].text == "К игре"
+        await bot.message(admin, "/cancel")
+        await bot.inline_query(admin, query)
+        assert bot.recorded.inline[-1].results == []
+        assert not confirmations
+
+        await bot.message(admin, "/post")
+        await bot.message(admin, "Hello", entities=[{"type": "bold", "offset": 0, "length": 5}])
+        assert bot.recorded.messages[-2].entities
+        assert "12" in bot.recorded.messages[-1].text
+        await bot.click(admin, bot.button("Кнопка-ссылка"))
+        await bot.message(admin, "Открыть\nhttps://santa.test")
+        test = bot.button("Тест себе")
+        review = bot.button("Отправить всем")
+        await bot.click(admin, test)
+        preview = bot.recorded.messages[-1]
+        assert preview.chat_id == admin and preview.entities
+        assert isinstance(preview.reply_markup, InlineKeyboardMarkup)
+        assert preview.reply_markup.inline_keyboard[0][0].url == "https://santa.test"
+        await bot.click(admin, review)
+        previous = bot.button("Подтвердить рассылку")
+        await bot.click(admin, review)
+        current = bot.button("Подтвердить рассылку")
+        await bot.click(admin, previous)
+        assert not confirmations
+        await bot.click(admin, current)
+        await bot.click(admin, current)
+        assert len(confirmations) == 1
+
 
 ROOM_ID = uuid4()
 MEDIA_ID = uuid4()
