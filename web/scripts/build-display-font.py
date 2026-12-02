@@ -1,4 +1,4 @@
-"""Build the decorative uppercase alphabet from the Figma SVG exports."""
+"""Build the decorative Cyrillic and numeral fonts from the Figma SVG exports."""
 
 from pathlib import Path
 from xml.etree import ElementTree
@@ -14,7 +14,7 @@ ASSETS = Path(__file__).resolve().parents[1] / "src/shared/assets"
 SVG = "{http://www.w3.org/2000/svg}"
 ALPHABET = "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ"
 UNITS_PER_EM = 1000
-SCALE = 10
+DIGITS = "0123456789"
 # The Figma headings use a 2 px gap for the 30 px letter component.
 TRACKING = round(2 / 30 * UNITS_PER_EM)
 
@@ -43,12 +43,13 @@ def read_outline(source: Path):
         outline = pathops.op(outline, box, pathops.PathOp.INTERSECTION)
     else:
         outline = pathops.simplify(outline)
-    return width, outline
+    return width, height, outline
 
 
-def main():
+def build_font(characters, family, source_for, tracking, descent, reference_height=None):
+    postscript_name = family.replace(" ", "") + "-Regular"
     font = FontBuilder(UNITS_PER_EM, isTTF=False)
-    mapping = {ord(letter): f"uni{ord(letter):04X}" for letter in ALPHABET}
+    mapping = {ord(char): f"uni{ord(char):04X}" for char in characters}
     font.setupGlyphOrder([".notdef", "space", *mapping.values()])
     font.setupCharacterMap({32: "space", **mapping})
     metrics = {".notdef": (500, 0), "space": (330, 0)}
@@ -57,10 +58,11 @@ def main():
         for name, (advance, _) in metrics.items()
     }
 
-    transform = (SCALE, 0, 0, -SCALE, 0, UNITS_PER_EM)
     for code, name in mapping.items():
-        width, outline = read_outline(ASSETS / "glyphs" / "letters" / f"{code:x}.svg")
-        advance = round(width * SCALE) + TRACKING
+        width, height, outline = read_outline(source_for(chr(code)))
+        scale = UNITS_PER_EM / (reference_height or height)
+        transform = (scale, 0, 0, -scale, 0, UNITS_PER_EM)
+        advance = round(width * scale) + tracking
         bounds = BoundsPen(None)
         outline.draw(TransformPen(bounds, transform))
         charstring = T2CharStringPen(advance, None)
@@ -69,23 +71,46 @@ def main():
         metrics[name] = (advance, round(bounds.bounds[0]))
 
     font.setupHorizontalMetrics(metrics)
-    font.setupHorizontalHeader(ascent=1000, descent=-240)
+    font.setupHorizontalHeader(ascent=UNITS_PER_EM, descent=descent)
     font.setupNameTable(
         {
-            "familyName": "Kotanta Display",
+            "familyName": family,
             "styleName": "Regular",
-            "uniqueFontIdentifier": "Kotanta Display Regular 1.0",
-            "fullName": "Kotanta Display Regular",
-            "psName": "KotantaDisplay-Regular",
+            "uniqueFontIdentifier": f"{family} Regular 1.0",
+            "fullName": f"{family} Regular",
+            "psName": postscript_name,
         }
     )
-    font.setupOS2(sTypoAscender=1000, sTypoDescender=-240, usWinAscent=1000, usWinDescent=240)
+    font.setupOS2(
+        sTypoAscender=UNITS_PER_EM,
+        sTypoDescender=descent,
+        usWinAscent=UNITS_PER_EM,
+        usWinDescent=-descent,
+    )
     font.setupPost()
-    font.setupCFF("KotantaDisplay-Regular", {}, charstrings, {})
+    font.setupCFF(postscript_name, {}, charstrings, {})
     font.font["head"].created = font.font["head"].modified = 2082844800
     font.font.recalcTimestamp = False
     font.font.flavor = "woff2"
-    font.save(ASSETS / "kotanta-display.woff2")
+    font.save(ASSETS / (family.lower().replace(" ", "-") + ".woff2"))
+
+
+def digit_source(digit):
+    if digit in "01":
+        return ASSETS / "home" / f"digit-{digit}.svg"
+    return ASSETS / "glyphs" / "digits" / f"{digit}.svg"
+
+
+def main():
+    build_font(
+        ALPHABET,
+        "Kotanta Display",
+        lambda letter: ASSETS / "glyphs" / "letters" / f"{ord(letter):x}.svg",
+        tracking=TRACKING,
+        descent=-240,
+        reference_height=100,
+    )
+    build_font(DIGITS, "Kotanta Digits", digit_source, tracking=0, descent=0)
 
 
 if __name__ == "__main__":

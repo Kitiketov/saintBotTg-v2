@@ -51,8 +51,6 @@ section h2 {
   background: var(--color-paper);
 }
 
-.digit-examples img {
-  display: block;
-  width: auto;
-  height: 40px;
+.digit-examples figure > span {
+  font-size: 40px;
 }

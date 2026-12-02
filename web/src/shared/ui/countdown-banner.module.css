@@ -52,11 +52,15 @@
   top: calc(71.897 / 394 * 100cqw);
   display: flex;
   gap: calc(5.433 / 394 * 100cqw);
+  font-size: calc(62.474 / 394 * 100cqw);
 }
 
-.digits img {
-  height: calc(62.474 / 394 * 100cqw);
-  width: auto;
+.digit {
+  color: #c8241c;
+  font: 400 1em/1 'Kotanta Digits', monospace;
+  font-synthesis: none;
+  /* Align the browser's font ink with the 1 em Figma numeral slot. */
+  translate: 0 0.24em;
 }
 
 .countdownStarLeft,
