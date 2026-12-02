@@ -1,6 +1,5 @@
 # Frontend progress
 
-- Статус: подготовлен каркас; frontend не реализован.
-- Проверки: визуальная проверка ещё не проводилась.
-- Блокеры: требуется доступ к Figma MCP и браузеру для сравнения рендера; API пока draft.
-- Следующий этап: F0 из [frontend roadmap](frontend-roadmap.md).
+- F0 завершён в ветке `codex/kotanta-frontend`. Работает каркас React/Vite с React Router, TanStack Query, типизированным OpenAPI-клиентом и настройкой Playwright.
+- Проверки F0: ESLint, TypeScript, генерация OpenAPI и production-сборка прошли. Smoke-тест прошёл в Edge через Playwright. Vite выводит предупреждения о директивах `use client` в зависимостях.
+- Следующий этап F1: инвентаризация арт-версии Figma. Визуальная приёмка впереди.
