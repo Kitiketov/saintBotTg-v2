@@ -40,12 +40,8 @@ export function RoomTitle({ name }: { name: string }) {
   return (
     <h1 className={styles.roomTitle} aria-label={`Комната ${name}`} ref={slot}>
       <span className={styles.titleLine} ref={line}>
-        <span data-cyrillic="true">КОМНАТА</span>
-        <span className={styles.titleWord}>
-          {(`#${tag}`).match(/[А-ЯЁ]+|[^А-ЯЁ]+/g)?.map((part, partIndex) => (
-            <span key={partIndex} data-cyrillic={/^[А-ЯЁ]+$/.test(part)}>{part}</span>
-          ))}
-        </span>
+        <span className={styles.titlePrefix}>КОМНАТА</span>
+        <span className={styles.titleTag}>#{tag}</span>
       </span>
     </h1>
   );

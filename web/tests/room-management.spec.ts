@@ -50,7 +50,7 @@ test('copies, rotates and revokes an organizer invitation after confirmation', a
   await expect(page.getByRole('alert')).toHaveText('Приглашение не найдено');
 });
 
-test('fits a legacy room name as a hashtag with both fonts', async ({ page }) => {
+test('fits a legacy room hashtag in the smaller body font', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 680 });
   const name = 'СверхдлинноеНазваниеRoom2027';
   await page.addInitScript((name) => {
@@ -60,7 +60,9 @@ test('fits a legacy room name as a hashtag with both fonts', async ({ page }) =>
   const heading = page.getByRole('heading', { name: 'Комната ' + name });
   const line = heading.locator(':scope > span');
   await expect(heading.getByText('КОМНАТА', { exact: true })).toHaveCSS('font-family', /Kotanta Display/);
-  await expect(heading.getByText('ROOM2027', { exact: true })).toHaveCSS('font-family', /Manrope/);
+  const tag = heading.getByText('#' + name.toLocaleUpperCase('ru-RU'), { exact: true });
+  await expect(tag).toHaveCSS('font-family', /Manrope/);
+  await expect(tag).toHaveCSS('font-size', '22px');
   await expect.poll(async () => {
     const [bounds, text] = await Promise.all([heading.boundingBox(), line.boundingBox()]);
     return !!bounds && !!text && text.width <= bounds.width + 1;

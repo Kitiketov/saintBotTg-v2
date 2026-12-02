@@ -76,27 +76,26 @@
   overflow: clip;
   margin: 0;
   color: var(--color-paper);
-  font: 700 35px/48px var(--font-body);
-}
-
-.titleLine,
-.titleWord {
-  display: inline-flex;
-  align-items: center;
-  white-space: nowrap;
 }
 
 .titleLine {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
   flex: none;
   gap: 15px;
   transform-origin: left center;
   transform: scale(var(--room-title-scale, 1));
 }
 
-.roomTitle [data-cyrillic='true'] {
-  font: 400 1em/1.24 var(--font-display);
+.titlePrefix {
+  font: 400 35px/1.24 var(--font-display);
   letter-spacing: 0.0187em;
   translate: 0 5px;
+}
+
+.titleTag {
+  font: 700 22px/1.2 var(--font-body);
 }
 
 .waitingArt,
