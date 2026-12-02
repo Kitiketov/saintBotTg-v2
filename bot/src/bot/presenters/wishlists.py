@@ -30,6 +30,7 @@ async def show_wishlist(
     editor: InlineKeyboardButton | None = None,
     telegram_username: str | None = None,
     recipient_name: str | None = None,
+    editable: bool = False,
 ) -> None:
     lines = [title]
     entities = []
@@ -103,8 +104,17 @@ async def show_wishlist(
             cards.append(button("Следующий подарок", action, room_id, str(selected + 1)))
         if cards:
             rows.append(cards)
+        if editable:
+            rows.append([button("Редактировать подарок", Action.GIFT_EDIT, room_id, item.id)])
     elif not wishlist.comment:
         lines.extend(("", "Вишлист пока пуст."))
+    if editable:
+        rows.extend(
+            [
+                [button("Добавить подарок", Action.GIFT_ADD, room_id)],
+                [button("Изменить комментарий", Action.WISH_COMMENT, room_id)],
+            ]
+        )
     if editor is not None:
         rows.append([editor])
     rows.append([button("К комнате", Action.ROOM, room_id)])

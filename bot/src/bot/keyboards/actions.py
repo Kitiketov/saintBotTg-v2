@@ -52,6 +52,16 @@ class Action(StrEnum):
     INVITE_NO_PHOTO = "np"
     STOP = "stop"
     CLOSE = "close"
+    WISH_COMMENT = "wc"
+    GIFT_ADD = "ga"
+    GIFT_EDIT = "ge"
+    GIFT_TITLE = "gt"
+    GIFT_COMMENT = "gc"
+    GIFT_URL = "gu"
+    GIFT_PHOTO = "gp"
+    GIFT_UNLINK = "gup"
+    GIFT_DELETE = "gd"
+    GIFT_DELETE_CONFIRM = "gdc"
 
 
 ICONS = {
@@ -75,6 +85,15 @@ ICONS = {
     Action.LEAVE: "🚪",
     Action.STOP: "↩️",
     Action.CLOSE: "🚫",
+    Action.WISH_COMMENT: "💬",
+    Action.GIFT_ADD: "➕",
+    Action.GIFT_EDIT: "✏️",
+    Action.GIFT_TITLE: "✏️",
+    Action.GIFT_COMMENT: "💬",
+    Action.GIFT_URL: "🔗",
+    Action.GIFT_PHOTO: "📷",
+    Action.GIFT_UNLINK: "🗑️",
+    Action.GIFT_DELETE: "🗑️",
 }
 
 

@@ -9,7 +9,7 @@ import pytest
 from aiogram.types import BufferedInputFile, InlineKeyboardMarkup
 
 from bot.keyboards.actions import Action, Click, compact
-from tests.support import SERVICE, chat
+from tests.support import PHOTO_BYTES, SERVICE, chat
 
 
 @pytest.mark.asyncio
@@ -631,11 +631,33 @@ async def test_chat_real_backend_create_join_draw_and_reveal() -> None:
         await bot.message(guest, f"/start {code}")
         await bot.click(guest, bot.button("Подтвердить вступление"))
         assert "Участвуют — 2" in bot.recorded.messages[-1].text
+        await bot.click(guest, bot.button("Мой вишлист"))
+        await bot.click(guest, bot.button("Изменить комментарий"))
+        await bot.message(guest, "Упакуйте в бумагу")
+        await bot.click(guest, bot.button("Добавить подарок"))
+        await bot.message(guest, "Книга")
+        await bot.click(guest, bot.button("Название"))
+        await bot.message(guest, "Книга в переплёте")
+        await bot.click(guest, bot.button("Описание"))
+        await bot.message(guest, "Издание с иллюстрациями")
+        await bot.click(guest, bot.button("Ссылка"))
+        await bot.message(guest, "https://example.com/gift")
+        await bot.click(guest, bot.button("К вишлисту"))
+        assert "Упакуйте в бумагу" in bot.recorded.messages[-1].text
+        assert "Книга в переплёте" in bot.recorded.messages[-1].text
+        assert "Издание с иллюстрациями" in bot.recorded.messages[-1].text
+        assert "https://example.com/gift" in bot.recorded.messages[-1].text
+        await bot.click(guest, bot.button("Добавить подарок"))
+        await bot.message(guest, "Лишний подарок")
+        await bot.click(guest, bot.button("Удалить подарок"))
+        await bot.click(guest, bot.button("Удалить"))
+        assert "1 из 1" in bot.recorded.messages[-1].text
         await bot.click(owner, owner_room)
         await bot.click(owner, bot.button("Провести жеребьёвку"))
         await bot.click(owner, bot.button("Подтвердить"))
         await bot.click(owner, bot.button("Открыть конверт"))
         assert f"User {guest}" in bot.recorded.messages[-1].text
+        assert "Книга в переплёте" in bot.recorded.messages[-1].text
         await bot.click(owner, bot.button("К комнате"))
         await bot.click(owner, bot.button("Подарок готов"))
         assert "Подарки готовы — 1" in bot.recorded.messages[-1].text
@@ -675,3 +697,68 @@ async def test_menu_navigation_edits_and_closes_the_same_message() -> None:
         assert len(bot.recorded.sent) == 1
         await bot.click(1001, bot.button("Закрыть"))
         assert bot.recorded.deleted[-1].message_id == menu.message_id
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("editable", [True, False])
+async def test_edit_wishlist_photos_only_when_backend_allows_editing(editable: bool) -> None:
+    item_id = uuid4()
+    media = {
+        "id": str(MEDIA_ID),
+        "url": "https://santa.test/photo",
+        "mime_type": "image/jpeg",
+        "size_bytes": 64,
+    }
+    item: dict[str, Any] = {
+        "id": str(item_id),
+        "title": "Книга",
+        "comment": None,
+        "url": None,
+        "position": 0,
+        "media": [],
+    }
+    patches: list[dict[str, Any]] = []
+
+    def api(request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        if path == "/internal/v1/auth/telegram":
+            return exchange(request)
+        if path == f"/api/v1/rooms/{ROOM_ID}":
+            payload = room()
+            caps = payload["capabilities"]
+            assert isinstance(caps, dict)
+            caps["edit_wishlist"] = editable
+            return httpx.Response(200, json=payload)
+        if path == f"/api/v1/rooms/{ROOM_ID}/wishlist/me":
+            return httpx.Response(200, json={"items": [item], "comment": None})
+        assert editable
+        if path == "/api/v1/media":
+            assert request.method == "POST"
+            assert PHOTO_BYTES in request.read()
+            return httpx.Response(201, json=media)
+        assert path == f"/api/v1/wishlist/items/{item_id}"
+        assert request.method == "PATCH"
+        body = json.loads(request.content)
+        patches.append(body)
+        item["media"] = [media] if body["media_ids"] else []
+        return httpx.Response(200, json=item)
+
+    async with chat(httpx.MockTransport(api)) as bot:
+        await bot.click(1001, Click(action=Action.WISHLIST, key=compact(ROOM_ID)).pack())
+        if not editable:
+            with pytest.raises(AssertionError, match="Missing button"):
+                bot.button("Редактировать подарок")
+            forged = Click(action=Action.GIFT_PHOTO, key=compact(ROOM_ID), extra=compact(item_id))
+            await bot.click(1001, forged.pack())
+            assert "нет доступа" in bot.recorded.messages[-1].text
+            return
+        await bot.click(1001, bot.button("Редактировать подарок"))
+        await bot.click(1001, bot.button("Добавить фото"))
+        await bot.photo(1001)
+        assert "Фото — 1" in bot.recorded.messages[-1].text
+        await bot.click(1001, bot.button("Убрать фото"))
+        await bot.message(1001, "2")
+        assert "Введите номер фото" in bot.recorded.messages[-1].text
+        await bot.message(1001, "1")
+        assert "Фото — 1" not in bot.recorded.messages[-1].text
+        assert patches == [{"media_ids": [str(MEDIA_ID)]}, {"media_ids": []}]

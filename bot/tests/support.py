@@ -13,12 +13,13 @@ from aiogram.methods import (
     AnswerInlineQuery,
     DeleteMessage,
     EditMessageText,
+    GetFile,
     SendMessage,
     SendPhoto,
 )
 from aiogram.methods.base import TelegramMethod
 from aiogram.types import Chat as TelegramChat
-from aiogram.types import InlineKeyboardMarkup, Message, MessageEntity, Update
+from aiogram.types import File, InlineKeyboardMarkup, Message, MessageEntity, Update
 from pydantic import SecretStr
 
 from bot.api_client.backend import Backend
@@ -28,6 +29,7 @@ from bot.dispatcher import create_dispatcher
 BOT_TOKEN = "12345:synthetic-only-bot-token"
 SERVICE = "synthetic-only-bot-service-credential"
 ORIGIN = "https://santa.test"
+PHOTO_BYTES = b"\xff\xd8synthetic-telegram-photo"
 
 
 @dataclass
@@ -66,6 +68,11 @@ class TelegramRecorder(BaseSession):
         if isinstance(method, AnswerInlineQuery):
             self.inline.append(method)
             return cast(T, True)
+        if isinstance(method, GetFile):
+            return cast(
+                T,
+                File(file_id=method.file_id, file_unique_id="synthetic", file_path="photo.jpg"),
+            )
         if isinstance(method, DeleteMessage):
             self.deleted.append(method)
             return cast(T, True)
@@ -112,7 +119,7 @@ class TelegramRecorder(BaseSession):
         chunk_size: int = 65536,
         raise_for_status: bool = True,
     ) -> AsyncGenerator[bytes]:
-        yield b""
+        yield PHOTO_BYTES
 
 
 class Chat:

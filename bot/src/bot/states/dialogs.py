@@ -19,3 +19,8 @@ class JoinDraft(StatesGroup):
 class InviteDraft(StatesGroup):
     text = State()
     photo = State()
+
+
+class WishlistDraft(StatesGroup):
+    text = State()
+    photo = State()

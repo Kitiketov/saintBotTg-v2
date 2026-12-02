@@ -1,5 +1,7 @@
+from uuid import UUID
+
 from aiogram import F, Router
-from aiogram.types import BufferedInputFile, CallbackQuery
+from aiogram.types import BufferedInputFile, CallbackQuery, Message
 
 from bot.api_client.backend import BackendError, UserAPI
 from bot.api_client.generated.api.draw import get_recipient, reveal_recipient
@@ -20,6 +22,41 @@ def pages(value: str) -> tuple[int, int]:
     return page_offset(card), page_offset(photo)
 
 
+async def fetch_wishlist(api: UserAPI, room_id: UUID) -> Wishlist:
+    return await api.model(
+        lambda client: get_my_wishlist.asyncio_detailed(room_id, client=client),
+        Wishlist,
+    )
+
+
+async def show_my_wishlist(
+    target: Message | CallbackQuery,
+    room_id: UUID,
+    wishlist: Wishlist,
+    settings: Settings,
+    *,
+    editable: bool,
+    card: int = 0,
+    photo: int = 0,
+) -> None:
+    editor = (
+        mini_app(settings.web_origin, "Редактировать в Mini App", room_id, "wishlist")
+        if settings.web_origin and editable
+        else None
+    )
+    await show_wishlist(
+        target,
+        room_id,
+        Action.WISHLIST,
+        "Мой вишлист",
+        wishlist,
+        item_index=card,
+        photo_offset=photo,
+        editor=editor,
+        editable=editable,
+    )
+
+
 async def my_wishlist(
     query: CallbackQuery,
     callback_data: Click,
@@ -28,25 +65,16 @@ async def my_wishlist(
 ) -> None:
     room_id = expand(callback_data.key)
     room = await fetch_room(api, room_id)
-    wishlist = await api.model(
-        lambda client: get_my_wishlist.asyncio_detailed(room_id, client=client),
-        Wishlist,
-    )
-    editor = (
-        mini_app(settings.web_origin, "Редактировать в Mini App", room_id, "wishlist")
-        if settings.web_origin and room.capabilities.edit_wishlist
-        else None
-    )
+    wishlist = await fetch_wishlist(api, room_id)
     card, photo = pages(callback_data.extra)
-    await show_wishlist(
+    await show_my_wishlist(
         query,
         room_id,
-        Action.WISHLIST,
-        "Мой вишлист",
         wishlist,
-        item_index=card,
-        photo_offset=photo,
-        editor=editor,
+        settings,
+        card=card,
+        photo=photo,
+        editable=room.capabilities.edit_wishlist,
     )
 
 
