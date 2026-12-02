@@ -94,6 +94,36 @@ services:
     command: ["alembic", "upgrade", "head"]
     networks: [private]
 
+  bot:
+    profiles: [bot]
+    build:
+      context: ../bot
+      dockerfile: ../infra/docker/bot.Dockerfile
+      target: runtime
+    environment:
+      SANTA_TELEGRAM_BOT_TOKEN: ${SANTA_TELEGRAM_BOT_TOKEN:-}
+      SANTA_BOT_SERVICE_TOKEN: ${SANTA_BOT_SERVICE_TOKEN:-}
+      SANTA_BOT_BACKEND_URL: ${SANTA_BOT_BACKEND_URL:-http://api:8000}
+      SANTA_BOT_API_TIMEOUT: ${SANTA_BOT_API_TIMEOUT:-10}
+      SANTA_WEB_ORIGIN: ${SANTA_WEB_ORIGIN:-}
+      SANTA_LOG_LEVEL: ${SANTA_LOG_LEVEL:-INFO}
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: on-failure
+    networks: [private, egress]
+
+  bot-checks:
+    profiles: [tools]
+    build:
+      context: ../bot
+      dockerfile: ../infra/docker/bot.Dockerfile
+      target: checks
+    environment:
+      SANTA_TEST_BOT_BACKEND: ${SANTA_TEST_BOT_BACKEND:-}
+      SANTA_TEST_BOT_SERVICE_TOKEN: ${SANTA_TEST_BOT_SERVICE_TOKEN:-}
+    networks: [private]
+
   checks:
     profiles: [tools]
     build:

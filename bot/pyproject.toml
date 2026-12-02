@@ -1,0 +1,49 @@
+[project]
+name = "saint-santa-bot"
+version = "0.1.0"
+requires-python = ">=3.13,<3.15"
+dependencies = [
+    "aiogram>=3,<4",
+    "attrs",
+    "httpx",
+    "pydantic-settings",
+    "python-dateutil",
+]
+
+[dependency-groups]
+dev = ["mypy", "pytest", "pytest-asyncio", "ruff", "types-python-dateutil"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["src/bot/api_client/generated"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "ASYNC", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/bot/handlers/*.py" = ["RUF001"]
+"src/bot/keyboards/*.py" = ["RUF001"]
+"src/bot/presenters/*.py" = ["RUF001"]
+"src/bot/texts/*.py" = ["RUF001"]
+"tests/integration/test_chat.py" = ["RUF001"]
+
+[tool.mypy]
+strict = true
+mypy_path = "src"
+files = ["src", "tests"]
+exclude = ["src/bot/api_client/generated/"]
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["bot.api_client.generated.*"]
+ignore_errors = true
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "."]
+testpaths = ["tests"]
+addopts = "--strict-markers --import-mode=importlib"
+asyncio_mode = "strict"
+asyncio_default_fixture_loop_scope = "function"

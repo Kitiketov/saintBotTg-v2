@@ -1,0 +1,167 @@
+from collections.abc import AsyncGenerator, AsyncIterator
+from contextlib import asynccontextmanager
+from datetime import UTC, datetime
+from typing import Any, cast
+
+import httpx
+from aiogram import Bot, Dispatcher
+from aiogram.client.session.base import BaseSession
+from aiogram.methods import AnswerCallbackQuery, SendMessage, SendPhoto
+from aiogram.methods.base import TelegramMethod
+from aiogram.types import InlineKeyboardMarkup, Message, Update
+from pydantic import SecretStr
+
+from bot.api_client.backend import Backend
+from bot.config import Settings
+from bot.dispatcher import create_dispatcher
+
+BOT_TOKEN = "12345:synthetic-only-bot-token"
+SERVICE = "synthetic-only-bot-service-credential"
+ORIGIN = "https://santa.test"
+
+
+class TelegramRecorder(BaseSession):
+    def __init__(self) -> None:
+        super().__init__()
+        self.messages: list[SendMessage] = []
+        self.photos: list[SendPhoto] = []
+        self.acknowledgements: list[AnswerCallbackQuery] = []
+
+    async def close(self) -> None:
+        pass
+
+    async def make_request[T](
+        self,
+        bot: Bot,
+        method: TelegramMethod[T],
+        timeout: int | None = None,  # noqa: ASYNC109
+    ) -> T:
+        if isinstance(method, AnswerCallbackQuery):
+            self.acknowledgements.append(method)
+            return cast(T, True)
+        if isinstance(method, SendMessage):
+            self.messages.append(method)
+        elif isinstance(method, SendPhoto):
+            self.photos.append(method)
+        else:
+            raise AssertionError(f"Unexpected test Telegram method {type(method).__name__}")
+        return cast(
+            T,
+            Message.model_validate(
+                {
+                    "message_id": len(self.messages) + len(self.photos),
+                    "date": datetime.now(UTC),
+                    "chat": {"id": method.chat_id, "type": "private"},
+                }
+            ),
+        )
+
+    async def stream_content(
+        self,
+        url: str,
+        headers: dict[str, Any] | None = None,
+        timeout: int = 30,  # noqa: ASYNC109
+        chunk_size: int = 65536,
+        raise_for_status: bool = True,
+    ) -> AsyncGenerator[bytes]:
+        yield b""
+
+
+class Chat:
+    def __init__(self, bot: Bot, dispatcher: Dispatcher, recorder: TelegramRecorder) -> None:
+        self.bot = bot
+        self.dispatcher = dispatcher
+        self.recorded = recorder
+        self.sequence = 0
+
+    @staticmethod
+    def _user(actor: int) -> dict[str, Any]:
+        return {"id": actor, "is_bot": False, "first_name": f"User {actor}"}
+
+    def _message(self, actor: int, chat_type: str = "private") -> dict[str, Any]:
+        return {
+            "message_id": self.sequence,
+            "from": self._user(actor),
+            "chat": {"id": actor, "type": chat_type},
+            "date": datetime.now(UTC),
+        }
+
+    async def message(self, actor: int, text: str, *, chat_type: str = "private") -> None:
+        self.sequence += 1
+        update = Update.model_validate(
+            {
+                "update_id": self.sequence,
+                "message": {**self._message(actor, chat_type), "text": text},
+            }
+        )
+        await self.dispatcher.feed_update(self.bot, update)
+
+    async def click(self, actor: int, payload: str) -> None:
+        self.sequence += 1
+        update = Update.model_validate(
+            {
+                "update_id": self.sequence,
+                "callback_query": {
+                    "id": str(self.sequence),
+                    "from": self._user(actor),
+                    "chat_instance": "synthetic",
+                    "message": self._message(actor),
+                    "data": payload,
+                },
+            }
+        )
+        await self.dispatcher.feed_update(self.bot, update)
+
+    async def photo(self, actor: int) -> None:
+        self.sequence += 1
+        update = Update.model_validate(
+            {
+                "update_id": self.sequence,
+                "message": {
+                    **self._message(actor),
+                    "photo": [
+                        {
+                            "file_id": "synthetic-photo",
+                            "file_unique_id": "synthetic",
+                            "width": 10,
+                            "height": 10,
+                        }
+                    ],
+                },
+            }
+        )
+        await self.dispatcher.feed_update(self.bot, update)
+
+    def button(self, label: str) -> str:
+        markup = self.recorded.messages[-1].reply_markup
+        assert isinstance(markup, InlineKeyboardMarkup), "The last message has no inline keyboard"
+        for row in markup.inline_keyboard:
+            for button in row:
+                if button.text == label:
+                    assert button.callback_data is not None
+                    return button.callback_data
+        raise AssertionError(f"Missing button {label!r}")
+
+
+@asynccontextmanager
+async def chat(
+    transport: httpx.AsyncBaseTransport | None = None,
+    *,
+    backend_url: str = "http://backend.test",
+    service: str = SERVICE,
+) -> AsyncIterator[Chat]:
+    settings = Settings(
+        telegram_bot_token=SecretStr(BOT_TOKEN),
+        bot_service_token=SecretStr(service),
+        bot_backend_url=backend_url,
+        web_origin=ORIGIN,
+    )
+    backend = Backend(backend_url, service, 5, transport=transport)
+    recorder = TelegramRecorder()
+    try:
+        async with Bot(BOT_TOKEN, session=recorder) as bot:
+            dispatcher = create_dispatcher(backend, settings)
+            yield Chat(bot, dispatcher, recorder)
+            await dispatcher.storage.close()
+    finally:
+        await backend.close()
