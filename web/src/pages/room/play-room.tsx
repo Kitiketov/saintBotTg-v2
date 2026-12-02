@@ -6,7 +6,7 @@ import people from '../../shared/assets/room/people-24.svg';
 import ready from '../../shared/assets/room/ready.svg';
 import reminder from '../../shared/assets/room/reminder.svg';
 import { formatPlayerCount } from '../../shared/lib/room-format';
-import { ActionButton, ArtScreen } from '../../shared/ui';
+import { ActionButton, ArtScreen, Switch } from '../../shared/ui';
 import { GameRulesSheet } from './game-rules';
 import { GiftCard } from './gift-card';
 import { RoomArt } from './room-art';
@@ -18,11 +18,13 @@ import roomStyles from './room.module.css';
 type Room = components['schemas']['RoomDetail'];
 type Recipient = components['schemas']['RevealedAssignment'];
 
-export function PlayRoomScreen({ room, onBack, onInvite, onSettings, onStart, onWishes, onMembers, onLeave, onReveal, onReady, onReminder, onComplete }: {
+export function PlayRoomScreen({ room, onBack, onInvite, onSettings, onParticipationChange, pending, onStart, onWishes, onMembers, onLeave, onReveal, onReady, onReminder, onComplete }: {
   room: Room;
   onBack: () => void;
   onInvite?: () => void;
   onSettings?: () => void;
+  onParticipationChange?: (participates: boolean) => void;
+  pending?: boolean;
   onStart: () => void;
   onWishes: () => void;
   onMembers: () => void;
@@ -35,6 +37,7 @@ export function PlayRoomScreen({ room, onBack, onInvite, onSettings, onStart, on
   const [rules, setRules] = useState(false);
   const { assignment, capabilities, stats, status } = room;
   const registering = status === 'registration';
+  const canChangeParticipation = registering && room.my_membership.role === 'admin' && capabilities.set_participation;
   const ended = status === 'completed' || status === 'cancelled';
   const hasRecipient = assignment && (assignment.revealed || capabilities.reveal_recipient);
   const title = registering ? 'Подготовка к игре' : status === 'completed' ? 'Игра завершена' : status === 'cancelled' ? 'Игра отменена' : 'Игра началась';
@@ -70,8 +73,13 @@ export function PlayRoomScreen({ room, onBack, onInvite, onSettings, onStart, on
                 <progress aria-label={registering ? 'Пожелания заполнены' : 'Подарки готовы'} value={progress} max={stats.participants} />
               </>
             )}
-            {!room.my_membership.participates && !ended && <p>Ты организатор и не участвуешь в обмене.</p>}
+            {!canChangeParticipation && !room.my_membership.participates && !ended && <p>Ты организатор и не участвуешь в обмене.</p>}
           </div>
+        )}
+        {canChangeParticipation && onParticipationChange && (
+          <Switch label="Участвую в обмене"
+            description="Участие можно изменить до жеребьёвки. Ты остаёшься организатором."
+            checked={room.my_membership.participates} disabled={pending} onChange={onParticipationChange} />
         )}
         <RoomRules settings={room.settings} />
         <div className={`${roomStyles.menu} ${styles.menu}`}>

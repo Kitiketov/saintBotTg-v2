@@ -7,10 +7,11 @@ type SwitchProps = {
   label: string;
   description?: string;
   checked: boolean;
+  disabled?: boolean;
   onChange: (checked: boolean) => void;
 };
 
-export function Switch({ label, description, checked, onChange }: SwitchProps) {
+export function Switch({ label, description, checked, disabled, onChange }: SwitchProps) {
   const id = useId();
   return (
     <label className={styles.label}>
@@ -25,6 +26,7 @@ export function Switch({ label, description, checked, onChange }: SwitchProps) {
           aria-labelledby={id}
           aria-describedby={description ? id + '-description' : undefined}
           checked={checked}
+          disabled={disabled}
           onChange={(event) => onChange(event.target.checked)}
         />
         <img src={switchOff} alt="" />

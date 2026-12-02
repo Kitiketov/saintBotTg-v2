@@ -115,6 +115,13 @@ function RoomController({ id }: { id: string }) {
     ]);
   }
 
+  async function updateParticipation(participates: boolean) {
+    await apiData(api.PATCH('/api/v1/rooms/{room_id}/participation', {
+      params: { path }, body: { participates },
+    }));
+    await Promise.all([refreshRoom(), client.invalidateQueries({ queryKey: memberKey })]);
+  }
+
   function run(task: () => Promise<void>, fallback?: string) {
     if (busy.current) return;
     busy.current = true;
@@ -222,12 +229,7 @@ function RoomController({ id }: { id: string }) {
       void navigate('/rooms', { replace: true });
     },
     transfer: async () => show('members'),
-    participation: async () => {
-      await apiData(api.PATCH('/api/v1/rooms/{room_id}/participation', {
-        params: { path }, body: { participates: true },
-      }));
-      await refreshRoom();
-    },
+    participation: () => updateParticipation(true),
   };
 
   const confirmations: Record<Action, [title: string, lead: string, button: string]> = {
@@ -293,6 +295,9 @@ function RoomController({ id }: { id: string }) {
   } else {
     content = <PlayRoomScreen room={room} onBack={back} onInvite={canInvite ? () => show('invitation') : undefined}
       onSettings={caps.edit_settings ? () => show('settings') : undefined} onWishes={() => show('wishlist')}
+      pending={pending} onParticipationChange={(participates) => run(
+        () => updateParticipation(participates), 'Не удалось изменить участие в обмене.',
+      )}
       onMembers={() => show('members')} onLeave={leave} onReveal={reveal}
       onStart={() => ask(!room.my_membership.participates && caps.set_participation ? 'participation' : 'start')}
       onReady={(ready) => run(async () => {

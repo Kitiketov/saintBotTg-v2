@@ -52,10 +52,15 @@ function RoomDemo() {
   });
   const participationKey = `kotanta-demo-participation-${entry?.room.id}`;
   const [participates, setParticipates] = useState(() => {
-    if (params.has('observer') || params.has('nonparticipant')) return false;
+    if (params.has('observer')) return false;
     const saved = sessionStorage.getItem(participationKey);
+    if (saved === null && params.has('nonparticipant')) return false;
     return saved === null ? entry?.room.my_membership.participates ?? false : saved === 'true';
   });
+  function saveParticipation(value: boolean) {
+    sessionStorage.setItem(participationKey, String(value));
+    setParticipates(value);
+  }
   const [recipient, setRecipient] = useState<Recipient | undefined>(() => entry ? getDemoAssignment(entry.room.id) : undefined);
   const [settings, setSettings] = useState(() => entry ? getDemoSettings(entry.room.id) : {});
   const [invitation, setInvitation] = useState(() => entry ? getDemoInvitation(entry.room.id) : null);
@@ -233,6 +238,7 @@ function RoomDemo() {
           onBack={() => location.assign('/rooms')}
           onInvite={room.capabilities.rotate_invitation || room.capabilities.revoke_invitation ? () => show('invitation') : undefined}
           onSettings={room.capabilities.edit_settings ? () => show('settings') : undefined}
+          onParticipationChange={saveParticipation}
           onStart={() => setAction(participates ? 'start' : 'participation')}
           onWishes={openWishes}
           onMembers={() => show('members')}
@@ -261,7 +267,7 @@ function RoomDemo() {
         <RoomConfirmation title="Не хочешь участвовать?" lead="Ты пока только организатор. Хочешь тоже стать Тайным Сантой и получить подарок?"
           note="После жеребьёвки изменить состав участников уже нельзя."
           action="Да, я участвую" onClose={() => setAction(undefined)} onConfirm={() => {
-            setParticipates(true);
+            saveParticipation(true);
             setAction('start');
           }}>
           <ActionButton variant="text" onClick={() => setAction('start')}>Продолжить без участия</ActionButton>

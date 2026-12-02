@@ -43,6 +43,38 @@ test('distinguishes an organizer from players while waiting for the draw', async
   await expect(members.getByRole('listitem')).toContainText('Организатор · не участвует в обмене');
 });
 
+test('lets the organizer leave and rejoin the exchange before the draw', async ({ page }) => {
+  await telegram(page);
+  let participates = true;
+  const changes: boolean[] = [];
+  const organizer = { ...room.my_membership, role: 'admin' };
+  await page.route('**/api/v1/rooms/' + roomId, (route) => route.fulfill({ json: {
+    ...room,
+    my_membership: { ...organizer, participates },
+    stats: { ...room.stats, participants: participates ? 2 : 1 },
+    capabilities: { set_participation: true, start_draw: participates },
+  } }));
+  await page.route('**/api/v1/rooms/' + roomId + '/participation', (route) => {
+    expect(route.request().method()).toBe('PATCH');
+    participates = route.request().postDataJSON().participates;
+    changes.push(participates);
+    return route.fulfill({ json: { ...organizer, participates } });
+  });
+
+  await page.goto('/rooms/' + roomId);
+  const toggle = page.getByRole('switch', { name: 'Участвую в обмене' });
+  const start = page.getByRole('button', { name: 'Начать жеребьёвку' });
+  await expect(toggle).toBeChecked();
+  await toggle.click();
+  await expect(toggle).not.toBeChecked();
+  await expect(page.getByText('1 игрок', { exact: true })).toBeVisible();
+  await expect(start).toHaveCount(0);
+  await toggle.click();
+  await expect(toggle).toBeChecked();
+  await expect(start).toBeVisible();
+  expect(changes).toEqual([false, true]);
+});
+
 test('corrects rejected room settings and copies the Telegram invitation link', async ({ page, context }) => {
   await telegram(page);
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
