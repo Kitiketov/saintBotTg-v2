@@ -1,0 +1,12 @@
+# Backend + Bot roadmap
+
+- [ ] B0 Foundation — uv, Ruff/mypy/pytest, config, DI, UoW, FastAPI, Alembic, health, logging, базовые метрики, Compose и smoke tests (NFR-02/04/05).
+- [ ] B1 Auth/users — identities, Telegram initData, sessions, bot exchange, access tests (FR-01, NFR-03).
+- [ ] B2 Rooms — вертикальный срез создания, списки, правила, membership, admins, invite rotation, concurrency tests (FR-02/03/04).
+- [ ] B3 Wishlists/media — подарки, фото, S3, доступ, cleanup, тесты (FR-05).
+- [ ] B4 Draw + jobs — атомарные assignments и jobs, reveal, ready, statistics, retries/leases, Telegram limits (FR-06/07).
+- [ ] B5 Chat bot — новый aiogram, generated API, handlers/presenters, кнопки, deep links, FSM, диагностика (FR-08 и FR-01–07).
+- [ ] B6 Release — API drift, интеграция с Mini App, CI, metrics dashboards, backup/restore, security и load tests (NFR-01–05).
+- [ ] B7 Legacy migration — только после согласования необходимости; не пересчитывать существующие пары (NFR-02).
+
+Этапы завершать по критериям requirements, а не по наличию папок. Неотложные открытые вопросы фиксировать в progress; зависимые сценарии не считать принятыми без решения.

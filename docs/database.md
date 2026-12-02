@@ -1,0 +1,40 @@
+# Database
+
+PostgreSQL, SQLAlchemy async ORM, Alembic. UUID для доменных идентификаторов, TIMESTAMPTZ для событий, DATE для даты обмена, NUMERIC для денег.
+
+| Table | Core fields |
+| --- | --- |
+| users | id, display_name, created_at, updated_at |
+| user_identities | id, user_id, provider, provider_subject, profile_data |
+| sessions | id, user_id, token_hash, expires_at, revoked_at |
+| rooms | id, created_by, name, status, budget_min, budget_max, currency, exchange_date, exchange_type, started_at, completed_at |
+| room_memberships | id, room_id, user_id, role, participates, status, joined_at, left_at |
+| room_invitations | id, room_id, code, token_hash, created_at, revoked_at, expires_at |
+| assignments | id, room_id, giver_membership_id, recipient_membership_id, revealed_at, gift_ready_at |
+| wishlists | id, membership_id, comment, updated_at |
+| wishlist_items | id, wishlist_id, title, comment, url, position |
+| media_files | id, owner_id, storage_key, mime_type, size_bytes, status, created_at |
+| wishlist_item_media | item_id, media_id, position |
+| notification_jobs | id, user_id, type, payload, status, attempts, next_attempt_at, locked_until, lease_token, deduplication_key, last_error, sent_at |
+| telegram_channels | user_id, chat_id, reachable, updated_at |
+| room_audit_log | id, room_id, actor_id, action, created_at, safe_metadata |
+
+```mermaid
+erDiagram
+ USERS ||--o{ USER_IDENTITIES : has
+ USERS ||--o{ ROOM_MEMBERSHIPS : joins
+ ROOMS ||--o{ ROOM_MEMBERSHIPS : contains
+ ROOMS ||--o{ ROOM_INVITATIONS : issues
+ ROOMS ||--o{ ASSIGNMENTS : draws
+ ROOM_MEMBERSHIPS ||--o| WISHLISTS : owns
+ ROOM_MEMBERSHIPS ||--o| ASSIGNMENTS : gives
+ ROOM_MEMBERSHIPS ||--o| ASSIGNMENTS : receives
+ WISHLISTS ||--o{ WISHLIST_ITEMS : contains
+ WISHLIST_ITEMS ||--o{ WISHLIST_ITEM_MEDIA : attaches
+ MEDIA_FILES ||--o{ WISHLIST_ITEM_MEDIA : references
+```
+
+- UNIQUE user_identities(provider, provider_subject), memberships(room_id,user_id), wishlists(membership_id), assignments(room_id,giver), assignments(room_id,recipient), notification_jobs(deduplication_key). Composite FKs enforce assignment room consistency; CHECK giver != recipient and budget bounds.
+- Index memberships(user_id,status), memberships(room_id,status), active invitation codes, queue(status,next_attempt_at), queue(locked_until). No tables per room.
+- S3 private: authorization via relationship to wishlist before signed URL; no stable public URLs. Orphan cleanup with retry; media upload/finalization not atomic with S3.
+- Legacy SQLite migration is optional until data retention is confirmed: preserve existing assignments, map identities and per-room tables; don't invent missing year/currency. Verify counts, conflicts and backup before cutover.

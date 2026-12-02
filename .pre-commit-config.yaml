@@ -1,0 +1,9 @@
+repos:
+  - repo: local
+    hooks:
+      - id: clean-gitkeep
+        name: Remove redundant .gitkeep files
+        entry: python scripts/clean_gitkeep.py --hook
+        language: system
+        pass_filenames: false
+        always_run: true
