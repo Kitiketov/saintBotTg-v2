@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     bot_session_ttl_seconds: Annotated[int, Field(gt=0, le=3600)] = 300
     auth_requests_per_minute: Annotated[int, Field(gt=0)] = 120
     trusted_proxies: str = "127.0.0.1"
+    telegram_bot_username: Annotated[str, Field(pattern=r"^[A-Za-z0-9_]{5,32}$")] | None = None
+    invitation_ttl_seconds: Annotated[int, Field(gt=0, le=31_536_000)] | None = None
+    invitation_requests_per_minute: Annotated[int, Field(gt=0)] = 30
 
     @field_validator("database_url")
     @classmethod

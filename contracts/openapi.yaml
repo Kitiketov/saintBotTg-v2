@@ -598,6 +598,7 @@ paths:
       tags:
       - Rooms
       summary: Complete room
+      description: An administrator completes an active room after the draw.
       responses:
         '200':
           description: Success
@@ -697,7 +698,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ValidationError'
-      description: Proposed close/cancel operation; exact policy to confirm.
+      description: An administrator cancels a room before the draw.
       parameters:
       - name: room_id
         in: path
@@ -1110,6 +1111,58 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ValidationError'
+        '503':
+          description: Telegram bot username is not configured
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: room_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    delete:
+      operationId: revoke_invitation
+      tags:
+      - Invitations
+      summary: Revoke invitation
+      description: Revoke the current invitation without issuing a new code. Requires a room administrator.
+      responses:
+        '204':
+          description: Invitation revoked
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Room not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Room registration is closed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
       parameters:
       - name: room_id
         in: path
@@ -1166,6 +1219,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ValidationError'
+        '503':
+          description: Telegram bot username is not configured
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
       parameters:
       - name: room_id
         in: path
@@ -2210,6 +2269,15 @@ components:
           type: boolean
         send_reminder:
           type: boolean
+        cancel_room:
+          type: boolean
+          default: false
+        set_participation:
+          type: boolean
+          default: false
+        revoke_invitation:
+          type: boolean
+          default: false
       required:
       - start_draw
       - edit_settings

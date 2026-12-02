@@ -7,10 +7,10 @@ from fastapi.security import APIKeyCookie, HTTPAuthorizationCredentials, HTTPBea
 from app.api.errors import ApiError
 from app.core.config import Settings
 from app.di import inject
+from app.infrastructure.rate_limit import RequestRateLimiter
 from app.modules.auth.application.errors import AuthUnavailable, InvalidCredentials
 from app.modules.auth.application.use_cases.authenticate_session import AuthenticateSession
 from app.modules.auth.domain.entities.session import AuthenticatedSession, SessionKind
-from app.modules.auth.infrastructure.rate_limit import AuthRateLimiter
 
 SESSION_COOKIE = "santa_session"
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
@@ -58,10 +58,12 @@ async def current_session(
 
 
 async def rate_limit_login(
-    request: Request, limiter: Annotated[AuthRateLimiter, Depends(inject(AuthRateLimiter))]
+    request: Request,
+    limiter: Annotated[RequestRateLimiter, Depends(inject(RequestRateLimiter))],
+    settings: Annotated[Settings, Depends(inject(Settings))],
 ) -> None:
     peer = request.client.host if request.client else "unknown"
-    retry_after = limiter.retry_after(request.url.path, peer)
+    retry_after = limiter.retry_after(request.url.path, peer, settings.auth_requests_per_minute)
     if retry_after:
         raise ApiError(
             429,

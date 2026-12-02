@@ -2,7 +2,7 @@
 
 - [x] B0 Foundation — uv, Ruff/mypy/pytest, config, DI, UoW, FastAPI, Alembic, health, logging, базовые метрики, Compose и smoke tests (NFR-02/04/05).
 - [x] B1 Auth/users — identities, Telegram initData, sessions, bot exchange, access tests (FR-01, NFR-03).
-- [ ] B2 Rooms — вертикальный срез создания, списки, правила, membership, admins, invite rotation, concurrency tests (FR-02/03/04).
+- [x] B2 Rooms — вертикальный срез создания, списки, правила, membership, admins, invite rotation, concurrency tests (FR-02/03/04).
 - [ ] B3 Wishlists/media — подарки, фото, S3, доступ, cleanup, тесты (FR-05).
 - [ ] B4 Draw + jobs — атомарные assignments и jobs, reveal, ready, statistics, retries/leases, Telegram limits (FR-06/07).
 - [ ] B5 Chat bot — новый aiogram, generated API, handlers/presenters, кнопки, deep links, FSM, диагностика (FR-08 и FR-01–07).

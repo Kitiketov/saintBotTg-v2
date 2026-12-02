@@ -1,0 +1,22 @@
+from dataclasses import replace
+from uuid import UUID
+
+from app.modules.rooms.application.ports.unit_of_work import RoomsUnitOfWork
+from app.modules.rooms.domain.entities.membership import Membership
+
+
+class SetParticipation:
+    def __init__(self, uow: RoomsUnitOfWork) -> None:
+        self.uow = uow
+
+    async def execute(self, actor_id: UUID, room_id: UUID, participates: bool) -> Membership:
+        async with self.uow:
+            room = await self.uow.rooms.get(room_id, lock=True)
+            member = room.require_member(actor_id)
+            room.require_registration()
+            if member.participates == participates:
+                return member
+            updated = replace(member, participates=participates)
+            await self.uow.rooms.update_member(updated)
+            await self.uow.commit()
+            return updated

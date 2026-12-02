@@ -8,11 +8,26 @@ from sqlalchemy.pool import NullPool
 from app.core.config import Settings
 from app.infrastructure.db.base import Base
 from app.modules.auth.infrastructure.persistence.models import SessionModel, UserIdentityModel
+from app.modules.rooms.infrastructure.persistence.models import (
+    InvitationModel,
+    MembershipModel,
+    RoomAuditModel,
+    RoomModel,
+)
 from app.modules.users.infrastructure.persistence.models import UserModel
 
 target_metadata = Base.metadata
 assert all(
-    model.metadata is target_metadata for model in (SessionModel, UserIdentityModel, UserModel)
+    model.metadata is target_metadata
+    for model in (
+        SessionModel,
+        UserIdentityModel,
+        UserModel,
+        RoomModel,
+        MembershipModel,
+        InvitationModel,
+        RoomAuditModel,
+    )
 )
 
 

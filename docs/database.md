@@ -7,9 +7,9 @@ PostgreSQL, SQLAlchemy async ORM, Alembic. UUID для доменных иден
 | users | id, display_name, created_at, updated_at |
 | user_identities | id, user_id, provider, provider_subject, profile_data |
 | sessions | id, user_id, kind (cookie/bearer), token_hash, expires_at, revoked_at |
-| rooms | id, created_by, name, status, budget_min, budget_max, currency, exchange_date, exchange_type, started_at, completed_at |
+| rooms | id, created_by, name, status, budget_min, budget_max, currency, exchange_date, exchange_type, created_at, started_at, completed_at |
 | room_memberships | id, room_id, user_id, role, participates, status, joined_at, left_at |
-| room_invitations | id, room_id, code, token_hash, created_at, revoked_at, expires_at |
+| room_invitations | id, room_id, code, created_at, revoked_at, expires_at |
 | assignments | id, room_id, giver_membership_id, recipient_membership_id, revealed_at, gift_ready_at |
 | wishlists | id, membership_id, comment, updated_at |
 | wishlist_items | id, wishlist_id, title, comment, url, position |
@@ -35,6 +35,6 @@ erDiagram
 ```
 
 - UNIQUE user_identities(provider, provider_subject), memberships(room_id,user_id), wishlists(membership_id), assignments(room_id,giver), assignments(room_id,recipient), notification_jobs(deduplication_key). Composite FKs enforce assignment room consistency; CHECK giver != recipient and budget bounds.
-- Index memberships(user_id,status), memberships(room_id,status), active invitation codes, queue(status,next_attempt_at), queue(locked_until). No tables per room.
+- Index memberships(user_id,status), memberships(room_id,status), queue(status,next_attempt_at), queue(locked_until). Invitation codes are globally unique, with at most one unrevoked invitation per room.
 - S3 private: authorization via relationship to wishlist before signed URL; no stable public URLs. Orphan cleanup with retry; media upload/finalization not atomic with S3.
 - Legacy SQLite migration is optional until data retention is confirmed: preserve existing assignments, map identities and per-room tables; don't invent missing year/currency. Verify counts, conflicts and backup before cutover.

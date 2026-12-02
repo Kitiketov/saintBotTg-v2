@@ -12,6 +12,9 @@ from app.container_factory import create_container
 from app.core.config import Settings
 from app.infrastructure.observability.metrics import Metrics
 from app.modules.auth.presentation.routers.session import router as auth_router
+from app.modules.rooms.presentation.routers.invitation import router as invitation_router
+from app.modules.rooms.presentation.routers.membership import router as membership_router
+from app.modules.rooms.presentation.routers.room import router as room_router
 from app.modules.users.presentation.routers.user import router as users_router
 
 logger = logging.getLogger(__name__)
@@ -37,4 +40,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health_router)
     app.include_router(auth_router)
     app.include_router(users_router)
+    app.include_router(invitation_router)
+    app.include_router(membership_router)
+    app.include_router(room_router)
     return app
