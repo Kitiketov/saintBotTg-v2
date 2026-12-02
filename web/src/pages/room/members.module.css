@@ -1,0 +1,176 @@
+div.title h1 {
+  font-size: min(32px, calc((100cqw - 32px) / 9.4));
+  letter-spacing: -0.008em;
+  translate: 0 1px;
+}
+
+div.title p {
+  font: 500 16px/19px var(--font-body);
+  translate: 0 1px;
+}
+
+.art {
+  position: relative;
+  flex: none;
+  aspect-ratio: 394 / 196;
+  overflow: clip;
+}
+
+.art img {
+  position: absolute;
+}
+
+.bird {
+  inset: -19.255% auto auto 2.533%;
+  width: 91.87%;
+  height: 137.233%;
+  object-fit: contain;
+}
+
+.star {
+  inset: 7.143% auto auto 5.076%;
+  width: 6.599%;
+}
+
+.gold {
+  inset: 68% auto auto 90.825%;
+  width: 4.934%;
+}
+
+.card {
+  display: grid;
+  padding: 16px 20px;
+  gap: 5px;
+}
+
+.card h2 {
+  font: 700 22px/26px var(--font-body);
+}
+
+.card p,
+.rowText span,
+.actionNote {
+  color: var(--color-muted-pine);
+}
+
+.card > p {
+  translate: 0 1px;
+}
+
+.list {
+  max-height: 350px;
+  overflow: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.list:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+.row {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding-block: 7.5px;
+}
+
+.row:not(:last-child) {
+  margin-bottom: 11px;
+}
+
+.row:not(:last-child)::after {
+  position: absolute;
+  inset: auto 0 -6px;
+  height: 1px;
+  background: rgb(0 75 59 / 18%);
+  content: '';
+}
+
+.row > img {
+  flex: none;
+}
+
+.rowText {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 3px;
+  overflow-wrap: anywhere;
+}
+
+.rowText strong {
+  font: 700 18px/22px var(--font-body);
+}
+
+.rowText span {
+  font: 500 13px/16px var(--font-body);
+}
+
+.more {
+  display: grid;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--color-pine);
+  cursor: pointer;
+}
+
+.more:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+.more:active {
+  background: rgb(0 75 59 / 12%);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .more:hover {
+    background: rgb(0 75 59 / 8%);
+  }
+}
+
+h2.actionTitle {
+  font-size: 25px;
+  line-height: 30px;
+  translate: 0 1px;
+  overflow-wrap: anywhere;
+}
+
+.actionLead,
+.actionNote {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.actionLead {
+  font: 500 16px/19px var(--font-body);
+  translate: 0 1px;
+}
+
+.actionNote {
+  font: 500 14px/17px var(--font-body);
+}
+
+button.roleAction {
+  min-height: 56px;
+  font-size: 22px;
+}
+
+button.cancel[data-tall='true'] {
+  min-height: 56px;
+}
+
+button.cancel > span {
+  translate: 0 1px;
+}

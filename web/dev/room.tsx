@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import type { components } from '../src/shared/api';
-import { GiftEditor, WaitingRoomScreen, WishlistScreen } from '../src/pages/room';
-import { demoRooms, waitingRoom } from './room-data';
+import { GiftEditor, MembersScreen, WaitingRoomScreen, WishlistScreen } from '../src/pages/room';
+import { demoMembers, demoRooms, waitingRoom } from './room-data';
 
 import '../src/shared/ui/fonts.css';
 import '../src/shared/ui/tokens.css';
@@ -15,6 +15,7 @@ const entry = demoRooms.find(({ room }) => room.id === (params.get('id') ?? wait
 const defaultComment = 'Люблю читать фантастику и играть с друзьями. Лучше без сладостей.';
 type Gift = components['schemas']['WishlistItem'];
 type GiftRequest = components['schemas']['WishlistItemRequest'];
+type RoomView = 'waiting' | 'wishes' | 'members';
 const initialItems: Gift[] = [
   { id: '98f1c617-9a5d-49ff-b223-27b0e03e0004', title: 'Книга', comment: 'Фантастика или подарочное издание', url: null, position: 0, media: [] },
   { id: '98f1c617-9a5d-49ff-b223-27b0e03e0005', title: 'Настольная игра', comment: 'Для компании друзей', url: null, position: 1, media: [] },
@@ -22,12 +23,16 @@ const initialItems: Gift[] = [
 
 function RoomDemo() {
   const initiallyAdding = params.has('gift') && !params.has('locked');
-  const [view, setView] = useState((params.has('wishes') && !params.has('locked')) || initiallyAdding ? 'wishes' : 'waiting');
+  const [view, setView] = useState<RoomView>(() => {
+    if (initiallyAdding || (params.has('wishes') && !params.has('locked'))) return 'wishes';
+    return params.has('members') ? 'members' : 'waiting';
+  });
   const [comment, setComment] = useState(defaultComment);
   const [draft, setDraft] = useState(defaultComment);
   const [message, setMessage] = useState('');
   const [items, setItems] = useState(initialItems);
   const [editor, setEditor] = useState<{ item?: Gift } | null>(initiallyAdding ? {} : null);
+  const [members, setMembers] = useState(demoMembers);
   const photoUrls = useRef(new Set<string>());
 
   useEffect(() => {
@@ -43,20 +48,25 @@ function RoomDemo() {
   }
 
   const editable = !params.has('locked');
+  const canManage = editable && entry.room.my_membership.role === 'admin';
+  const roomMembers = members.map((member) => member.id === entry.room.my_membership.id
+    ? { ...member, wishlist_filled: Boolean(comment.trim() || items.length) }
+    : member);
+  const participants = roomMembers.filter((member) => member.participates);
   const room: components['schemas']['RoomDetail'] = {
     ...entry.room,
-    stats: { participants: entry.participantCount ?? 0, wishlists_filled: 4, gifts_ready: 0 },
+    stats: { participants: participants.length, wishlists_filled: participants.filter((member) => member.wishlist_filled).length, gifts_ready: 0 },
     assignment: null,
     capabilities: {
-      start_draw: false, edit_settings: false, manage_members: false,
-      manage_admins: false, edit_wishlist: editable, reveal_recipient: false,
+      start_draw: false, edit_settings: false, manage_members: canManage,
+      manage_admins: canManage, edit_wishlist: editable, reveal_recipient: false,
       mark_gift_ready: false, leave_room: editable, rotate_invitation: false,
       complete_room: false, send_reminder: false, cancel_room: false,
       set_participation: false, revoke_invitation: false,
     },
   };
 
-  function show(next: 'waiting' | 'wishes') {
+  function show(next: RoomView) {
     setMessage('');
     setView(next);
     window.scrollTo(0, 0);
@@ -106,6 +116,14 @@ function RoomDemo() {
           onAdd={() => setEditor({})}
           onEdit={(item) => setEditor({ item })}
         />
+      ) : view === 'members' ? (
+        <MembersScreen
+          room={room}
+          members={roomMembers}
+          onBack={() => show('waiting')}
+          onRemove={(id) => setMembers((current) => current.filter((member) => member.id !== id))}
+          onRoleChange={(id, role) => setMembers((current) => current.map((member) => member.id === id ? { ...member, role } : member))}
+        />
       ) : (
         <WaitingRoomScreen
           room={room}
@@ -115,7 +133,7 @@ function RoomDemo() {
             setDraft(comment);
             show('wishes');
           }}
-          onMembers={() => setMessage('Экран участников появится отдельно.')}
+          onMembers={() => show('members')}
           onLeave={() => setMessage('Подтверждение выхода появится отдельно.')}
         />
       )}

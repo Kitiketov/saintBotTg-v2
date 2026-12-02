@@ -1,6 +1,7 @@
 import type { components } from '../api';
 
 const numberFormat = new Intl.NumberFormat('ru-RU', { useGrouping: true });
+const plural = new Intl.PluralRules('ru');
 const dateFormat = new Intl.DateTimeFormat('ru-RU', {
   day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
 });
@@ -21,4 +22,11 @@ export function formatBudget(settings: components['schemas']['RoomSettings']) {
 
 export function formatExchangeDate(value: string) {
   return dateFormat.format(new Date(value)).replace(/\sг\.$/, '');
+}
+
+export function formatParticipantCount(count: number) {
+  const form = plural.select(count);
+  if (form === 'one') return `${count} участник`;
+  if (form === 'few') return `${count} участника`;
+  return `${count} участников`;
 }

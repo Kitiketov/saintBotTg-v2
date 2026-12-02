@@ -7,6 +7,7 @@ import gifts from '../../shared/assets/home/winter-gifts.png';
 import goldStar from '../../shared/assets/rooms/gold-star.svg';
 import arrow from '../../shared/assets/rooms/row-arrow.svg';
 import star from '../../shared/assets/rooms/star.svg';
+import { formatParticipantCount } from '../../shared/lib/room-format';
 import { ActionButton, ActionLink, ArtScreen, BottomSheet } from '../../shared/ui';
 import styles from './rooms.module.css';
 
@@ -34,20 +35,12 @@ const statuses: Record<Room['status'], string> = {
   cancelled: 'Игра отменена',
 };
 
-const plural = new Intl.PluralRules('ru');
-function participantLabel(count: number) {
-  const form = plural.select(count);
-  if (form === 'one') return 'участник';
-  if (form === 'few') return 'участника';
-  return 'участников';
-}
-
 function RoomRow({ entry, onOpenRoom }: { entry: RoomListEntry; onOpenRoom: (room: Room) => void }) {
   const { room, participantCount } = entry;
   const role = room.my_membership.role === 'admin' ? 'Организатор' : 'Участник';
   const meta = participantCount === undefined
     ? role
-    : `${role} · ${participantCount} ${participantLabel(participantCount)}`;
+    : `${role} · ${formatParticipantCount(participantCount)}`;
 
   return (
     <li>

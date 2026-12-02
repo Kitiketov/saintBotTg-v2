@@ -6,9 +6,10 @@ import styles from './bottom-sheet.module.css';
 const swipeThreshold = 56;
 const tapSlop = 8;
 
-export function BottomSheet({ title, titleRef, dialogRef, onClose, children }: PropsWithChildren<{
+export function BottomSheet({ title, titleRef, titleClassName, dialogRef, onClose, children }: PropsWithChildren<{
   title: string;
   titleRef: Ref<HTMLHeadingElement>;
+  titleClassName?: string;
   dialogRef: RefObject<HTMLDialogElement | null>;
   onClose?: () => void;
 }>) {
@@ -71,7 +72,7 @@ export function BottomSheet({ title, titleRef, dialogRef, onClose, children }: P
             if (event.detail === 0 || !suppressClick.current) dialogRef.current?.close();
           }}
         ><span aria-hidden="true" /></button>
-        <h2 className={styles.title} id={titleId} tabIndex={-1} ref={titleRef}>{title}</h2>
+        <h2 className={titleClassName ? `${styles.title} ${titleClassName}` : styles.title} id={titleId} tabIndex={-1} ref={titleRef}>{title}</h2>
         {children}
       </div>
     </dialog>

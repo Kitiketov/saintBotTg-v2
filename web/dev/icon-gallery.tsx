@@ -15,6 +15,7 @@ import forward from '../src/shared/assets/room/forward.svg';
 import giftSmall from '../src/shared/assets/room/gift-24.svg';
 import gift from '../src/shared/assets/room/gift-32.svg';
 import help from '../src/shared/assets/room/help.svg';
+import memberActions from '../src/shared/assets/room/member-actions.svg';
 import people from '../src/shared/assets/room/people-24.svg';
 import rowArrow from '../src/shared/assets/rooms/row-arrow.svg';
 import { ExchangeOptionArt } from '../src/pages/create-room/rules';
@@ -29,6 +30,7 @@ const icons: {
   { label: 'Монеты', samples: [{ src: coinsSmall }, { src: coins }] },
   { label: 'Подарок', samples: [{ src: giftSmall }, { src: giftMedium }, { src: gift }] },
   { label: 'Участники', samples: [{ src: people }, { src: peopleMedium }] },
+  { label: 'Действия участника', samples: [{ src: memberActions }] },
   { label: 'Поделиться', samples: [{ src: shareCompact, tone: 'red' }, { src: share, tone: 'red' }] },
   { label: 'Копировать', samples: [{ src: copy }] },
   { label: 'Правила игры', samples: [{ src: help, tone: 'pine' }] },

@@ -1,4 +1,5 @@
 import type { RoomListEntry } from '../src/pages/rooms';
+import type { components } from '../src/shared/api';
 
 function fixture(id: string, name: string, status: RoomListEntry['room']['status'], role: 'admin' | 'member', participantCount: number): RoomListEntry {
   return {
@@ -20,9 +21,23 @@ function fixture(id: string, name: string, status: RoomListEntry['room']['status
 }
 
 export const waitingRoom = { id: '98f1c617-9a5d-49ff-b223-27b0e03e0001' };
+const registrationRoom = fixture(waitingRoom.id, 'Друзья 2027', 'registration', 'admin', 8);
 
 export const demoRooms = [
-  fixture(waitingRoom.id, 'Друзья 2027', 'registration', 'admin', 8),
+  registrationRoom,
   fixture('98f1c617-9a5d-49ff-b223-27b0e03e0002', 'Коллеги', 'active', 'member', 12),
   fixture('98f1c617-9a5d-49ff-b223-27b0e03e0003', 'Семейный Новый год', 'completed', 'member', 6),
+];
+
+export const demoMembers: components['schemas']['Membership'][] = [
+  registrationRoom.room.my_membership,
+  ...['Мария', 'Дмитрий', 'Анна', 'Иван', 'Ольга', 'Максим', 'Елена'].map((displayName, index) => ({
+    id: `98f1c617-9a5d-49ff-b223-27b0e03e001${index}`,
+    user_id: `98f1c617-9a5d-49ff-b223-27b0e03e002${index}`,
+    display_name: displayName,
+    role: 'member' as const,
+    participates: true,
+    status: 'active' as const,
+    wishlist_filled: index < 5,
+  })),
 ];
