@@ -18,9 +18,8 @@ import roomStyles from './room.module.css';
 type Room = components['schemas']['RoomDetail'];
 type Recipient = components['schemas']['RevealedAssignment'];
 
-export function PlayRoomScreen({ room, invitationCode, onBack, onInvite, onSettings, onStart, onWishes, onMembers, onLeave, onReveal, onReady, onReminder, onComplete }: {
+export function PlayRoomScreen({ room, onBack, onInvite, onSettings, onStart, onWishes, onMembers, onLeave, onReveal, onReady, onReminder, onComplete }: {
   room: Room;
-  invitationCode?: string;
   onBack: () => void;
   onInvite?: () => void;
   onSettings?: () => void;
@@ -44,7 +43,7 @@ export function PlayRoomScreen({ room, invitationCode, onBack, onInvite, onSetti
   return (
     <RoomLayout className={registering || assignment ? styles.roomFlow : undefined} backLabel="Мои комнаты" onBack={onBack} onHelp={() => setRules(true)}
       onInvite={onInvite} onSettings={onSettings}>
-      <RoomTitle name={room.name} invitationCode={invitationCode} />
+      <RoomTitle name={room.name} />
       <RoomArt scene={registering ? 'host' : assignment ? 'sealed' : 'observer'} />
       <section className={`${roomStyles.paper} ${styles.card}`}
         data-registration={registering} data-assignment={Boolean(hasRecipient)}

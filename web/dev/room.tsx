@@ -230,7 +230,6 @@ function RoomDemo() {
       ) : !registering || hostView ? (
         <PlayRoomScreen
           room={room}
-          invitationCode={room.capabilities.rotate_invitation ? invitation?.code : undefined}
           onBack={() => location.assign('/rooms')}
           onInvite={room.capabilities.rotate_invitation || room.capabilities.revoke_invitation ? () => show('invitation') : undefined}
           onSettings={room.capabilities.edit_settings ? () => show('settings') : undefined}

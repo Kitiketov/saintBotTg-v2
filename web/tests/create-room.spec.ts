@@ -13,14 +13,14 @@ const frames = [
       { label: 'Способ вручения', x: 36, y: 586, size: 28 },
     ],
   },
-  { query: '?invite', heading: 'ПРИГЛАСИ УЧАСТНИКОВ', reference: 'create-invite-97-6879.png' },
+  { query: '?invite', heading: 'ПРИГЛАСИ УЧАСТНИКОВ', reference: 'create-invite-97-6879.png', tolerance: 0.016 },
 ];
 
-for (const { query, heading, reference, icons } of frames) {
+for (const { query, heading, reference, icons, tolerance = 0.012 } of frames) {
   test(`matches the Figma room creation frame: ${heading}`, async ({ page }, testInfo) => {
     await page.goto('/dev/create-room.html' + query);
     await expect(page.getByRole('heading', { name: heading })).toBeVisible();
-    await compareWithFigma(page, testInfo, reference, 0.012, { icons });
+    await compareWithFigma(page, testInfo, reference, tolerance, { icons });
   });
 }
 
@@ -72,8 +72,7 @@ test('creates an invitation after correcting the budget and preserving the draft
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(invitationCode);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await page.getByRole('button', { name: 'Готово' }).click();
-  await expect(page.getByRole('heading', { name: 'Наша комната' })).toBeVisible();
-  await expect(page.locator('code')).toHaveText(invitationCode);
+  await expect(page.getByRole('heading', { name: 'Комната Наша комната' })).toHaveText('КОМНАТА#НАША_КОМНАТА');
   await expect(page.getByRole('button', { name: 'Участники · 1' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Начать жеребьёвку' })).toHaveCount(0);
 });

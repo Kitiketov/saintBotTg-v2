@@ -18,10 +18,10 @@ import styles from './room.module.css';
 
 type Room = components['schemas']['RoomDetail'];
 
-export function RoomTitle({ name, invitationCode }: { name: string; invitationCode?: string }) {
+export function RoomTitle({ name }: { name: string }) {
   const slot = useRef<HTMLHeadingElement>(null);
   const line = useRef<HTMLSpanElement>(null);
-  const words = name.toLocaleUpperCase('ru-RU').trim().split(/\s+/);
+  const tag = name.toLocaleUpperCase('ru-RU').trim().replace(/\s+/g, '_');
 
   useLayoutEffect(() => {
     const heading = slot.current;
@@ -35,23 +35,19 @@ export function RoomTitle({ name, invitationCode }: { name: string; invitationCo
     observer.observe(text);
     fit();
     return () => observer.disconnect();
-  }, [name, invitationCode]);
+  }, [name]);
 
   return (
-    <div className={styles.roomHeading}>
-      <h1 className={styles.roomTitle} aria-label={name} ref={slot}>
-        <span className={styles.titleLine} ref={line}>
-          {words.map((word, wordIndex) => (
-            <span className={styles.titleWord} key={wordIndex}>
-              {word.match(/[А-ЯЁ]+|[^А-ЯЁ]+/g)?.map((part, partIndex) => (
-                <span key={partIndex} data-cyrillic={/^[А-ЯЁ]+$/.test(part)}>{part}</span>
-              ))}
-            </span>
+    <h1 className={styles.roomTitle} aria-label={`Комната ${name}`} ref={slot}>
+      <span className={styles.titleLine} ref={line}>
+        <span data-cyrillic="true">КОМНАТА</span>
+        <span className={styles.titleWord}>
+          {(`#${tag}`).match(/[А-ЯЁ]+|[^А-ЯЁ]+/g)?.map((part, partIndex) => (
+            <span key={partIndex} data-cyrillic={/^[А-ЯЁ]+$/.test(part)}>{part}</span>
           ))}
         </span>
-      </h1>
-      {invitationCode && <code className={styles.roomCode} aria-label={`Код приглашения ${invitationCode}`}>{invitationCode}</code>}
-    </div>
+      </span>
+    </h1>
   );
 }
 

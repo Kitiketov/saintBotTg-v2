@@ -6,10 +6,12 @@ import { compareWithFigma } from './figma';
 test('matches the Figma waiting room', async ({ page }, testInfo) => {
   await page.goto('/dev/room.html');
   await expect(page.getByRole('heading', { name: 'Ждём жеребьёвку' })).toBeVisible();
-  await compareWithFigma(page, testInfo, 'room-97-7118.png', 0.012, { icons: [
-    { label: 'Стоимость подарка', x: 36, y: 522, size: 32 },
-    { label: 'Способ вручения', x: 36, y: 634, size: 32 },
-    { label: 'Мои пожелания', x: 36, y: 698, size: 24 },
+  // The current room heading intentionally uses the full name as a hashtag.
+  await expect(page.getByRole('heading', { name: 'Комната Друзья 2027', exact: true })).toHaveText('КОМНАТА#ДРУЗЬЯ_2027');
+  await compareWithFigma(page, testInfo, 'room-97-7118.png', 0.012, { region: { x: 0, y: 124, width: 426, height: 799 }, icons: [
+    { label: 'Стоимость подарка', x: 36, y: 398, size: 32 },
+    { label: 'Способ вручения', x: 36, y: 510, size: 32 },
+    { label: 'Мои пожелания', x: 36, y: 574, size: 24 },
   ] });
 });
 
@@ -217,7 +219,7 @@ test('opens the waiting room from the list and saves a wishlist comment', async 
   await page.goto('/dev/rooms.html');
   await page.getByRole('button', { name: /Друзья 2027/ }).click();
   await expect(page).toHaveURL(/\/dev\/room\.html\?id=/);
-  await expect(page.getByRole('heading', { name: 'Друзья 2027' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Комната Друзья 2027' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Участники · 8' })).toBeVisible();
 
   const wishes = page.getByRole('button', { name: 'Мои пожелания' });

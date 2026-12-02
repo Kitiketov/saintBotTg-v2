@@ -89,7 +89,7 @@ function invitationFor(id: string, code: string): Invitation {
 export function getDemoInvitation(id: string): Invitation | null {
   const saved = sessionStorage.getItem(`kotanta-demo-invitation-${id}`);
   if (saved) return invitationFor(id, saved);
-  return saved === null && id === waitingRoom.id ? invitationFor(id, 'ДРУЗЬЯ_2027') : null;
+  return saved === null && id === waitingRoom.id ? invitationFor(id, '7F2C9B41') : null;
 }
 
 export function rotateDemoInvitation(id: string): Invitation {

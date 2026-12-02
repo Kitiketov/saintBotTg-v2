@@ -14,10 +14,10 @@ test('changes organizer settings and retains them on returning to the room', asy
   await min.fill('700');
   await page.getByRole('radio', { name: 'Тайное вручение' }).check();
   await page.getByRole('button', { name: 'Сохранить' }).click();
-  await expect(page.getByRole('heading', { name: 'Семейный обмен' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Комната Семейный обмен' })).toBeVisible();
   await expect(page.getByText('Тайное вручение', { exact: true })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Семейный обмен' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Комната Семейный обмен' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
@@ -30,9 +30,9 @@ test('copies, rotates and revokes an organizer invitation after confirmation', a
   await page.getByRole('button', { name: 'Друзья 2027' }).click();
   await expect(page.getByRole('heading', { name: 'Подготовка к игре' })).toBeVisible();
   await page.getByRole('button', { name: 'Приглашение', exact: true }).click();
-  await expect(code).toHaveText('ДРУЗЬЯ_2027');
+  await expect(code).toHaveText('7F2C9B41');
   await page.getByRole('button', { name: 'Скопировать код' }).click();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('ДРУЗЬЯ_2027');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('7F2C9B41');
   await page.getByRole('button', { name: 'Поделиться приглашением' }).click();
   await expect(page.getByText('Ссылка скопирована.')).toBeVisible();
   const firstLink = await page.evaluate(() => navigator.clipboard.readText());
@@ -50,21 +50,23 @@ test('copies, rotates and revokes an organizer invitation after confirmation', a
   await expect(page.getByRole('alert')).toHaveText('Приглашение не найдено');
 });
 
-test('fits a legacy room name with the original font beside the invitation code', async ({ page }) => {
+test('fits a legacy room name as a hashtag with both fonts', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 680 });
-  const name = 'СверхдлинноеНазваниеКомнаты';
+  const name = 'СверхдлинноеНазваниеRoom2027';
   await page.addInitScript((name) => {
     sessionStorage.setItem('kotanta-demo-settings-98f1c617-9a5d-49ff-b223-27b0e03e0001', JSON.stringify({ name }));
   }, name);
   await page.goto('/dev/room.html?organizer');
-  const heading = page.getByRole('heading', { name });
+  const heading = page.getByRole('heading', { name: 'Комната ' + name });
   const line = heading.locator(':scope > span');
-  await expect(heading.locator('[data-cyrillic="true"]')).toHaveCSS('font-family', /Kotanta Display/);
+  await expect(heading.getByText('КОМНАТА', { exact: true })).toHaveCSS('font-family', /Kotanta Display/);
+  await expect(heading.getByText('ROOM2027', { exact: true })).toHaveCSS('font-family', /Manrope/);
   await expect.poll(async () => {
     const [bounds, text] = await Promise.all([heading.boundingBox(), line.boundingBox()]);
     return !!bounds && !!text && text.width <= bounds.width + 1;
   }).toBe(true);
-  await expect(page.locator('code')).toHaveText('ДРУЗЬЯ_2027');
+  await expect(heading).toHaveText('КОМНАТА#' + name.toLocaleUpperCase('ru-RU'));
+  await expect(page.locator('code')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
