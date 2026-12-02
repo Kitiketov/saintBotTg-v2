@@ -5,6 +5,7 @@ import gifts from '../../shared/assets/home/winter-gifts.png';
 import goldStar from '../../shared/assets/room/wishes-gold.svg';
 import star from '../../shared/assets/room/wishes-star.svg';
 import { ActionButton, DisplayTitle, TextArea } from '../../shared/ui';
+import { GiftCard } from './gift-card';
 import { RoomLayout } from './screen-layout';
 import styles from './room.module.css';
 
@@ -47,23 +48,7 @@ export function WishlistScreen({ roomName, items, comment, onCommentChange, onSa
         <section className={styles.items}>
           <h2>Желаемые подарки</h2>
           <p>Добавь конкретные подарки, если уже есть идеи.</p>
-          {items.map((item) => (
-            <article key={item.id} className={styles.item}>
-              <h3>{item.title}</h3>
-              {item.comment && <p>{item.comment}</p>}
-              {item.media.length > 0 && (
-                <ul className={styles.itemPhotos}>
-                  {item.media.map((photo, index) => (
-                    <li key={photo.id}><img src={photo.url} alt={`Фото подарка ${index + 1}`} /></li>
-                  ))}
-                </ul>
-              )}
-              {item.url && /^https?:\/\//i.test(item.url) && (
-                <a className={styles.itemLink} href={item.url} target="_blank" rel="noopener noreferrer">Открыть ссылку</a>
-              )}
-              <button type="button" onClick={() => onEdit(item)} aria-haspopup="dialog" aria-label={`Редактировать «${item.title}»`}>Редактировать</button>
-            </article>
-          ))}
+          {items.map((item) => <GiftCard key={item.id} item={item} onEdit={onEdit} />)}
           <ActionButton variant="addGift" className={styles.addGift} onClick={onAdd} aria-haspopup="dialog">Добавить подарок</ActionButton>
         </section>
         <ActionButton type="submit">Сохранить</ActionButton>

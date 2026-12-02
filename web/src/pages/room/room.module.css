@@ -278,9 +278,41 @@
   border-radius: 16px;
 }
 
+.itemDetails,
+.itemCopy {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+}
+
+.itemPreview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+}
+
+.item[data-expanded='false'] .itemCopy > * {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.item[data-expanded='true'] .itemCopy p {
+  white-space: pre-wrap;
+}
+
+.itemCover {
+  display: block;
+  width: 64px;
+  height: 64px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
 .itemPhotos {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
   gap: 8px;
   margin: 0;
   padding: 0;
@@ -289,10 +321,17 @@
 
 .itemPhotos img {
   display: block;
-  width: 64px;
-  height: 64px;
+  max-width: 100%;
+  max-height: 60dvh;
   border-radius: 8px;
-  object-fit: cover;
+  object-fit: contain;
+}
+
+.itemActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 12px;
 }
 
 .itemLink {

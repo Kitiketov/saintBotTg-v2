@@ -40,7 +40,8 @@ test('adds, edits and removes a gift with photos at 320px', async ({ page }) => 
   await expect(name).toBeFocused();
 
   await name.fill('  Скетчбук  ');
-  await dialog.getByLabel('Комментарий').fill('С плотной бумагой');
+  const description = 'С плотной бумагой. Подойдёт скетчбук с твёрдой обложкой, формата А5 или чуть больше, для карандашей и акварели.';
+  await dialog.getByLabel('Комментарий').fill(description);
   await link.fill('ftp://example.com');
   await save.click();
   await expect(link).toBeFocused();
@@ -58,12 +59,25 @@ test('adds, edits and removes a gift with photos at 320px', async ({ page }) => 
   await expect(add).toBeFocused();
 
   const gift = page.getByRole('article').filter({ hasText: 'Скетчбук' });
+  const preview = gift.getByRole('img', { name: 'Фото подарка', exact: true });
+  await expect(gift.getByRole('img')).toHaveCount(1);
+  await expect(preview).toHaveCSS('object-fit', 'cover');
+  await expect(preview).toHaveCSS('width', '64px');
+  await expect(preview).toHaveCSS('height', '64px');
+  expect((await preview.boundingBox())!.x).toBeGreaterThan((await gift.getByRole('heading').boundingBox())!.x);
+  const text = gift.getByText(description, { exact: true });
+  await expect(text).toHaveCSS('-webkit-line-clamp', '2');
+  await gift.getByRole('button', { name: 'Подробнее' }).click();
+  await expect(gift.getByRole('button', { name: 'Свернуть' })).toHaveAttribute('aria-expanded', 'true');
+  await expect(text).toHaveCSS('-webkit-line-clamp', 'none');
   await expect(gift.getByRole('img')).toHaveCount(2);
   expect(await gift.getByRole('img').evaluateAll(async (images) => {
     await Promise.all(images.map((image) => (image as HTMLImageElement).decode()));
     return images.map((image) => (image as HTMLImageElement).naturalWidth);
   })).toEqual([1, 1]);
   await expect(gift.getByRole('link')).toHaveAttribute('href', 'https://example.com/sketchbook');
+  await gift.getByRole('button', { name: 'Свернуть' }).click();
+  await expect(preview).toBeVisible();
   const edit = gift.getByRole('button', { name: 'Редактировать «Скетчбук»' });
   await edit.click();
   await name.fill('Черновик');
@@ -84,6 +98,25 @@ test('adds, edits and removes a gift with photos at 320px', async ({ page }) => 
   await page.goto('/dev/room.html?gift&locked');
   await expect(page.getByRole('heading', { name: 'Ждём жеребьёвку' })).toBeVisible();
   await expect(dialog).toHaveCount(0);
+});
+
+test('reveals truncated text in a gift without photos', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.goto('/dev/room.html?wishes');
+  const gift = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Книга', exact: true }) });
+  await expect(gift.getByRole('button', { name: 'Подробнее' })).toHaveCount(0);
+  await gift.getByRole('button', { name: 'Редактировать «Книга»' }).click();
+  const dialog = page.getByRole('dialog');
+  const description = 'Подойдёт подарочное издание фантастического романа с иллюстрациями. Лучше всего в твёрдой обложке и на плотной бумаге.';
+  await dialog.getByLabel('Комментарий').fill(description);
+  await dialog.getByRole('button', { name: 'Сохранить' }).click();
+  const text = gift.getByText(description, { exact: true });
+  const hiddenHeight = () => text.evaluate((element) => element.scrollHeight - element.clientHeight);
+  await expect.poll(hiddenHeight).toBeGreaterThan(1);
+  await gift.getByRole('button', { name: 'Подробнее' }).click();
+  await expect(text).toHaveCSS('-webkit-line-clamp', 'none');
+  await expect.poll(hiddenHeight).toBeLessThanOrEqual(1);
+  await expect(gift.getByRole('img')).toHaveCount(0);
 });
 
 test('opens the waiting room from the list and saves a wishlist comment', async ({ page }) => {
