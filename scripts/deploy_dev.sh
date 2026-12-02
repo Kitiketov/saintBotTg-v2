@@ -34,7 +34,7 @@ import json, sys
 token = json.load(sys.stdin)["services"]["bot"]["environment"]["SANTA_TELEGRAM_BOT_TOKEN"]
 sys.exit(0 if token else 1)
 '; then
-    "${compose[@]}" up --build --wait bot
+    "${compose[@]}" up --build --no-deps --wait bot
 else
     "${compose[@]}" stop bot
 fi

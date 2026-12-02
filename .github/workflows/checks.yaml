@@ -122,9 +122,10 @@ jobs:
           trap 'rm -rf -- "$ssh_dir" "$bundle"' EXIT
           printf '%s\n' "$DEPLOY_SSH_KEY" > "$ssh_dir/key"
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          umask 022
           git archive "$GITHUB_SHA" | tar -xf - -C "$bundle"
           cp -a web/dist "$bundle/web/dist"
-          tar -czf - -C "$bundle" . | ssh -T -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$ssh_dir/known_hosts" -i "$ssh_dir/key" "kotanta-deploy@$DEPLOY_HOST" "deploy $GITHUB_SHA"
+          tar -czf - -C "$bundle" . | ssh -T -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15 -o ConnectionAttempts=3 -o ServerAliveInterval=20 -o "UserKnownHostsFile=$ssh_dir/known_hosts" -i "$ssh_dir/key" "kotanta-deploy@$DEPLOY_HOST" "deploy $GITHUB_SHA"
       - name: Verify public HTTPS
         shell: bash
         run: |
