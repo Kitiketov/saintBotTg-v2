@@ -11,6 +11,7 @@ import giftBerries from '../../shared/assets/create-room/rules-berries.svg';
 import giftGold from '../../shared/assets/create-room/rules-gold.svg';
 import giftLeaves from '../../shared/assets/create-room/rules-leaves.svg';
 import giftStar from '../../shared/assets/create-room/rules-star.svg';
+import { MotionStar, Snow } from '../../shared/ui';
 import styles from './create-room.module.css';
 
 type Layer = readonly [src: string, left: number, top: number, width: number, height?: number];
@@ -50,23 +51,27 @@ const scenes: Record<1 | 2 | 3, Scene> = {
   },
 };
 
+const lightStars = new Set([envelopeStar, giftStar, inviteStar]);
+const goldStars = new Set([envelopeGold, giftGold, inviteGold]);
+
 export function CreateRoomArtwork({ step }: { step: keyof typeof scenes }) {
   const { width, height, layers } = scenes[step];
   return (
-    <div className={styles.artwork} style={{ maxWidth: width, aspectRatio: width / height }} aria-hidden="true">
-      {layers.map(([src, left, top, size, heightInFigma]) => (
-        <img
-          key={src}
-          alt=""
-          src={src}
-          style={{
-            left: `${left / width * 100}%`,
-            top: `${top / height * 100}%`,
-            width: `${size / width * 100}%`,
-            height: heightInFigma === undefined ? undefined : `${heightInFigma / height * 100}%`,
-          }}
-        />
-      ))}
+    <div className={styles.artwork} style={{ maxWidth: width, aspectRatio: width / height }}
+      aria-hidden="true">
+      {layers.map(([src, left, top, size, heightInFigma]) => {
+        const style = {
+          left: `${left / width * 100}%`,
+          top: `${top / height * 100}%`,
+          width: `${size / width * 100}%`,
+          height: heightInFigma === undefined ? undefined : `${heightInFigma / height * 100}%`,
+        };
+        const tone = goldStars.has(src) ? 'gold' : lightStars.has(src) ? 'light' : undefined;
+        return tone
+          ? <MotionStar key={src} src={src} style={style} tone={tone} />
+          : <img key={src} alt="" src={src} style={style} />;
+      })}
+      {step === 1 && <Snow className={styles.artworkSnow} />}
     </div>
   );
 }

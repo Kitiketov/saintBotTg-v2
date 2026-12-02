@@ -6,7 +6,7 @@ import people from '../../shared/assets/room/people-24.svg';
 import ready from '../../shared/assets/room/ready.svg';
 import reminder from '../../shared/assets/room/reminder.svg';
 import { formatPlayerCount } from '../../shared/lib/room-format';
-import { ActionButton, ArtScreen, Switch } from '../../shared/ui';
+import { ActionButton, ArtScreen, motionStyles as motion, Switch } from '../../shared/ui';
 import { GameRulesSheet } from './game-rules';
 import { GiftCard } from './gift-card';
 import { RoomArt } from './room-art';
@@ -123,7 +123,7 @@ export function DrawCelebration({ roomName, onOpen, onLater }: { roomName: strin
       <div className={`${roomStyles.flow} ${styles.celebration}`}>
         <header className={styles.celebrationTitle}>
           <p>{roomName}</p>
-          <h1 aria-label="Ты теперь Санта"><span>ТЫ ТЕПЕРЬ</span><span>САНТА</span></h1>
+          <h1 className={motion.title} aria-label="Ты теперь Санта"><span>ТЫ ТЕПЕРЬ</span><span>САНТА</span></h1>
         </header>
         <RoomArt scene="draw" />
         <section className={`${roomStyles.paper} ${styles.celebrationCard}`}>
@@ -146,7 +146,7 @@ export function RecipientScreen({ room, data, telegramUsername, onBack }: {
   return (
     <RoomLayout compact backLabel={room.name} onBack={onBack}>
       <header className={styles.recipientTitle}>
-        <h1><span>ТЫ ДАРИШЬ</span><strong>{data.recipient.display_name}</strong></h1>
+        <h1 className={motion.title}><span>ТЫ ДАРИШЬ</span><strong>{data.recipient.display_name}</strong></h1>
         {username && <TelegramProfileLink username={username} className={styles.recipientProfile} />}
       </header>
       <RoomArt scene="recipient" />

@@ -71,15 +71,15 @@
 }
 
 .countdownStarLeft {
-  --star-duration: 3.2s;
-  --star-delay: 810ms;
+  --star-duration: 11.9s;
+  --star-delay: 1250ms;
   left: calc(5 / 394 * 100%);
   width: calc(23.423 / 394 * 100%);
 }
 
 .countdownStarRight {
-  --star-duration: 4.5s;
-  --star-delay: 1240ms;
+  --star-duration: 15.7s;
+  --star-delay: 5900ms;
   --star-drift: -9px;
   right: calc(7.1 / 394 * 100%);
   width: calc(21.896 / 394 * 100%);

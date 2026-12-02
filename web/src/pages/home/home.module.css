@@ -76,8 +76,8 @@
 }
 
 .winterStar {
-  --star-duration: 3.8s;
-  --star-delay: 690ms;
+  --star-duration: 10.1s;
+  --star-delay: 150ms;
   --star-rise: -2px;
   top: calc(5 / 394 * 100cqw);
   left: calc(35 / 394 * 100%);
@@ -85,8 +85,8 @@
 }
 
 .goldStar {
-  --star-duration: 4.1s;
-  --star-delay: 980ms;
+  --star-duration: 14.3s;
+  --star-delay: 3400ms;
   --star-drift: -8px;
   top: calc(12 / 394 * 100cqw);
   left: calc(343.88 / 394 * 100%);
@@ -96,33 +96,4 @@
 .actions {
   display: grid;
   gap: 10px;
-}
-
-.decorations {
-  position: absolute;
-  right: calc(var(--screen-gutter) + var(--app-safe-right, env(safe-area-inset-right, 0px)));
-  bottom: calc(8px + var(--app-safe-bottom, env(safe-area-inset-bottom, 0px)));
-  min-height: 44px;
-  padding-inline: 8px;
-  border: 0;
-  background: transparent;
-  color: var(--color-paper);
-  font: 600 13px/1.3 var(--font-body);
-  cursor: pointer;
-  text-underline-offset: 3px;
-}
-
-.decorations[aria-pressed='true'] {
-  text-decoration: underline;
-}
-
-.decorations:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: -2px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .decorations {
-    display: none;
-  }
 }

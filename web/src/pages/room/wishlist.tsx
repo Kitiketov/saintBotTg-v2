@@ -4,7 +4,7 @@ import type { components } from '../../shared/api';
 import gifts from '../../shared/assets/home/winter-gifts.png';
 import goldStar from '../../shared/assets/room/wishes-gold.svg';
 import star from '../../shared/assets/room/wishes-star.svg';
-import { ActionButton, DisplayTitle, TextArea } from '../../shared/ui';
+import { ActionButton, DisplayTitle, TextArea, MotionStar } from '../../shared/ui';
 import { GiftCard } from './gift-card';
 import { RoomLayout } from './screen-layout';
 import styles from './room.module.css';
@@ -32,8 +32,8 @@ export function WishlistScreen({ roomName, items, comment, onCommentChange, onSa
       <DisplayTitle lines={['МОИ', 'ПОЖЕЛАНИЯ']} caption="Твой Санта увидит эти пожелания" captionSize="small" />
       <div className={styles.wishesArt} aria-hidden="true">
         <img className={styles.gifts} src={gifts} alt="" />
-        <img className={styles.wishesStar} src={star} alt="" />
-        <img className={styles.wishesGold} src={goldStar} alt="" />
+        <MotionStar className={styles.wishesStar} src={star} />
+        <MotionStar className={styles.wishesGold} src={goldStar} tone="gold" />
       </div>
       <form className={`${styles.paper} ${styles.wishlist}`} onSubmit={submit}>
         <div className={styles.comment}>

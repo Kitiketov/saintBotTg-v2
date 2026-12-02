@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('home decorations pause while Telegram is inactive and can be turned off', async ({ page }) => {
+test('home decorations are staggered and pause while Telegram is inactive', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(window, 'Telegram', {
       value: {
@@ -17,21 +17,24 @@ test('home decorations pause while Telegram is inactive and can be turned off', 
   await expect(snow).toHaveCount(2);
   await expect(snow.locator('span')).toHaveCount(21);
   await expect(snow.first()).toHaveCSS('pointer-events', 'none');
+  const stars = page.locator('[data-motion-star]');
+  await expect(stars).toHaveCount(4);
+  const timings = await stars.evaluateAll((elements) => elements.map((star) => {
+    const { animationDuration, animationDelay } = getComputedStyle(star);
+    return { duration: parseFloat(animationDuration), delay: animationDelay };
+  }));
+  expect(new Set(timings.map(({ delay }) => delay)).size).toBe(4);
+  expect(Math.min(...timings.map(({ duration }) => duration))).toBeGreaterThanOrEqual(10);
   await expect(flake).toHaveCSS('animation-play-state', 'running');
   await page.evaluate(() => window.dispatchEvent(new Event('deactivated')));
   await expect(flake).toHaveCSS('animation-play-state', 'paused');
   await page.evaluate(() => window.dispatchEvent(new Event('activated')));
   await expect(flake).toHaveCSS('animation-play-state', 'running');
 
-  const toggle = page.getByRole('button', { name: 'Анимация фона' });
-  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-  await toggle.press('Enter');
-  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByRole('button', { name: 'Анимация фона' })).toHaveCount(0);
+  await page.goto('/?motion=off');
   await expect(snow).toHaveCount(0);
-  await page.reload();
-  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-  await toggle.click();
-  await expect(flake).toHaveCSS('animation-play-state', 'running');
+  await expect(stars.first()).toHaveCSS('animation-name', 'none');
 });
 
 test('reduced motion shows the static home and its controls immediately', async ({ page }) => {
@@ -45,6 +48,7 @@ test('reduced motion shows the static home and its controls immediately', async 
   await expect(page).toHaveURL('/dev/create-room.html');
   const title = page.getByRole('heading', { name: 'СОЗДАТЬ КОМНАТУ' });
   expect(await title.evaluate((node) => node.getAnimations({ subtree: true }).length)).toBe(0);
+  await expect(page.locator('[data-motion-star="light"]')).toHaveCSS('animation-name', 'none');
 });
 
 test('create room reveals each letter in order and keeps the heading while editing', async ({ page }) => {
@@ -54,10 +58,21 @@ test('create room reveals each letter in order and keeps the heading while editi
   await expect(letters).toHaveCount(14);
   await expect(letters.first()).toHaveCSS('animation-delay', '0.04s');
   await expect(letters.last()).toHaveCSS('animation-delay', '0.326s');
+  const snow = page.locator('[data-snow]');
+  await expect(snow.locator('span')).toHaveCount(14);
+  const star = page.locator('[data-motion-star="light"]');
+  await expect(star).not.toHaveCSS('animation-name', 'none');
+  const keyframes = await star.evaluate((node) => (node.getAnimations()[0]?.effect as KeyframeEffect).getKeyframes());
+  const jumps = keyframes.flatMap((frame, index) => {
+    const before = keyframes[index - 1];
+    return before && before.transform !== frame.transform ? [[before.opacity, frame.opacity]] : [];
+  });
+  expect(jumps).toEqual([['0', '0'], ['0', '0']]);
   const original = await letters.first().elementHandle();
   await page.getByRole('textbox', { name: 'Название комнаты' }).fill('Семья');
   expect(await letters.first().evaluate((element, before) => element === before, original)).toBe(true);
   await page.getByRole('button', { name: /Далее/ }).click();
+  await expect(snow).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'ПРАВИЛА ИГРЫ' }).locator('span > span').first())
     .toHaveCSS('animation-delay', '0.04s');
 });

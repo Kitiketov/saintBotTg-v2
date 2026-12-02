@@ -1,3 +1,4 @@
+import { MotionStar } from '../../shared/ui';
 import berries from '../../shared/assets/join/wishes-berries.svg';
 import gift from '../../shared/assets/join/wishes-gift.png';
 import sprig from '../../shared/assets/join/wishes-sprig.svg';
@@ -11,8 +12,8 @@ export function WishesArtwork() {
       <img className={styles.sprig} src={sprig} alt="" />
       <img className={styles.berries} src={berries} alt="" />
       <img className={styles.gift} src={gift} alt="" />
-      <img className={styles.wishesStar} src={star} alt="" />
-      <img className={styles.wishesGoldStar} src={goldStar} alt="" />
+      <MotionStar className={styles.wishesStar} src={star} />
+      <MotionStar className={styles.wishesGoldStar} src={goldStar} tone="gold" />
     </div>
   );
 }

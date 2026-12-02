@@ -1,8 +1,10 @@
+import { useEffect, useState } from 'react';
 import type { PropsWithChildren } from 'react';
 
 import spruce from '../assets/home/spruce.svg';
 import thread from '../assets/home/thread.svg';
 import upperThread from '../assets/season/upper-thread.svg';
+import { bindAppActivity } from '../platform';
 import { MotionThread } from './motion-art';
 import styles from './art-screen.module.css';
 
@@ -17,8 +19,14 @@ export function ArtScreen({
   children, hasUpperThread = false, upperThreadArt, animateThread,
   staticMotion = new URLSearchParams(location.search).get('motion') === 'off',
 }: ArtScreenProps) {
+  const [active, setActive] = useState(() => !document.hidden);
+  useEffect(() => {
+    if (!staticMotion) return bindAppActivity(setActive);
+  }, [staticMotion]);
+
   return (
-    <main className={styles.screen} data-motion={staticMotion ? 'off' : undefined}>
+    <main className={styles.screen} data-motion={staticMotion ? 'off' : undefined}
+      data-decorations={active ? undefined : 'paused'}>
       {(hasUpperThread || upperThreadArt) && (
         <div className={styles.upper} aria-hidden="true">
           <img

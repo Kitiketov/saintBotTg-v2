@@ -11,7 +11,7 @@ import gift from '../../shared/assets/room/gift-32.svg';
 import people from '../../shared/assets/room/people-24.svg';
 import goldStar from '../../shared/assets/rooms/gold-star.svg';
 import { exchangeTypeLabels, formatBudget, formatExchangeDate } from '../../shared/lib/room-format';
-import { ActionButton } from '../../shared/ui';
+import { ActionButton, MotionStar, motionStyles as motion } from '../../shared/ui';
 import { GameRulesSheet } from './game-rules';
 import { RoomLayout } from './screen-layout';
 import styles from './room.module.css';
@@ -38,7 +38,7 @@ export function RoomTitle({ name }: { name: string }) {
   }, [name]);
 
   return (
-    <h1 className={styles.roomTitle} aria-label={`Комната ${name}`} ref={slot}>
+    <h1 className={`${styles.roomTitle} ${motion.title}`} aria-label={`Комната ${name}`} ref={slot}>
       <span className={styles.titleLine} ref={line}>
         <span className={styles.titlePrefix}>КОМНАТА</span>
         <span className={styles.titleTag}>#{tag}</span>
@@ -96,8 +96,8 @@ export function WaitingRoomScreen({ room, onBack, onWishes, onMembers, onLeave, 
       <RoomTitle name={room.name} />
       <div className={styles.waitingArt} aria-hidden="true">
         <img className={styles.bird} src={bird} alt="" />
-        <img className={styles.birdStar} src={star} alt="" />
-        <img className={styles.birdGold} src={goldStar} alt="" />
+        <MotionStar className={styles.birdStar} src={star} />
+        <MotionStar className={styles.birdGold} src={goldStar} tone="gold" />
       </div>
       <div className={styles.paper}>
         <section className={styles.waiting}>

@@ -30,8 +30,8 @@
 }
 
 .gold {
-  --star-duration: 4.2s;
-  --star-delay: 1050ms;
+  --star-duration: 14.3s;
+  --star-delay: 3400ms;
   --star-drift: -8px;
 }
 

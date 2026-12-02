@@ -20,6 +20,7 @@ import sealedLeaves from '../../shared/assets/room/sealed-leaves.svg';
 import sealedLight from '../../shared/assets/room/sealed-light.svg';
 import settingsGold from '../../shared/assets/room/settings-gold.svg';
 import settingsLight from '../../shared/assets/room/settings-light.svg';
+import { MotionStar } from '../../shared/ui';
 import styles from './play-room.module.css';
 
 type Slot = [src: string, x: number, y: number, width: number, height?: number];
@@ -66,18 +67,25 @@ const scenes = {
   ] },
 } satisfies Record<string, Scene>;
 
+const lightStars = new Set([drawLight, sealedLight, light, hostLight, inviteLight, settingsLight]);
+const goldStars = new Set([drawGold, sealedGold, gold, hostGold, inviteGold, settingsGold]);
+
 export function RoomArt({ scene }: { scene: keyof typeof scenes }) {
   const { width, height, art }: Scene = scenes[scene];
   return (
     <div className={styles.art} style={{ maxWidth: width, aspectRatio: width / height }} aria-hidden="true">
-      {art.map(([src, x, y, w, h]) => (
-        <img key={src} src={src} alt="" style={{
+      {art.map(([src, x, y, w, h]) => {
+        const style = {
           left: `${x / width * 100}%`,
           top: `${y / height * 100}%`,
           width: `${w / width * 100}%`,
           height: h === undefined ? undefined : `${h / height * 100}%`,
-        }} />
-      ))}
+        };
+        const tone = goldStars.has(src) ? 'gold' : lightStars.has(src) ? 'light' : undefined;
+        return tone
+          ? <MotionStar key={src} src={src} tone={tone} style={style} />
+          : <img key={src} src={src} alt="" style={style} />;
+      })}
     </div>
   );
 }

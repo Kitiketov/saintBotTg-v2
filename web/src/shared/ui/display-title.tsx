@@ -8,20 +8,19 @@ type DisplayTitleProps = {
   caption: string;
   captionSize?: 'regular' | 'small' | 'regularCompact';
   className?: string;
-  animate?: boolean;
 };
 
-export function DisplayTitle({ lines, caption, captionSize = 'regular', className, animate = false }: DisplayTitleProps) {
+export function DisplayTitle({ lines, caption, captionSize = 'regular', className }: DisplayTitleProps) {
   let letterIndex = 0;
   return (
     <div className={className ? `${styles.title} ${className}` : styles.title}>
       <h1 aria-label={lines.join(' ')}>
         {lines.map((line) => (
-          <span key={line} aria-hidden={animate || undefined}>
-            {animate ? Array.from(line, (letter, index) => letter === ' ' ? letter : (
+          <span key={line} aria-hidden="true">
+            {Array.from(line, (letter, index) => letter === ' ' ? letter : (
               <span key={index} className={motion.letter}
                 style={{ '--letter-index': letterIndex++ } as CSSProperties}>{letter}</span>
-            )) : line}
+            ))}
           </span>
         ))}
       </h1>

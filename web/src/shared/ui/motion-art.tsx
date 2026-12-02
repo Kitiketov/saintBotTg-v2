@@ -1,10 +1,17 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ComponentPropsWithoutRef } from 'react';
 
 import threadSvg from '../assets/home/thread.svg?raw';
 import styles from './motion.module.css';
 
 // Inline the local original so CSS can reveal its stroke along the existing path.
 const normalizedThread = threadSvg.replace('<path ', '<path pathLength="1" ');
+
+type StarProps = Omit<ComponentPropsWithoutRef<'img'>, 'alt'> & { tone?: 'light' | 'gold' };
+
+export function MotionStar({ className, tone = 'light', ...props }: StarProps) {
+  return <img {...props} className={[styles.star, className].filter(Boolean).join(' ')}
+    data-motion-star={tone} alt="" aria-hidden="true" />;
+}
 
 export function MotionThread({ className }: { className?: string }) {
   return <div className={[styles.thread, className].filter(Boolean).join(' ')}

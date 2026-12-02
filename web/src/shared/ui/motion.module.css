@@ -24,7 +24,13 @@
 }
 
 .star {
-  animation: twinkle var(--star-duration, 3.8s) ease-in-out var(--star-delay, 650ms) infinite;
+  animation: twinkle var(--star-duration, 10.1s) ease-in-out var(--star-delay, 150ms) infinite;
+}
+
+.star[data-motion-star='gold'] {
+  --star-drift: -9px;
+  animation-duration: var(--star-duration, 14.3s);
+  animation-delay: var(--star-delay, 3400ms);
 }
 
 .thread svg {
@@ -56,8 +62,7 @@
   animation: snow var(--snow-duration) linear var(--snow-delay) infinite both;
 }
 
-:where([data-motion='off']) :is(.title, .letter, .card, .star, .thread path, .snow, .flake),
-:where([data-decorations='off']) :is(.star, .snow, .flake) {
+:where([data-motion='off']) :is(.title, .letter, .card, .star, .thread path, .snow, .flake) {
   animation: none;
 }
 
@@ -85,19 +90,24 @@
 }
 
 @keyframes twinkle {
-  0%, 100% {
+  0%, 19%, 100% {
     opacity: 1;
-    transform: translate(0, 0) scale(1);
+    transform: translate(0, 0);
   }
 
-  32% {
-    opacity: 0.35;
-    transform: translate(0, 2px) scale(0.92);
+  38%, 80.1% {
+    opacity: 0;
+    transform: translate(0, 0);
   }
 
-  65% {
+  38.1%, 80% {
+    opacity: 0;
+    transform: translate(var(--star-drift, 9px), var(--star-rise, -4px));
+  }
+
+  52%, 67% {
     opacity: 1;
-    transform: translate(var(--star-drift, 9px), var(--star-rise, -4px)) scale(1.13);
+    transform: translate(var(--star-drift, 9px), var(--star-rise, -4px));
   }
 }
 

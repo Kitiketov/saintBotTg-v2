@@ -19,6 +19,7 @@ export async function compareWithFigma(
   page: Page, testInfo: TestInfo, file: string, tolerance: number,
   { icons = [], region }: { icons?: IconRegion[]; region?: Region } = {},
 ) {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await waitForArtwork(page);
 
   const actualImage = await page.screenshot({ scale: 'css', clip: region });

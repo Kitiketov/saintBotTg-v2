@@ -7,7 +7,7 @@ import goldStar from '../../shared/assets/room/members-gold.svg';
 import people from '../../shared/assets/room/people-24.svg';
 import star from '../../shared/assets/room/bird-star.svg';
 import { formatParticipantCount } from '../../shared/lib/room-format';
-import { DisplayTitle } from '../../shared/ui';
+import { DisplayTitle, MotionStar } from '../../shared/ui';
 import { MemberActions } from './member-actions';
 import { RoomLayout } from './screen-layout';
 import { TelegramProfileLink } from './telegram-profile-link';
@@ -40,8 +40,8 @@ export function MembersScreen({ room, members, telegramUsernames, onBack, onRemo
       />
       <div className={styles.art} aria-hidden="true">
         <img className={styles.bird} src={bird} alt="" />
-        <img className={styles.star} src={star} alt="" />
-        <img className={styles.gold} src={goldStar} alt="" />
+        <MotionStar className={styles.star} src={star} />
+        <MotionStar className={styles.gold} src={goldStar} tone="gold" />
       </div>
       <section className={`${roomStyles.paper} ${styles.card}`} aria-labelledby="room-members-count">
         <h2 id="room-members-count">{formatParticipantCount(members.length)}</h2>

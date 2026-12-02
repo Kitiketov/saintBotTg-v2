@@ -10,7 +10,7 @@ import ticket from '../../shared/assets/create-room/invite-ticket.svg';
 import ticketStar from '../../shared/assets/create-room/invite-ticket-star.svg';
 import { MAX_ROOM_NAME_LENGTH } from '../../shared/lib/room-format';
 import { bindTelegramBack } from '../../shared/platform';
-import { ActionButton, ArtScreen, DisplayTitle, Field, NextButton, StepNavigation, Switch } from '../../shared/ui';
+import { ActionButton, ArtScreen, DisplayTitle, Field, MotionStar, NextButton, StepNavigation, Switch } from '../../shared/ui';
 import { CreateRoomArtwork } from './artwork';
 import { RuleHeading, RulesForm } from './rules';
 import type { RulesDraft } from './rules';
@@ -63,9 +63,9 @@ export function InvitationCard({ invitation, onShare, onCopy, onDone, doneLabel 
       <div className={styles.ticketSlot}>
         <div className={styles.ticket}>
           <img className={styles.ticketArt} src={ticket} alt="" />
-          <img className={styles.ticketStarLeft} src={ticketStar} alt="" />
+          <MotionStar className={styles.ticketStarLeft} src={ticketStar} />
           <code aria-labelledby="room-code-title">{invitation.code}</code>
-          <img className={styles.ticketStarRight} src={ticketStar} alt="" />
+          <MotionStar className={styles.ticketStarRight} src={ticketStar} tone="gold" />
         </div>
       </div>
       <ActionButton variant="shareCompact" onClick={share}>Поделиться приглашением</ActionButton>
@@ -134,7 +134,7 @@ export function CreateRoomFlow({
     <ArtScreen hasUpperThread upperThreadArt={step === 1 ? undefined : upperThreads[step]}>
       <div className={styles.flow}>
         <StepNavigation step={step} onBack={back} backDisabled={pending} />
-        <DisplayTitle key={step} {...headings[step]} animate captionSize={step === 1 ? 'regular' : 'regularCompact'} />
+        <DisplayTitle key={step} {...headings[step]} captionSize={step === 1 ? 'regular' : 'regularCompact'} />
         <CreateRoomArtwork step={step} />
         {step === 1 && (
           <form className={styles.card} onSubmit={goToRules}>

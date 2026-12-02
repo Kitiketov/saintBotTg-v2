@@ -8,7 +8,7 @@ import goldStar from '../../shared/assets/rooms/gold-star.svg';
 import arrow from '../../shared/assets/rooms/row-arrow.svg';
 import star from '../../shared/assets/rooms/star.svg';
 import { formatParticipantCount } from '../../shared/lib/room-format';
-import { ActionButton, ActionLink, ArtScreen, BottomSheet } from '../../shared/ui';
+import { ActionButton, ActionLink, ArtScreen, BottomSheet, MotionStar, motionStyles as motion } from '../../shared/ui';
 import styles from './rooms.module.css';
 
 type Room = components['schemas']['RoomSummary'];
@@ -109,13 +109,13 @@ export function RoomsScreen({ entries, initialTab = 'active', initiallyAdding = 
           </button>
         </header>
         <div className={styles.heading}>
-          <h1>МОИ КОМНАТЫ</h1>
+          <h1 className={motion.title}>МОИ КОМНАТЫ</h1>
           <p>Выбери комнату, чтобы продолжить игру</p>
         </div>
         <div className={styles.art} aria-hidden="true">
           <img className={styles.gifts} src={gifts} alt="" />
-          <img className={styles.star} src={star} alt="" />
-          <img className={styles.goldStar} src={goldStar} alt="" />
+          <MotionStar className={styles.star} src={star} />
+          <MotionStar className={styles.goldStar} src={goldStar} tone="gold" />
         </div>
         <section className={styles.card}>
           <div className={styles.tabs} role="tablist" aria-label="Список комнат">
