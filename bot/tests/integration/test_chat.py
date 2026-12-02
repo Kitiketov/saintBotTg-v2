@@ -5,7 +5,7 @@ from uuid import UUID, uuid4
 
 import httpx
 import pytest
-from aiogram.types import BufferedInputFile
+from aiogram.types import BufferedInputFile, InlineKeyboardMarkup
 
 from bot.keyboards.actions import Action, Click, compact
 from tests.support import SERVICE, chat
@@ -74,6 +74,277 @@ def exchange(request: httpx.Request) -> httpx.Response:
             "user": {"id": str(uuid4()), "display_name": "Test"},
         },
     )
+
+
+@pytest.mark.asyncio
+async def test_navigation_commands_do_not_get_consumed_as_create_or_join_input() -> None:
+    scopes: list[str] = []
+
+    def api(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/internal/v1/auth/telegram":
+            return exchange(request)
+        assert request.url.path == "/api/v1/rooms"
+        assert request.method == "GET"
+        scopes.append(request.url.params["scope"])
+        return httpx.Response(200, json=[])
+
+    async with chat(httpx.MockTransport(api)) as bot:
+        await bot.message(1001, "/new")
+        await bot.message(1001, "/rooms")
+        assert "Активные комнаты" in bot.recorded.messages[-1].text
+        await bot.message(1001, "Настоящее название")
+        assert bot.button("Участвовать")
+
+        await bot.message(1001, "/join")
+        await bot.message(1001, "/history")
+        assert "История комнат" in bot.recorded.messages[-1].text
+        await bot.message(1001, "/cancel")
+        await bot.message(1001, CODE)
+        assert "Откройте /menu" in bot.recorded.messages[-1].text
+        assert scopes == ["active", "history"]
+
+
+@pytest.mark.asyncio
+async def test_create_recovers_from_validation_error_and_rejects_old_confirmation() -> None:
+    attempts: list[dict[str, object]] = []
+
+    def api(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/internal/v1/auth/telegram":
+            return exchange(request)
+        assert request.url.path == "/api/v1/rooms" and request.method == "POST"
+        attempts.append(json.loads(request.content)["settings"])
+        if len(attempts) == 1:
+            return httpx.Response(422, json={"detail": [{"msg": "invalid budget"}]})
+        return httpx.Response(201, json=room())
+
+    async with chat(httpx.MockTransport(api)) as bot:
+        await bot.message(1001, "/new")
+        await bot.message(1001, "x" * 31)
+        assert "от 1 до 30" in bot.recorded.messages[-1].text
+        await bot.message(1001, "Праздник")
+        await bot.click(1001, bot.button("Участвовать"))
+        await bot.message(1001, "NaN")
+        assert "неотрицательное" in bot.recorded.messages[-1].text
+        for value in ("20", "10"):
+            await bot.message(1001, value)
+        await bot.message(1001, "12")
+        assert "трёх латинских" in bot.recorded.messages[-1].text
+        await bot.message(1001, "rub")
+        await bot.message(1001, "31.02.2027")
+        assert "существующую дату" in bot.recorded.messages[-1].text
+        await bot.message(1001, "20.01.2027")
+        await bot.click(1001, bot.button("Тайно"))
+        old_button = bot.button("Подтвердить создание")
+        await bot.click(1001, old_button)
+        assert "минимальный бюджет заново" in bot.recorded.messages[-1].text
+        for value in ("10,5", "20", "rub", "20.01.2027"):
+            await bot.message(1001, value)
+        await bot.click(1001, bot.button("Тайно"))
+        new_button = bot.button("Подтвердить создание")
+        await bot.click(1001, old_button)
+        assert len(attempts) == 1
+        assert "устарела" in bot.recorded.messages[-1].text
+        await bot.click(1001, new_button)
+        assert attempts[-1] == {
+            **SETTINGS,
+            "budget_min": 10.5,
+            "budget_max": 20.0,
+            "exchange_date": "2027-01-20",
+        }
+
+
+@pytest.mark.asyncio
+async def test_room_pagination_uses_correct_scope_and_hides_extra_room() -> None:
+    def api(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/internal/v1/auth/telegram":
+            return exchange(request)
+        assert request.url.path == "/api/v1/rooms"
+        assert request.url.params["scope"] == "history"
+        assert request.url.params["limit"] == "9"
+        offset = int(request.url.params["offset"])
+        return httpx.Response(
+            200,
+            json=[
+                {**room(), "name": f"Room {number}", "id": str(uuid4())}
+                for number in range(offset, min(offset + 9, 10))
+            ],
+        )
+
+    async with chat(httpx.MockTransport(api)) as bot:
+        await bot.message(1001, "/history")
+        assert bot.button("Room 7")
+        with pytest.raises(AssertionError, match="Missing button"):
+            bot.button("Room 8")
+        await bot.click(1001, bot.button("Дальше"))
+        assert bot.button("Room 8") and bot.button("Room 9")
+        with pytest.raises(AssertionError, match="Missing button"):
+            bot.button("Дальше")
+        await bot.click(1001, bot.button("Назад"))
+        assert bot.button("Room 0")
+
+
+@pytest.mark.asyncio
+async def test_revoked_invitation_can_be_rotated_and_shared_again() -> None:
+    path = f"/api/v1/rooms/{ROOM_ID}/invitation"
+    calls: list[tuple[str, str]] = []
+
+    def api(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/internal/v1/auth/telegram":
+            return exchange(request)
+        calls.append((request.method, request.url.path))
+        if request.method == "GET":
+            return httpx.Response(404, json={"code": "invitation_not_found", "message": "expired"})
+        if request.method == "DELETE":
+            return httpx.Response(204)
+        return httpx.Response(
+            200,
+            json={
+                "code": CODE,
+                "share_url": f"https://t.me/SantaTestBot?start={CODE}",
+                "expires_at": None,
+            },
+        )
+
+    async with chat(httpx.MockTransport(api)) as bot:
+        await bot.click(1001, Click(action=Action.INVITATION, key=compact(ROOM_ID)).pack())
+        await bot.click(1001, bot.button("Создать новый код"))
+        assert CODE in bot.recorded.messages[-1].text
+        markup = bot.recorded.messages[-1].reply_markup
+        assert isinstance(markup, InlineKeyboardMarkup)
+        share_url = markup.inline_keyboard[0][0].url
+        assert share_url and share_url.startswith("https://t.me/share/url?")
+        await bot.click(1001, bot.button("Отозвать"))
+        assert calls == [("GET", path), ("POST", f"{path}/rotate"), ("DELETE", path)]
+
+
+@pytest.mark.asyncio
+async def test_group_and_invalid_callbacks_do_not_reach_backend() -> None:
+    def api(request: httpx.Request) -> httpx.Response:
+        pytest.fail(f"Unexpected API request: {request.method} {request.url.path}")
+
+    async with chat(httpx.MockTransport(api)) as bot:
+        reveal = Click(action=Action.REVEAL, key=compact(ROOM_ID)).pack()
+        await bot.click(1001, reveal, chat_type="group")
+        assert not bot.recorded.messages
+        await bot.click(1001, Click(action=Action.ROOM, key="invalid").pack())
+        assert "устарела" in bot.recorded.messages[-1].text
+        assert len(bot.recorded.acknowledgements) == 1
+
+
+@pytest.mark.asyncio
+async def test_photo_denial_produces_no_telegram_upload() -> None:
+    def api(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/internal/v1/auth/telegram":
+            return exchange(request)
+        assert request.url.path == f"/api/v1/media/{MEDIA_ID}/content"
+        return httpx.Response(404, json={"code": "media_not_found", "message": "internal details"})
+
+    async with chat(httpx.MockTransport(api)) as bot:
+        await bot.click(1001, Click(action=Action.PHOTO, key=compact(MEDIA_ID)).pack())
+        assert not bot.recorded.photos
+        assert "недоступны" in bot.recorded.messages[-1].text
+        assert "internal details" not in bot.recorded.messages[-1].text
+
+
+@pytest.mark.asyncio
+async def test_member_removal_requires_confirmation_and_uses_selected_membership() -> None:
+    room_path = f"/api/v1/rooms/{ROOM_ID}"
+    target_id = uuid4()
+    removed: list[str] = []
+    details = room()
+    owner = details["my_membership"]
+    caps = details["capabilities"]
+    assert isinstance(owner, dict) and isinstance(caps, dict)
+    caps["manage_members"] = True
+    member = {**owner, "id": str(target_id), "display_name": "Guest", "role": "member"}
+
+    def api(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/internal/v1/auth/telegram":
+            return exchange(request)
+        if request.url.path == room_path:
+            return httpx.Response(200, json=details)
+        if request.url.path == f"{room_path}/members":
+            return httpx.Response(200, json=[owner, member])
+        assert request.method == "DELETE"
+        removed.append(request.url.path)
+        return httpx.Response(204)
+
+    async with chat(httpx.MockTransport(api)) as bot:
+        await bot.click(1001, Click(action=Action.MEMBERS, key=compact(ROOM_ID)).pack())
+        await bot.click(1001, bot.button("Удалить участника"))
+        with pytest.raises(AssertionError, match="Missing button"):
+            bot.button("Test")
+        await bot.click(1001, bot.button("Guest"))
+        assert not removed
+        await bot.click(1001, bot.button("Подтвердить"))
+        assert removed == [f"{room_path}/members/{target_id}"]
+        assert "Участник удалён" in bot.recorded.messages[-1].text
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("can_manage", [True, False])
+async def test_room_buttons_and_mini_app_links_follow_server_capabilities(can_manage: bool) -> None:
+    def api(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/internal/v1/auth/telegram":
+            return exchange(request)
+        assert request.url.path == f"/api/v1/rooms/{ROOM_ID}"
+        payload = room()
+        caps = payload["capabilities"]
+        assert isinstance(caps, dict)
+        caps.update(start_draw=can_manage, edit_settings=can_manage, manage_admins=can_manage)
+        return httpx.Response(200, json=payload)
+
+    async with chat(httpx.MockTransport(api)) as bot:
+        await bot.click(1001, Click(action=Action.ROOM, key=compact(ROOM_ID)).pack())
+        markup = bot.recorded.messages[-1].reply_markup
+        assert isinstance(markup, InlineKeyboardMarkup)
+        buttons = {button.text: button for row in markup.inline_keyboard for button in row}
+        assert ("Провести жеребьёвку" in buttons) is can_manage
+        assert ("Настройки в Mini App" in buttons) is can_manage
+        assert ("Администраторы в Mini App" in buttons) is can_manage
+        assert "Участники" in buttons
+        if can_manage:
+            for label, screen in (
+                ("Настройки в Mini App", "settings"),
+                ("Администраторы в Mini App", "admins"),
+            ):
+                link = buttons[label].web_app
+                assert link is not None
+                assert link.url == f"https://santa.test/?room_id={ROOM_ID}&screen={screen}"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("command", ["status", "test"])
+@pytest.mark.parametrize("allowed", [True, False])
+async def test_system_commands_check_backend_authorization(command: str, allowed: bool) -> None:
+    def api(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/internal/v1/auth/telegram":
+            return exchange(request)
+        assert request.url.path == "/internal/v1/stats"
+        assert request.headers["Authorization"] == "Bearer user-1001"
+        if not allowed:
+            return httpx.Response(403, json={"code": "forbidden", "message": "private"})
+        return httpx.Response(
+            200,
+            json={
+                "users": 7,
+                "participants": 6,
+                "rooms": 5,
+                "started_games": 4,
+            },
+        )
+
+    async with chat(httpx.MockTransport(api)) as bot:
+        await bot.message(1001, f"/{command}")
+        assert len(bot.recorded.messages) == 1
+        expected = (
+            "нет доступа"
+            if not allowed
+            else "Пользователей — 7"
+            if command == "status"
+            else "Тестовое сообщение доставлено"
+        )
+        assert expected in bot.recorded.messages[-1].text
 
 
 @pytest.mark.asyncio

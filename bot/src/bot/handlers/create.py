@@ -194,17 +194,18 @@ def build_router() -> Router:
     router = Router(name="create")
     router.message.register(new_command, Command("new"))
     router.callback_query.register(new_button, Click.filter(F.action == Action.CREATE))
-    router.message.register(room_name, CreateRoomDraft.name, F.text)
+    draft_text = F.text & ~F.text.startswith("/")
+    router.message.register(room_name, CreateRoomDraft.name, draft_text)
     router.callback_query.register(
         participation,
         CreateRoomDraft.participation,
         Click.filter(F.action.in_({Action.DRAFT_IN, Action.DRAFT_OUT})),
     )
     router.message.register(
-        budget, StateFilter(CreateRoomDraft.budget_min, CreateRoomDraft.budget_max), F.text
+        budget, StateFilter(CreateRoomDraft.budget_min, CreateRoomDraft.budget_max), draft_text
     )
-    router.message.register(currency, CreateRoomDraft.currency, F.text)
-    router.message.register(exchange_date, CreateRoomDraft.date, F.text)
+    router.message.register(currency, CreateRoomDraft.currency, draft_text)
+    router.message.register(exchange_date, CreateRoomDraft.date, draft_text)
     router.callback_query.register(
         exchange,
         CreateRoomDraft.exchange,

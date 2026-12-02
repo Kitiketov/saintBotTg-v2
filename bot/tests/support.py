@@ -96,7 +96,7 @@ class Chat:
         )
         await self.dispatcher.feed_update(self.bot, update)
 
-    async def click(self, actor: int, payload: str) -> None:
+    async def click(self, actor: int, payload: str, *, chat_type: str = "private") -> None:
         self.sequence += 1
         update = Update.model_validate(
             {
@@ -105,7 +105,7 @@ class Chat:
                     "id": str(self.sequence),
                     "from": self._user(actor),
                     "chat_instance": "synthetic",
-                    "message": self._message(actor),
+                    "message": self._message(actor, chat_type),
                     "data": payload,
                 },
             }

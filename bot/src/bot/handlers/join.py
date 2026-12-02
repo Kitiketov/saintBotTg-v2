@@ -101,6 +101,6 @@ def build_router() -> Router:
     router = Router(name="join")
     router.message.register(join_command, Command("join"))
     router.callback_query.register(join_button, Click.filter(F.action == Action.JOIN))
-    router.message.register(join_code, JoinDraft.code)
+    router.message.register(join_code, JoinDraft.code, F.text & ~F.text.startswith("/"))
     router.callback_query.register(join_confirm, Click.filter(F.action == Action.JOIN_CONFIRM))
     return router

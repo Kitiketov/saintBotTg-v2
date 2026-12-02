@@ -154,7 +154,7 @@ def build_router() -> Router:
     router.callback_query.register(rotate, Click.filter(F.action == Action.ROTATE))
     router.callback_query.register(revoke, Click.filter(F.action == Action.REVOKE))
     router.callback_query.register(begin_custom, Click.filter(F.action == Action.INVITE_CUSTOM))
-    router.message.register(custom_text, InviteDraft.text, F.text)
+    router.message.register(custom_text, InviteDraft.text, F.text & ~F.text.startswith("/"))
     router.message.register(custom_photo, InviteDraft.photo, F.photo)
     router.callback_query.register(
         custom_no_photo, InviteDraft.photo, Click.filter(F.action == Action.INVITE_NO_PHOTO)
