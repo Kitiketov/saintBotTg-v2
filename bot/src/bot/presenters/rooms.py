@@ -48,10 +48,14 @@ def preview_text(preview: InvitationPreview) -> str:
     return f"{preview.name}\n\n{rules(preview.settings)}"
 
 
+def utf16_length(text: str) -> int:
+    return len(text.encode("utf-16-le")) // 2
+
+
 def telegram_profile_entity(username: str, before: str) -> MessageEntity:
     return MessageEntity(
         type=MessageEntityType.TEXT_LINK,
-        offset=len(before.encode("utf-16-le")) // 2,
+        offset=utf16_length(before),
         length=len(username) + 1,
         url=f"https://t.me/{username}?profile",
     )

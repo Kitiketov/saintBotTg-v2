@@ -427,16 +427,16 @@ async def test_room_buttons_and_mini_app_links_follow_server_capabilities(can_ma
         markup = bot.recorded.messages[-1].reply_markup
         assert isinstance(markup, InlineKeyboardMarkup)
         buttons = {button.text: button for row in markup.inline_keyboard for button in row}
-        assert ("Провести жеребьёвку" in buttons) is can_manage
-        assert ("Настройки в Mini App" in buttons) is can_manage
-        assert ("Администраторы в Mini App" in buttons) is can_manage
-        assert "Участники" in buttons
+        assert ("🎲 Провести жеребьёвку" in buttons) is can_manage
+        assert ("📱 Настройки в Mini App" in buttons) is can_manage
+        assert ("📱 Администраторы в Mini App" in buttons) is can_manage
+        assert "📄 Участники" in buttons
         if can_manage:
             for label, screen in (
                 ("Настройки в Mini App", "settings"),
                 ("Администраторы в Mini App", "admins"),
             ):
-                link = buttons[label].web_app
+                link = buttons[f"📱 {label}"].web_app
                 assert link is not None
                 assert link.url == f"https://santa.test/?room_id={ROOM_ID}&screen={screen}"
 
@@ -542,7 +542,7 @@ async def test_deep_link_previews_before_join_and_photo_uses_authorized_api() ->
             return httpx.Response(
                 200,
                 json={
-                    "recipient": {"id": str(uuid4()), "display_name": "Получатель"},
+                    "recipient": {"id": str(uuid4()), "display_name": "🎁 Получатель"},
                     "recipient_telegram_username": "recipient_example",
                     "gift_ready": False,
                     "revealed_at": "2026-12-02T10:00:00Z",
@@ -586,9 +586,16 @@ async def test_deep_link_previews_before_join_and_photo_uses_authorized_api() ->
         assert bot.button("Открыть конверт") == notification_callback
         await bot.click(1002, notification_callback)
         assert "Получатель" in bot.recorded.messages[-1].text
-        assert bot.recorded.messages[-1].protect_content is True
+        assert bot.recorded.sent[-1].protect_content is True
         entities = bot.recorded.messages[-1].entities
-        assert entities and entities[0].url == "https://t.me/recipient_example?profile"
+        assert entities and entities[0].type == "spoiler"
+        encoded = bot.recorded.messages[-1].text.encode("utf-16-le")
+        start = entities[0].offset * 2
+        end = start + entities[0].length * 2
+        assert encoded[start:end].decode("utf-16-le") == "🎁 Получатель"
+        assert entities[1].url == "https://t.me/recipient_example?profile"
+        assert entities[2].type == "spoiler"
+        assert (entities[2].offset, entities[2].length) == (entities[1].offset, entities[1].length)
         await bot.click(1002, bot.button("Фото 1"))
         assert isinstance(bot.recorded.photos[-1].photo, BufferedInputFile)
         assert bot.recorded.photos[-1].protect_content is True
@@ -645,3 +652,26 @@ async def test_chat_real_backend_create_join_draw_and_reveal() -> None:
         assert f"User {guest}" in bot.recorded.messages[-1].text
         await bot.message(owner, "/status")
         assert "нет доступа" in bot.recorded.messages[-1].text
+
+
+@pytest.mark.asyncio
+async def test_menu_navigation_edits_and_closes_the_same_message() -> None:
+    def api(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/internal/v1/auth/telegram":
+            return exchange(request)
+        assert request.url.path == "/api/v1/rooms"
+        return httpx.Response(200, json=[])
+
+    async with chat(httpx.MockTransport(api)) as bot:
+        await bot.message(1001, "/menu")
+        menu = bot.recorded.last_message[1001]
+        assert menu.reply_markup is not None
+        assert menu.reply_markup.inline_keyboard[-1][0].text == "🚫 Закрыть"
+        await bot.click(1001, bot.button("Мои комнаты"))
+        assert bot.recorded.edits[-1].message_id == menu.message_id
+        assert bot.recorded.edits[-1].text == "Активные комнаты\nЗдесь пока нет комнат."
+        await bot.click(1001, bot.button("В меню"))
+        assert bot.recorded.edits[-1].message_id == menu.message_id
+        assert len(bot.recorded.sent) == 1
+        await bot.click(1001, bot.button("Закрыть"))
+        assert bot.recorded.deleted[-1].message_id == menu.message_id

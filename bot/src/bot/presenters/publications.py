@@ -12,7 +12,6 @@ from aiogram.types import (
 )
 
 from bot.api_client.generated.models import PublicationView
-from bot.keyboards.actions import keyboard
 
 
 def original(message: Message) -> dict[str, Any] | None:
@@ -47,7 +46,7 @@ def original(message: Message) -> dict[str, Any] | None:
 def content_markup(content: dict[str, Any]) -> InlineKeyboardMarkup | None:
     label, url = content.get("button_text"), content.get("button_url")
     if label and url:
-        return keyboard([InlineKeyboardButton(text=label, url=url)])
+        return InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=label, url=url)]])
     return None
 
 

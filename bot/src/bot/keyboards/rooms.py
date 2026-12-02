@@ -14,7 +14,7 @@ def mini_app(
         url = f"{origin}/"
     else:
         url = f"{origin}/?{urlencode({'room_id': str(room_id), 'screen': screen})}"
-    return InlineKeyboardButton(text=text, web_app=WebAppInfo(url=url))
+    return InlineKeyboardButton(text=f"📱 {text}", web_app=WebAppInfo(url=url))
 
 
 def menu(origin: str | None) -> InlineKeyboardMarkup:

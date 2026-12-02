@@ -26,7 +26,7 @@ from bot.api_client.generated.models import (
     RoomSummary,
 )
 from bot.config import Settings
-from bot.handlers.common import StaleAction, chat_message
+from bot.handlers.common import StaleAction, show_screen
 from bot.keyboards.actions import Action, Click, back, button, expand, keyboard
 from bot.keyboards.rooms import room_keyboard
 from bot.presenters.rooms import room_text, rules, telegram_profile_entity
@@ -48,11 +48,15 @@ async def fetch_room(api: UserAPI, room_id: UUID) -> RoomDetail:
     )
 
 
-async def show_room(message: Message, room: RoomDetail, settings: Settings) -> None:
-    await message.answer(room_text(room), reply_markup=room_keyboard(room, settings.web_origin))
+async def show_room(target: Message | CallbackQuery, room: RoomDetail, settings: Settings) -> None:
+    await show_screen(
+        target, room_text(room), reply_markup=room_keyboard(room, settings.web_origin)
+    )
 
 
-async def show_rooms(message: Message, api: UserAPI, history: bool, offset: int = 0) -> None:
+async def show_rooms(
+    target: Message | CallbackQuery, api: UserAPI, history: bool, offset: int = 0
+) -> None:
     scope = ListRoomsScope.HISTORY if history else ListRoomsScope.ACTIVE
     result = await api.list_of(
         lambda client: list_rooms.asyncio_detailed(
@@ -76,7 +80,7 @@ async def show_rooms(message: Message, api: UserAPI, history: bool, offset: int 
     if not result:
         title += "\nЗдесь пока нет комнат."
     rows.append([button("В меню", Action.MENU)])
-    await message.answer(title, reply_markup=keyboard(*rows))
+    await show_screen(target, title, reply_markup=keyboard(*rows))
 
 
 async def rooms_command(message: Message, api: UserAPI) -> None:
@@ -86,7 +90,7 @@ async def rooms_command(message: Message, api: UserAPI) -> None:
 
 async def rooms_button(query: CallbackQuery, callback_data: Click, api: UserAPI) -> None:
     await show_rooms(
-        chat_message(query),
+        query,
         api,
         callback_data.action == Action.HISTORY,
         page_offset(callback_data.key),
@@ -96,14 +100,12 @@ async def rooms_button(query: CallbackQuery, callback_data: Click, api: UserAPI)
 async def room_button(
     query: CallbackQuery, callback_data: Click, api: UserAPI, settings: Settings
 ) -> None:
-    await show_room(chat_message(query), await fetch_room(api, expand(callback_data.key)), settings)
+    await show_room(query, await fetch_room(api, expand(callback_data.key)), settings)
 
 
 async def rules_button(query: CallbackQuery, callback_data: Click, api: UserAPI) -> None:
     room = await fetch_room(api, expand(callback_data.key))
-    await chat_message(query).answer(
-        f"{room.name}\n\n{rules(room.settings)}", reply_markup=back(room.id)
-    )
+    await show_screen(query, f"{room.name}\n\n{rules(room.settings)}", reply_markup=back(room.id))
 
 
 async def members(query: CallbackQuery, callback_data: Click, api: UserAPI) -> None:
@@ -111,10 +113,9 @@ async def members(query: CallbackQuery, callback_data: Click, api: UserAPI) -> N
     room = await fetch_room(api, room_id)
     action = callback_data.action
     removing = action == Action.REMOVE_SELECT
-    message = chat_message(query)
     if removing and not room.capabilities.manage_members:
-        await message.answer(
-            "Состав комнаты сейчас закрыт для изменений.", reply_markup=back(room_id)
+        await show_screen(
+            query, "Состав комнаты сейчас закрыт для изменений.", reply_markup=back(room_id)
         )
         return
     offset = page_offset(callback_data.extra)
@@ -152,7 +153,7 @@ async def members(query: CallbackQuery, callback_data: Click, api: UserAPI) -> N
     if navigation:
         rows.append(navigation)
     rows.append([button("К комнате", Action.ROOM, room_id)])
-    await message.answer(text, entities=entities or None, reply_markup=keyboard(*rows))
+    await show_screen(query, text, entities=entities or None, reply_markup=keyboard(*rows))
 
 
 CONFIRMATIONS = {
@@ -171,7 +172,8 @@ async def ask_for_confirmation(query: CallbackQuery, callback_data: Click) -> No
     room_id = expand(callback_data.key)
     action, question = CONFIRMATIONS[callback_data.action]
     member = expand(callback_data.extra) if action == Action.REMOVE_CONFIRM else ""
-    await chat_message(query).answer(
+    await show_screen(
+        query,
         question,
         reply_markup=keyboard(
             [button("Подтвердить", action, room_id, member)],
@@ -194,13 +196,14 @@ async def room_mutation(
     }
     operation = operations[callback_data.action]
     result = await api.model(lambda client: operation(room_id, client=client), RoomDetail)
-    await show_room(chat_message(query), result, settings)
+    await show_room(query, result, settings)
 
 
 async def leave(query: CallbackQuery, callback_data: Click, api: UserAPI) -> None:
     room_id = expand(callback_data.key)
     await api.command(lambda client: leave_room.asyncio_detailed(room_id, client=client))
-    await chat_message(query).answer(
+    await show_screen(
+        query,
         "Вы вышли из комнаты.",
         reply_markup=keyboard(
             [button("Мои комнаты", Action.ROOMS)],
@@ -213,7 +216,7 @@ async def remove(query: CallbackQuery, callback_data: Click, api: UserAPI) -> No
     await api.command(
         lambda client: remove_member.asyncio_detailed(room_id, member_id, client=client)
     )
-    await chat_message(query).answer("Участник удалён.", reply_markup=back(room_id))
+    await show_screen(query, "Участник удалён.", reply_markup=back(room_id))
 
 
 async def participation(
@@ -228,7 +231,7 @@ async def participation(
         lambda client: set_participation.asyncio_detailed(room_id, client=client, body=body),
         Membership,
     )
-    await show_room(chat_message(query), await fetch_room(api, room_id), settings)
+    await show_room(query, await fetch_room(api, room_id), settings)
 
 
 async def remind(query: CallbackQuery, callback_data: Click, api: UserAPI) -> None:
@@ -236,9 +239,7 @@ async def remind(query: CallbackQuery, callback_data: Click, api: UserAPI) -> No
     await api.model(
         lambda client: request_reminder.asyncio_detailed(room_id, client=client), JobAccepted
     )
-    await chat_message(query).answer(
-        "Напоминания поставлены в очередь.", reply_markup=back(room_id)
-    )
+    await show_screen(query, "Напоминания поставлены в очередь.", reply_markup=back(room_id))
 
 
 async def ready(
@@ -253,7 +254,7 @@ async def ready(
         lambda client: set_gift_ready.asyncio_detailed(room_id, client=client, body=body),
         AssignmentState,
     )
-    await show_room(chat_message(query), await fetch_room(api, room_id), settings)
+    await show_room(query, await fetch_room(api, room_id), settings)
 
 
 def build_router() -> Router:

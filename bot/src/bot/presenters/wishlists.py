@@ -1,10 +1,12 @@
 from uuid import UUID
 
-from aiogram.types import InlineKeyboardButton, Message
+from aiogram.enums import MessageEntityType
+from aiogram.types import CallbackQuery, InlineKeyboardButton, Message, MessageEntity
 
 from bot.api_client.generated.models import Wishlist
+from bot.handlers.common import show_screen
 from bot.keyboards.actions import Action, button, keyboard
-from bot.presenters.rooms import telegram_profile_entity
+from bot.presenters.rooms import telegram_profile_entity, utf16_length
 
 PHOTO_PAGE = 8
 
@@ -17,7 +19,7 @@ def clip(value: str, limit: int) -> str:
 
 
 async def show_wishlist(
-    message: Message,
+    target: Message | CallbackQuery,
     room_id: UUID,
     action: Action,
     title: str,
@@ -27,11 +29,32 @@ async def show_wishlist(
     photo_offset: int = 0,
     editor: InlineKeyboardButton | None = None,
     telegram_username: str | None = None,
+    recipient_name: str | None = None,
 ) -> None:
-    lines = [clip(title, 300)]
-    entities = None
+    lines = [title]
+    entities = []
+    if recipient_name:
+        name = clip(recipient_name, 300)
+        entities.append(
+            MessageEntity(
+                type=MessageEntityType.SPOILER,
+                offset=utf16_length(title),
+                length=utf16_length(name),
+            )
+        )
+        lines[0] += name
     if telegram_username:
-        entities = [telegram_profile_entity(telegram_username, lines[0] + "\n")]
+        profile = telegram_profile_entity(telegram_username, lines[0] + "\n")
+        entities.extend(
+            (
+                profile,
+                MessageEntity(
+                    type=MessageEntityType.SPOILER,
+                    offset=profile.offset,
+                    length=profile.length,
+                ),
+            )
+        )
         lines.append(f"@{telegram_username}")
     if wishlist.comment:
         lines.extend(("", clip(wishlist.comment, 950)))
@@ -85,9 +108,10 @@ async def show_wishlist(
     if editor is not None:
         rows.append([editor])
     rows.append([button("К комнате", Action.ROOM, room_id)])
-    await message.answer(
+    await show_screen(
+        target,
         clip("\n".join(lines), 4000),
-        entities=entities,
+        entities=entities or None,
         reply_markup=keyboard(*rows),
         protect_content=action is Action.RECIPIENT,
     )

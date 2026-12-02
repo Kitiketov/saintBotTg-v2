@@ -51,6 +51,31 @@ class Action(StrEnum):
     DRAFT_SAVE = "save"
     INVITE_NO_PHOTO = "np"
     STOP = "stop"
+    CLOSE = "close"
+
+
+ICONS = {
+    Action.MENU: "◀️",
+    Action.ROOMS: "ℹ️",
+    Action.HISTORY: "🕘",
+    Action.PROFILE: "👤",
+    Action.CREATE: "❇️",
+    Action.JOIN: "✴️",
+    Action.JOIN_CONFIRM: "✅",
+    Action.RULES: "📜",
+    Action.MEMBERS: "📄",
+    Action.WISHLIST: "✨",
+    Action.INVITATION: "✉️",
+    Action.DRAW: "🎲",
+    Action.REVEAL: "✉️",
+    Action.RECIPIENT: "🎁",
+    Action.PHOTO: "📷",
+    Action.READY: "✅",
+    Action.REMIND: "🔔",
+    Action.LEAVE: "🚪",
+    Action.STOP: "↩️",
+    Action.CLOSE: "🚫",
+}
 
 
 class Click(CallbackData, prefix="s"):
@@ -83,11 +108,14 @@ def button(
         key=compact(key) if isinstance(key, UUID) else key,
         extra=compact(extra) if isinstance(extra, UUID) else extra,
     )
-    return InlineKeyboardButton(text=text, callback_data=payload.pack())
+    icon = {"Назад": "◀️", "Дальше": "▶️", "К комнате": "◀️"}.get(text, ICONS.get(action))
+    return InlineKeyboardButton(
+        text=f"{icon} {text}" if icon else text, callback_data=payload.pack()
+    )
 
 
 def keyboard(*rows: list[InlineKeyboardButton]) -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(inline_keyboard=list(rows))
+    return InlineKeyboardMarkup(inline_keyboard=[*rows, [button("Закрыть", Action.CLOSE)]])
 
 
 def back(room_id: UUID) -> InlineKeyboardMarkup:

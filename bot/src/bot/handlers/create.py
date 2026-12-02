@@ -18,7 +18,7 @@ from bot.api_client.generated.models import (
     RoomSettings,
 )
 from bot.config import Settings
-from bot.handlers.common import StaleAction, chat_message
+from bot.handlers.common import StaleAction, show_screen
 from bot.keyboards.actions import Action, Click, button, keyboard, stop
 from bot.keyboards.rooms import room_keyboard
 from bot.presenters.rooms import EXCHANGE_LABELS, room_text, rules
@@ -48,10 +48,10 @@ class Draft(BaseModel):
         )
 
 
-async def begin(message: Message, state: FSMContext) -> None:
+async def begin(target: Message | CallbackQuery, state: FSMContext) -> None:
     await state.clear()
     await state.set_state(CreateRoomDraft.name)
-    await message.answer("Как назовём комнату? Введите до 15 символов.", reply_markup=stop())
+    await show_screen(target, "Как назовём комнату? Введите до 15 символов.", reply_markup=stop())
 
 
 async def new_command(message: Message, state: FSMContext) -> None:
@@ -59,7 +59,7 @@ async def new_command(message: Message, state: FSMContext) -> None:
 
 
 async def new_button(query: CallbackQuery, state: FSMContext) -> None:
-    await begin(chat_message(query), state)
+    await begin(query, state)
 
 
 async def room_name(message: Message, state: FSMContext) -> None:
@@ -81,8 +81,8 @@ async def room_name(message: Message, state: FSMContext) -> None:
 async def participation(query: CallbackQuery, callback_data: Click, state: FSMContext) -> None:
     await state.update_data(participates=callback_data.action == Action.DRAFT_IN)
     await state.set_state(CreateRoomDraft.budget_min)
-    await chat_message(query).answer(
-        "Введите минимальный бюджет. Прочерк пропускает шаг.", reply_markup=stop()
+    await show_screen(
+        query, "Введите минимальный бюджет. Прочерк пропускает шаг.", reply_markup=stop()
     )
 
 
@@ -159,7 +159,8 @@ async def exchange(query: CallbackQuery, callback_data: Click, state: FSMContext
     await state.update_data(confirmation=confirmation)
     await state.set_state(CreateRoomDraft.confirm)
     participation_text = "Участвовать в обмене" if draft.participates else "Только управлять"
-    await chat_message(query).answer(
+    await show_screen(
+        query,
         f"{draft.name}\n{participation_text}\n\n{rules(draft.settings)}",
         reply_markup=keyboard(
             [button("Подтвердить создание", Action.DRAFT_SAVE, confirmation)],
@@ -188,13 +189,15 @@ async def save(
         if error.status != 422:
             raise
         await state.set_state(CreateRoomDraft.budget_min)
-        await chat_message(query).answer(
+        await show_screen(
+            query,
             "API отклонил параметры комнаты. Укажите минимальный бюджет заново.",
             reply_markup=stop(),
         )
         return
     await state.clear()
-    await chat_message(query).answer(
+    await show_screen(
+        query,
         room_text(room),
         reply_markup=room_keyboard(room, settings.web_origin),
     )

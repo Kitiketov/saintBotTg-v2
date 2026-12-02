@@ -10,7 +10,7 @@ from bot.api_client.generated.types import File
 from bot.config import Settings
 from bot.handlers.common import chat_message
 from bot.handlers.rooms import fetch_room, page_offset
-from bot.keyboards.actions import Action, Click, expand
+from bot.keyboards.actions import Action, Click, expand, keyboard
 from bot.keyboards.rooms import mini_app
 from bot.presenters.wishlists import show_wishlist
 
@@ -39,7 +39,7 @@ async def my_wishlist(
     )
     card, photo = pages(callback_data.extra)
     await show_wishlist(
-        chat_message(query),
+        query,
         room_id,
         Action.WISHLIST,
         "Мой вишлист",
@@ -60,14 +60,15 @@ async def recipient(query: CallbackQuery, callback_data: Click, api: UserAPI) ->
     username = result.recipient_telegram_username
     card, photo = pages(callback_data.extra)
     await show_wishlist(
-        chat_message(query),
+        query,
         room_id,
         Action.RECIPIENT,
-        f"Ваш получатель — {result.recipient.display_name}",
+        "Ваш получатель — ",
         result.wishlist,
         item_index=card,
         photo_offset=photo,
         telegram_username=username if isinstance(username, str) else None,
+        recipient_name=result.recipient.display_name,
     )
 
 
@@ -84,6 +85,7 @@ async def photo(query: CallbackQuery, callback_data: Click, api: UserAPI) -> Non
     await chat_message(query).answer_photo(
         BufferedInputFile(data, filename="wishlist.jpg"),
         protect_content=True,
+        reply_markup=keyboard(),
     )
 
 

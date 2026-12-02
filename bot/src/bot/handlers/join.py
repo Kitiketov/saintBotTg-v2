@@ -11,7 +11,7 @@ from bot.api_client.generated.api.invitations import preview_invitation
 from bot.api_client.generated.api.rooms import join_room
 from bot.api_client.generated.models import InvitationPreview, JoinRoomRequest, RoomDetail
 from bot.config import Settings
-from bot.handlers.common import StaleAction, chat_message
+from bot.handlers.common import StaleAction, show_screen
 from bot.keyboards.actions import Action, Click, button, keyboard, stop
 from bot.keyboards.rooms import room_keyboard
 from bot.presenters.rooms import preview_text, room_text
@@ -56,10 +56,10 @@ async def show_invitation_preview(message: Message, api: UserAPI, raw: str) -> b
     return True
 
 
-async def ask_for_code(message: Message, state: FSMContext) -> None:
+async def ask_for_code(target: Message | CallbackQuery, state: FSMContext) -> None:
     await state.clear()
     await state.set_state(JoinDraft.code)
-    await message.answer("Введите код из 8 символов или пришлите ссылку.", reply_markup=stop())
+    await show_screen(target, "Введите код из 8 символов или пришлите ссылку.", reply_markup=stop())
 
 
 async def join_command(
@@ -76,7 +76,7 @@ async def join_command(
 
 
 async def join_button(query: CallbackQuery, state: FSMContext) -> None:
-    await ask_for_code(chat_message(query), state)
+    await ask_for_code(query, state)
 
 
 async def join_code(message: Message, state: FSMContext, api: UserAPI) -> None:
@@ -94,9 +94,7 @@ async def join_confirm(
         lambda client: join_room.asyncio_detailed(client=client, body=JoinRoomRequest(code)),
         RoomDetail,
     )
-    await chat_message(query).answer(
-        room_text(room), reply_markup=room_keyboard(room, settings.web_origin)
-    )
+    await show_screen(query, room_text(room), reply_markup=room_keyboard(room, settings.web_origin))
 
 
 def build_router() -> Router:
