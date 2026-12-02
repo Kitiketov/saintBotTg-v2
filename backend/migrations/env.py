@@ -8,6 +8,7 @@ from sqlalchemy.pool import NullPool
 from app.core.config import Settings
 from app.infrastructure.db.base import Base
 from app.modules.auth.infrastructure.persistence.models import SessionModel, UserIdentityModel
+from app.modules.media.infrastructure.persistence.models import MediaFileModel
 from app.modules.rooms.infrastructure.persistence.models import (
     InvitationModel,
     MembershipModel,
@@ -15,6 +16,11 @@ from app.modules.rooms.infrastructure.persistence.models import (
     RoomModel,
 )
 from app.modules.users.infrastructure.persistence.models import UserModel
+from app.modules.wishlists.infrastructure.persistence.models import (
+    WishlistItemMediaModel,
+    WishlistItemModel,
+    WishlistModel,
+)
 
 target_metadata = Base.metadata
 assert all(
@@ -27,6 +33,10 @@ assert all(
         MembershipModel,
         InvitationModel,
         RoomAuditModel,
+        MediaFileModel,
+        WishlistModel,
+        WishlistItemModel,
+        WishlistItemMediaModel,
     )
 )
 

@@ -25,3 +25,4 @@ class Membership:
     status: MembershipStatus
     joined_at: datetime
     left_at: datetime | None = None
+    wishlist_filled: bool = False

@@ -9,7 +9,7 @@ from app.modules.rooms.domain.entities.membership import (
     Membership as RoomMember,
 )
 from app.modules.rooms.domain.entities.membership import MembershipStatus, Role
-from app.modules.rooms.domain.entities.room import ExchangeType, Room, RoomStatus
+from app.modules.rooms.domain.entities.room import ExchangeType, Room, RoomStatus, can_edit_wishlist
 from app.modules.rooms.domain.entities.room import RoomSettings as DomainSettings
 from app.modules.rooms.domain.entities.room import RoomSummary as Summary
 
@@ -93,7 +93,7 @@ class Membership(BaseModel):
             role=member.role,
             participates=member.participates,
             status=member.status,
-            wishlist_filled=False,
+            wishlist_filled=member.wishlist_filled,
         )
 
 
@@ -161,7 +161,9 @@ class RoomDetail(RoomSummary):
             settings=RoomSettings.from_domain(summary.settings),
             stats=RoomStats(
                 participants=sum(member.participates for member in room.active_members),
-                wishlists_filled=0,
+                wishlists_filled=sum(
+                    m.participates and m.wishlist_filled for m in room.active_members
+                ),
                 gifts_ready=0,
             ),
             assignment=None,
@@ -170,7 +172,7 @@ class RoomDetail(RoomSummary):
                 edit_settings=can_manage,
                 manage_members=can_manage,
                 manage_admins=can_manage,
-                edit_wishlist=False,
+                edit_wishlist=can_edit_wishlist(room.status, member.participates),
                 reveal_recipient=False,
                 mark_gift_ready=False,
                 leave_room=room.can_leave(member),

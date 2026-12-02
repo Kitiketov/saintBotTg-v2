@@ -13,7 +13,7 @@ PostgreSQL, SQLAlchemy async ORM, Alembic. UUID для доменных иден
 | assignments | id, room_id, giver_membership_id, recipient_membership_id, revealed_at, gift_ready_at |
 | wishlists | id, membership_id, comment, updated_at |
 | wishlist_items | id, wishlist_id, title, comment, url, position |
-| media_files | id, owner_id, storage_key, mime_type, size_bytes, status, created_at |
+| media_files | id, owner_id, storage_key, mime_type, size_bytes, status, created_at, cleanup_at, cleanup_attempts |
 | wishlist_item_media | item_id, media_id, position |
 | notification_jobs | id, user_id, type, payload, status, attempts, next_attempt_at, locked_until, lease_token, deduplication_key, last_error, sent_at |
 | telegram_channels | user_id, chat_id, reachable, updated_at |
@@ -36,5 +36,5 @@ erDiagram
 
 - UNIQUE user_identities(provider, provider_subject), memberships(room_id,user_id), wishlists(membership_id), assignments(room_id,giver), assignments(room_id,recipient), notification_jobs(deduplication_key). Composite FKs enforce assignment room consistency; CHECK giver != recipient and budget bounds.
 - Index memberships(user_id,status), memberships(room_id,status), queue(status,next_attempt_at), queue(locked_until). Invitation codes are globally unique, with at most one unrevoked invitation per room.
-- S3 private: authorization via relationship to wishlist before signed URL; no stable public URLs. Orphan cleanup with retry; media upload/finalization not atomic with S3.
+- S3 private: content is served through an authenticated API route. The cleanup worker holds a PostgreSQL row lock when claiming orphan media and retries object deletion outside the transaction. Upload reservations allow recovery after a failure between S3 and PostgreSQL.
 - Legacy SQLite migration is optional until data retention is confirmed: preserve existing assignments, map identities and per-room tables; don't invent missing year/currency. Verify counts, conflicts and backup before cutover.

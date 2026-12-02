@@ -4,7 +4,9 @@ from app.infrastructure.db.bootstrap import attach_database
 from app.infrastructure.observability.metrics import Metrics
 from app.infrastructure.rate_limit import RequestRateLimiter
 from app.modules.auth.bootstrap import attach_auth
+from app.modules.media.bootstrap import attach_media
 from app.modules.rooms.bootstrap import attach_rooms
+from app.modules.wishlists.bootstrap import attach_wishlists
 
 
 def create_container(settings: Settings) -> AppContainer:
@@ -16,4 +18,6 @@ def create_container(settings: Settings) -> AppContainer:
     attach_database(container, settings, metrics)
     attach_auth(container, settings)
     attach_rooms(container, settings)
+    attach_media(container, settings, metrics)
+    attach_wishlists(container)
     return container

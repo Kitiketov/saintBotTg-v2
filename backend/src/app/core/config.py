@@ -1,7 +1,7 @@
 from typing import Annotated, Literal, Self
 from urllib.parse import urlsplit
 
-from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic import AnyHttpUrl, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ArgumentError
@@ -26,6 +26,13 @@ class Settings(BaseSettings):
     telegram_bot_username: Annotated[str, Field(pattern=r"^[A-Za-z0-9_]{5,32}$")] | None = None
     invitation_ttl_seconds: Annotated[int, Field(gt=0, le=31_536_000)] | None = None
     invitation_requests_per_minute: Annotated[int, Field(gt=0)] = 30
+    s3_bucket: str | None = None
+    s3_endpoint_url: AnyHttpUrl | None = None
+    s3_region: str = "us-east-1"
+    s3_access_key_id: SecretStr | None = None
+    s3_secret_access_key: SecretStr | None = None
+    media_max_bytes: Annotated[int, Field(ge=1024, le=33_554_432)] = 8_388_608
+    media_upload_requests_per_minute: Annotated[int, Field(gt=0)] = 12
 
     @field_validator("database_url")
     @classmethod
@@ -68,4 +75,6 @@ class Settings(BaseSettings):
             raise ValueError("SANTA_WEB_ORIGIN is required for Telegram Mini App login")
         if self.bot_service_token is not None and self.bot_service_token == self.telegram_bot_token:
             raise ValueError("Bot service and Telegram API credentials must be distinct")
+        if (self.s3_access_key_id is None) != (self.s3_secret_access_key is None):
+            raise ValueError("Configure both S3 credentials or use the AWS credential chain")
         return self

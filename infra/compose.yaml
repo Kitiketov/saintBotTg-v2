@@ -17,7 +17,8 @@ services:
     networks: [private]
 
   api:
-    build:
+    image: &backend_image ${COMPOSE_PROJECT_NAME:-saint-santa}-backend:local
+    build: &backend_build
       context: ../backend
       dockerfile: ../infra/docker/backend.Dockerfile
       target: runtime
@@ -36,6 +37,13 @@ services:
       SANTA_TELEGRAM_BOT_USERNAME: ${SANTA_TELEGRAM_BOT_USERNAME:-}
       SANTA_INVITATION_TTL_SECONDS: ${SANTA_INVITATION_TTL_SECONDS:-}
       SANTA_INVITATION_REQUESTS_PER_MINUTE: ${SANTA_INVITATION_REQUESTS_PER_MINUTE:-30}
+      SANTA_S3_BUCKET: ${SANTA_S3_BUCKET:-}
+      SANTA_S3_ENDPOINT_URL: ${SANTA_S3_ENDPOINT_URL:-}
+      SANTA_S3_REGION: ${SANTA_S3_REGION:-us-east-1}
+      SANTA_S3_ACCESS_KEY_ID: ${SANTA_S3_ACCESS_KEY_ID:-}
+      SANTA_S3_SECRET_ACCESS_KEY: ${SANTA_S3_SECRET_ACCESS_KEY:-}
+      SANTA_MEDIA_MAX_BYTES: ${SANTA_MEDIA_MAX_BYTES:-8388608}
+      SANTA_MEDIA_UPLOAD_REQUESTS_PER_MINUTE: ${SANTA_MEDIA_UPLOAD_REQUESTS_PER_MINUTE:-12}
     depends_on:
       db:
         condition: service_healthy
@@ -48,7 +56,26 @@ services:
       interval: 5s
       timeout: 13s
       retries: 12
-    networks: [private]
+    networks: [private, egress]
+
+  worker:
+    profiles: [media]
+    image: *backend_image
+    build: *backend_build
+    environment:
+      SANTA_DATABASE_URL: ${SANTA_DATABASE_URL:?Set SANTA_DATABASE_URL}
+      SANTA_LOG_LEVEL: ${SANTA_LOG_LEVEL:-INFO}
+      SANTA_S3_BUCKET: ${SANTA_S3_BUCKET:-}
+      SANTA_S3_ENDPOINT_URL: ${SANTA_S3_ENDPOINT_URL:-}
+      SANTA_S3_REGION: ${SANTA_S3_REGION:-us-east-1}
+      SANTA_S3_ACCESS_KEY_ID: ${SANTA_S3_ACCESS_KEY_ID:-}
+      SANTA_S3_SECRET_ACCESS_KEY: ${SANTA_S3_SECRET_ACCESS_KEY:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["python", "src/run_worker.py"]
+    restart: on-failure
+    networks: [private, egress]
 
   migrate:
     profiles: [tools]
@@ -96,6 +123,7 @@ services:
 
 networks:
   edge:
+  egress:
   private:
     internal: true
 

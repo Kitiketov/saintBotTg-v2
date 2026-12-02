@@ -44,6 +44,8 @@ def configure_logging(level: str) -> None:
                 "uvicorn": {"handlers": [], "level": level, "propagate": True},
                 "uvicorn.error": {"handlers": [], "level": level, "propagate": True},
                 "uvicorn.access": {"handlers": [], "propagate": False},
+                "aiobotocore": {"level": "WARNING"},
+                "botocore": {"level": "WARNING"},
             },
         }
     )

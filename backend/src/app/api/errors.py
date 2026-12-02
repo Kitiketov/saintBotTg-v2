@@ -4,6 +4,13 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from app.modules.auth.application.errors import AuthUnavailable, InvalidCredentials
+from app.modules.media.domain.errors import (
+    ImageTooLarge,
+    InvalidImage,
+    MediaAttached,
+    MediaNotFound,
+    StorageUnavailable,
+)
 from app.modules.rooms.domain.errors import (
     InvitationNotFound,
     InvitationUnavailable,
@@ -16,6 +23,10 @@ from app.modules.rooms.domain.errors import (
 class Error(BaseModel):
     code: str
     message: str
+
+
+class ValidationErrorBody(BaseModel):
+    detail: list[dict[str, object]]
 
 
 class ApiError(Exception):
@@ -79,4 +90,28 @@ def register_error_handlers(app: FastAPI) -> None:
     async def invitation_unavailable(request: Request, exc: InvitationUnavailable) -> JSONResponse:
         return await api_error(
             request, ApiError(503, "invitation_unavailable", "Invitation sharing is unavailable")
+        )
+
+    @app.exception_handler(MediaNotFound)
+    async def media_not_found(request: Request, exc: MediaNotFound) -> JSONResponse:
+        return await api_error(request, ApiError(404, "media_not_found", "Media not found"))
+
+    @app.exception_handler(MediaAttached)
+    async def media_attached(request: Request, exc: MediaAttached) -> JSONResponse:
+        return await api_error(request, ApiError(409, "media_attached", "Detach the image first"))
+
+    @app.exception_handler(ImageTooLarge)
+    async def image_too_large(request: Request, exc: ImageTooLarge) -> JSONResponse:
+        return await api_error(request, ApiError(413, "image_too_large", "Image is too large"))
+
+    @app.exception_handler(InvalidImage)
+    async def invalid_image(request: Request, exc: InvalidImage) -> JSONResponse:
+        return await api_error(
+            request, ApiError(415, "invalid_image", "Unsupported or invalid image")
+        )
+
+    @app.exception_handler(StorageUnavailable)
+    async def storage_unavailable(request: Request, exc: StorageUnavailable) -> JSONResponse:
+        return await api_error(
+            request, ApiError(503, "storage_unavailable", "Media storage unavailable")
         )

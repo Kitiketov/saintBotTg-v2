@@ -33,6 +33,7 @@ from app.modules.rooms.infrastructure.persistence.models import (
     RoomModel,
 )
 from app.modules.users.infrastructure.persistence.models import UserModel
+from app.modules.wishlists.infrastructure.persistence.repository import wishlist_filled
 
 
 class SqlAlchemyRoomsRepository(RoomsRepository):
@@ -47,12 +48,12 @@ class SqlAlchemyRoomsRepository(RoomsRepository):
         if model is None:
             raise RoomNotFound
         memberships = await self._session.execute(
-            select(MembershipModel, UserModel.display_name)
+            select(MembershipModel, UserModel.display_name, wishlist_filled())
             .join(UserModel, MembershipModel.user_id == UserModel.id)
             .where(MembershipModel.room_id == room_id)
             .order_by(MembershipModel.joined_at, MembershipModel.id)
         )
-        return to_room(model, tuple(to_member(member, name) for member, name in memberships))
+        return to_room(model, tuple(to_member(m, name, filled) for m, name, filled in memberships))
 
     async def list_for_user(
         self, actor_id: UUID, scope: RoomScope | None, limit: int, offset: int
@@ -60,7 +61,7 @@ class SqlAlchemyRoomsRepository(RoomsRepository):
         if offset >= 2**63:
             return []
         query = (
-            select(RoomModel, MembershipModel, UserModel.display_name)
+            select(RoomModel, MembershipModel, UserModel.display_name, wishlist_filled())
             .join(MembershipModel, RoomModel.id == MembershipModel.room_id)
             .join(UserModel, MembershipModel.user_id == UserModel.id)
             .where(
@@ -81,9 +82,9 @@ class SqlAlchemyRoomsRepository(RoomsRepository):
                 room.name,
                 RoomStatus(room.status),
                 to_settings(room),
-                to_member(member, name),
+                to_member(member, name, filled),
             )
-            for room, member, name in rooms
+            for room, member, name, filled in rooms
         ]
 
     async def create(self, room: Room, actor_id: UUID, now: datetime) -> None:

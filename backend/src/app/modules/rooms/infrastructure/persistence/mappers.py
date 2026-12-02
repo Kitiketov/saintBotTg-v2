@@ -22,7 +22,7 @@ def to_room(model: RoomModel, members: tuple[Membership, ...]) -> Room:
     return Room(model.id, model.name, RoomStatus(model.status), to_settings(model), members)
 
 
-def to_member(model: MembershipModel, display_name: str) -> Membership:
+def to_member(model: MembershipModel, display_name: str, filled: bool) -> Membership:
     return Membership(
         model.id,
         model.user_id,
@@ -32,6 +32,7 @@ def to_member(model: MembershipModel, display_name: str) -> Membership:
         MembershipStatus(model.status),
         model.joined_at,
         model.left_at,
+        filled,
     )
 
 

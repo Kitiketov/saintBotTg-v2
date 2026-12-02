@@ -80,3 +80,37 @@ Backend проверяет [подпись Telegram initData](https://core.teleg
 состоит из 16 символов Base32. Preview и
 вступление используют общий лимит на аккаунт в процессе API
 (`SANTA_INVITATION_REQUESTS_PER_MINUTE`, по умолчанию 30).
+
+## Вишлисты и фотографии
+
+Задайте `SANTA_S3_BUCKET` для приватного бакета и при необходимости
+`SANTA_S3_ENDPOINT_URL`, регион и пару S3-ключей. AWS может использовать
+цепочку стандартных credentials. Для чтения, записи и удаления нужны права
+на объекты префикса `wishlist/`. API выдаёт JPEG через `Media.url` с проверкой
+сессии. `SANTA_WEB_ORIGIN` определяет HTTPS-адрес этого URL за прокси.
+Для внешнего S3 Compose даёт API и worker исходящее соединение.
+
+Временные технические ограничения загрузки: JPEG, PNG и WebP, один кадр,
+до 20 мегапикселей. `SANTA_MEDIA_MAX_BYTES` ограничивает вход и результат,
+по умолчанию 8 МиБ. Сервис уменьшает изображения до 2048 пикселей по длинной
+стороне и удаляет метаданные.
+
+После миграции запустите очистку вместе с API:
+
+```sh
+docker compose --env-file infra/.env -f infra/compose.yaml --profile media up --build -d
+```
+
+Worker повторяет удаление после сбоя. Резерв незавершённой загрузки
+становится доступен для очистки через час. Успешная загрузка без ссылок
+на карточки становится доступна для очистки через сутки. Для проверки с
+локальным S3 укажите тестовые `SANTA_S3_BUCKET`, `SANTA_S3_ACCESS_KEY_ID`
+и `SANTA_S3_SECRET_ACCESS_KEY`, затем запустите из корня проекта:
+
+```sh
+docker compose -p santa-media-checks --env-file infra/.env -f infra/compose.yaml -f infra/compose.media-test.yaml run --build --rm checks
+docker compose -p santa-media-checks --env-file infra/.env -f infra/compose.yaml -f infra/compose.media-test.yaml down
+```
+
+Тестовый бакет создаёт SeaweedFS в приватной сети.
+[Документация SeaweedFS](https://github.com/seaweedfs/seaweedfs#quick-start)

@@ -1976,7 +1976,25 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ValidationError'
-      description: Validate image content, size, ownership. Return short-lived URL.
+        '413':
+          description: Image exceeds the configured size limit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: Unsupported image
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Media storage unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      description: Validate, resize and sanitize the image. Return an authenticated API URL.
       requestBody:
         required: true
         content:
@@ -2035,6 +2053,58 @@ paths:
               schema:
                 $ref: '#/components/schemas/ValidationError'
       description: Owner only; reject while attached or detach through wishlist update.
+      parameters:
+      - name: media_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/media/{media_id}/content:
+    get:
+      operationId: get_media_content
+      tags:
+      - Media
+      summary: Get media content
+      description: Download the image through the authenticated API. B3 restricts reads to the owner.
+      responses:
+        '200':
+          description: Sanitized image
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Media not available to the caller
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '503':
+          description: Media storage unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
       parameters:
       - name: media_id
         in: path
@@ -2463,12 +2533,14 @@ components:
           - type: 'null'
         media_ids:
           type: array
+          uniqueItems: true
           items:
             type: string
             format: uuid
         position:
           type: integer
           minimum: 0
+          maximum: 9007199254740991
       required:
       - title
     WishlistItemPatch:

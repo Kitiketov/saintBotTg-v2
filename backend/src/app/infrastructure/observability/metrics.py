@@ -44,6 +44,18 @@ class Metrics:
             ("service",),
             registry=self.registry,
         )
+        self.media_operations = Counter(
+            "santa_media_operations_total",
+            "Media storage operations",
+            ("operation", "outcome"),
+            registry=self.registry,
+        )
+        self.media_duration = Histogram(
+            "santa_media_operation_duration_seconds",
+            "Media storage operation duration",
+            ("operation",),
+            registry=self.registry,
+        )
 
     def instrument_database(self, engine: AsyncEngine) -> None:
         @event.listens_for(engine.sync_engine, "before_cursor_execute")

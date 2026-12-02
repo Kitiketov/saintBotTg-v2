@@ -29,6 +29,10 @@ OPEN_STATUSES = (RoomStatus.REGISTRATION, RoomStatus.ACTIVE)
 CLOSED_STATUSES = (RoomStatus.COMPLETED, RoomStatus.CANCELLED)
 
 
+def can_edit_wishlist(status: RoomStatus, participates: bool) -> bool:
+    return participates and status in OPEN_STATUSES
+
+
 @dataclass(frozen=True, slots=True)
 class RoomSettings:
     budget_min: Decimal | None
