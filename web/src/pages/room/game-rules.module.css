@@ -1,0 +1,38 @@
+.rules {
+  --bottom-sheet-gap: 14px;
+}
+
+h2.heading {
+  line-height: 33px;
+}
+
+.steps {
+  display: grid;
+  gap: var(--bottom-sheet-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  display: grid;
+  gap: 4px;
+}
+
+.steps h3,
+.steps p {
+  margin: 0;
+}
+
+.steps h3 {
+  font: 700 17px/21px var(--font-body);
+}
+
+.steps p {
+  color: var(--color-muted-pine);
+  font: 500 15px/19px var(--font-body);
+}
+
+.close > span {
+  translate: 0 1px;
+}

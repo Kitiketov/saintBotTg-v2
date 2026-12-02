@@ -13,14 +13,18 @@ export async function waitForArtwork(page: Page) {
 }
 
 type IconRegion = { label: string; x: number; y: number; size: number };
+type Region = { x: number; y: number; width: number; height: number };
 
 export async function compareWithFigma(
-  page: Page, testInfo: TestInfo, file: string, tolerance: number, icons: IconRegion[] = [],
+  page: Page, testInfo: TestInfo, file: string, tolerance: number,
+  { icons = [], region }: { icons?: IconRegion[]; region?: Region } = {},
 ) {
   await waitForArtwork(page);
 
-  const actualImage = await page.screenshot({ scale: 'css' });
-  const expected = PNG.sync.read(await readFile(new URL(`./reference/${file}`, import.meta.url)));
+  const actualImage = await page.screenshot({ scale: 'css', clip: region });
+  const reference = PNG.sync.read(await readFile(new URL(`./reference/${file}`, import.meta.url)));
+  const expected = region ? new PNG({ width: region.width, height: region.height }) : reference;
+  if (region) PNG.bitblt(reference, expected, region.x, region.y, region.width, region.height, 0, 0);
   const actual = PNG.sync.read(actualImage);
   expect([actual.width, actual.height]).toEqual([expected.width, expected.height]);
 

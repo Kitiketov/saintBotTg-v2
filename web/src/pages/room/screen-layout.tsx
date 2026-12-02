@@ -19,7 +19,7 @@ export function RoomLayout({ backLabel, onBack, onHelp, children, compact }: Pro
             <img src={back} alt="" /><span>{backLabel}</span>
           </button>
           {onHelp && (
-            <button type="button" className={styles.help} onClick={onHelp} aria-label="Правила игры">
+            <button type="button" className={styles.help} onClick={onHelp} aria-label="Правила игры" aria-haspopup="dialog">
               <img src={help} alt="" />
             </button>
           )}

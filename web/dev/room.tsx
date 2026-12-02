@@ -128,7 +128,7 @@ function RoomDemo() {
         <WaitingRoomScreen
           room={room}
           onBack={() => location.assign('/rooms')}
-          onRules={() => setMessage('Правила игры будут доступны отдельной панелью.')}
+          initiallyShowingRules={params.has('rules')}
           onWishes={() => {
             setDraft(comment);
             show('wishes');

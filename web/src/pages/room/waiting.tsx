@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import type { components } from '../../shared/api';
 import bird from '../../shared/assets/create-room/invite-bird.png';
 import date from '../../shared/assets/controls/date.svg';
@@ -10,6 +12,7 @@ import people from '../../shared/assets/room/people-24.svg';
 import goldStar from '../../shared/assets/rooms/gold-star.svg';
 import { formatBudget, formatExchangeDate } from '../../shared/lib/room-format';
 import { ActionButton } from '../../shared/ui';
+import { GameRulesSheet } from './game-rules';
 import { RoomLayout } from './screen-layout';
 import styles from './room.module.css';
 
@@ -60,16 +63,18 @@ function MenuItem({ label, icon, onClick }: { label: string; icon: string; onCli
   );
 }
 
-export function WaitingRoomScreen({ room, onBack, onRules, onWishes, onMembers, onLeave }: {
+export function WaitingRoomScreen({ room, onBack, onWishes, onMembers, onLeave, initiallyShowingRules = false }: {
   room: Room;
   onBack: () => void;
-  onRules: () => void;
   onWishes: () => void;
   onMembers: () => void;
   onLeave: () => void;
+  initiallyShowingRules?: boolean;
 }) {
+  const [showRules, setShowRules] = useState(initiallyShowingRules);
+
   return (
-    <RoomLayout backLabel="Мои комнаты" onBack={onBack} onHelp={onRules}>
+    <RoomLayout backLabel="Мои комнаты" onBack={onBack} onHelp={() => setShowRules(true)}>
       <RoomTitle name={room.name} />
       <div className={styles.waitingArt} aria-hidden="true">
         <img className={styles.bird} src={bird} alt="" />
@@ -90,6 +95,7 @@ export function WaitingRoomScreen({ room, onBack, onRules, onWishes, onMembers, 
       {room.capabilities.leave_room && (
         <ActionButton variant="text" className={styles.leave} onClick={onLeave}>Покинуть комнату</ActionButton>
       )}
+      {showRules && <GameRulesSheet onClose={() => setShowRules(false)} />}
     </RoomLayout>
   );
 }

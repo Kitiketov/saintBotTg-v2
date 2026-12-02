@@ -20,7 +20,7 @@ for (const { query, heading, reference, icons } of frames) {
   test(`matches the Figma room creation frame: ${heading}`, async ({ page }, testInfo) => {
     await page.goto('/dev/create-room.html' + query);
     await expect(page.getByRole('heading', { name: heading })).toBeVisible();
-    await compareWithFigma(page, testInfo, reference, 0.012, icons);
+    await compareWithFigma(page, testInfo, reference, 0.012, { icons });
   });
 }
 

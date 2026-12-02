@@ -6,11 +6,43 @@ import { compareWithFigma } from './figma';
 test('matches the Figma waiting room', async ({ page }, testInfo) => {
   await page.goto('/dev/room.html');
   await expect(page.getByRole('heading', { name: 'Ждём жеребьёвку' })).toBeVisible();
-  await compareWithFigma(page, testInfo, 'room-97-7118.png', 0.012, [
+  await compareWithFigma(page, testInfo, 'room-97-7118.png', 0.012, { icons: [
     { label: 'Стоимость подарка', x: 36, y: 522, size: 32 },
     { label: 'Способ вручения', x: 36, y: 634, size: 32 },
     { label: 'Мои пожелания', x: 36, y: 698, size: 24 },
-  ]);
+  ] });
+});
+
+test('matches the Figma game rules sheet', async ({ page }, testInfo) => {
+  await page.goto('/dev/room.html?rules');
+  await expect(page.getByRole('dialog', { name: 'Как играть' })).toBeVisible();
+  await compareWithFigma(page, testInfo, 'room-rules-97-7564.png', 0.012, {
+    region: { x: 0, y: 471, width: 426, height: 452 },
+  });
+});
+
+test('opens the rules from help and closes them on short and regular screens', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 420 });
+  await page.goto('/dev/room.html?locked');
+  const help = page.getByRole('button', { name: 'Правила игры' });
+  const dialog = page.getByRole('dialog', { name: 'Как играть' });
+  await help.click();
+  await expect(dialog.getByRole('heading', { name: 'Как играть' })).toBeFocused();
+  await expect(dialog.getByRole('listitem')).toHaveCount(4);
+  expect(await dialog.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+  await dialog.getByRole('button', { name: 'Закрыть' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(help).toBeFocused();
+
+  await page.setViewportSize({ width: 390, height: 780 });
+  await help.click();
+  await page.mouse.click(8, 24);
+  await expect(dialog).toBeHidden();
+  await expect(help).toBeFocused();
+  await help.click();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(help).toBeFocused();
 });
 
 test('matches the Figma wishlist editor', async ({ page }, testInfo) => {

@@ -6,12 +6,13 @@ import styles from './bottom-sheet.module.css';
 const swipeThreshold = 56;
 const tapSlop = 8;
 
-export function BottomSheet({ title, titleRef, titleClassName, dialogRef, onClose, children }: PropsWithChildren<{
+export function BottomSheet({ title, titleRef, titleClassName, dialogRef, onClose, className, children }: PropsWithChildren<{
   title: string;
   titleRef: Ref<HTMLHeadingElement>;
   titleClassName?: string;
   dialogRef: RefObject<HTMLDialogElement | null>;
   onClose?: () => void;
+  className?: string;
 }>) {
   const titleId = useId();
   const drag = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
@@ -47,7 +48,7 @@ export function BottomSheet({ title, titleRef, titleClassName, dialogRef, onClos
 
   return (
     <dialog
-      className={styles.sheet}
+      className={className ? `${styles.sheet} ${className}` : styles.sheet}
       ref={dialogRef}
       aria-labelledby={titleId}
       onClose={onClose}
