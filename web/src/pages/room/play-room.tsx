@@ -133,10 +133,9 @@ export function RecipientScreen({ room, data, telegramUsername, onBack }: {
 }) {
   return (
     <RoomLayout compact backLabel={room.name} onBack={onBack}>
-      <header className={styles.recipientTitle} data-has-profile={Boolean(telegramUsername)}>
+      <header className={styles.recipientTitle}>
         <h1><span>ТЫ ДАРИШЬ</span><strong>{data.recipient.display_name}</strong></h1>
         {telegramUsername && <TelegramProfileLink username={telegramUsername} className={styles.recipientProfile} />}
-        <p>Пожелания получателя</p>
       </header>
       <RoomArt scene="recipient" />
       <section className={`${roomStyles.paper} ${styles.recipientCard} ${roomStyles.items}`}>
