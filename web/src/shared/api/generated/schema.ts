@@ -756,6 +756,7 @@ export interface components {
         BotSessionRequest: {
             telegram_user_id: string;
             display_name?: string;
+            username?: string | null;
         };
         BotSessionResponse: {
             access_token: string;
@@ -790,6 +791,7 @@ export interface components {
             participates: boolean;
             status: components["schemas"]["MembershipStatus"];
             wishlist_filled: boolean;
+            telegram_username?: string | null;
         };
         RoomStats: {
             participants: number;
@@ -899,6 +901,7 @@ export interface components {
             gift_ready: boolean;
             /** Format: date-time */
             revealed_at: string;
+            recipient_telegram_username?: string | null;
         };
         GiftReadyRequest: {
             ready: boolean;

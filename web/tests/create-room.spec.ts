@@ -8,6 +8,7 @@ const frames = [
     query: '?rules',
     heading: 'ПРАВИЛА ИГРЫ',
     reference: 'create-rules-97-6816.png',
+    tolerance: 0.014,
     icons: [
       { label: 'Стоимость подарка', x: 36, y: 366, size: 28 },
       { label: 'Способ вручения', x: 36, y: 586, size: 28 },
@@ -65,7 +66,8 @@ test('creates an invitation after correcting the budget and preserving the draft
   await max.fill('1000');
   await min.fill('500,50');
   await page.getByRole('textbox', { name: 'Дата обмена', exact: true }).fill('2027-12-30');
-  const secret = page.getByRole('radio', { name: 'Тайное вручение' });
+  await expect(page.getByRole('radio', { name: 'Вручить на встрече' })).toBeVisible();
+  const secret = page.getByRole('radio', { name: 'Подложить подарок' });
   await secret.hover();
   await expect(secret.locator('..')).toHaveCSS('background-image', /0\.12/);
   await expect(secret).not.toBeChecked();

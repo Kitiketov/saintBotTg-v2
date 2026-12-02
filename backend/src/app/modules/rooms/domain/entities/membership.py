@@ -29,3 +29,4 @@ class Membership:
     left_at: datetime | None = None
     wishlist_filled: bool = False
     assignment: AssignmentState | None = None
+    telegram_username: str | None = None

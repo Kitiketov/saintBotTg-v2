@@ -1,4 +1,18 @@
-from bot.api_client.generated.models import InvitationPreview, RoomDetail, RoomSettings, RoomStatus
+from aiogram.enums import MessageEntityType
+from aiogram.types import MessageEntity
+
+from bot.api_client.generated.models import (
+    ExchangeType,
+    InvitationPreview,
+    RoomDetail,
+    RoomSettings,
+    RoomStatus,
+)
+
+EXCHANGE_LABELS = {
+    ExchangeType.TOGETHER: "Вручить на встрече",
+    ExchangeType.SECRET: "Подложить подарок",
+}
 
 STATUSES = {
     RoomStatus.REGISTRATION: "Идёт запись",
@@ -17,7 +31,7 @@ def rules(settings: RoomSettings) -> str:
     else:
         budget = "не задан"
     date = settings.exchange_date.strftime("%d.%m.%Y") if settings.exchange_date else "не задана"
-    format_ = "вместе" if settings.exchange_type.value == "together" else "тайно"
+    format_ = EXCHANGE_LABELS[settings.exchange_type]
     return f"Бюджет — {budget}\nДата обмена — {date}\nВручение — {format_}"
 
 
@@ -32,3 +46,12 @@ def room_text(room: RoomDetail) -> str:
 
 def preview_text(preview: InvitationPreview) -> str:
     return f"{preview.name}\n\n{rules(preview.settings)}"
+
+
+def telegram_profile_entity(username: str, before: str) -> MessageEntity:
+    return MessageEntity(
+        type=MessageEntityType.TEXT_LINK,
+        offset=len(before.encode("utf-16-le")) // 2,
+        length=len(username) + 1,
+        url=f"https://t.me/{username}?profile",
+    )

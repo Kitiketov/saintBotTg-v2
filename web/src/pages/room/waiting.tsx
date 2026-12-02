@@ -10,7 +10,7 @@ import menuGift from '../../shared/assets/room/gift-24.svg';
 import gift from '../../shared/assets/room/gift-32.svg';
 import people from '../../shared/assets/room/people-24.svg';
 import goldStar from '../../shared/assets/rooms/gold-star.svg';
-import { formatBudget, formatExchangeDate } from '../../shared/lib/room-format';
+import { exchangeTypeLabels, formatBudget, formatExchangeDate } from '../../shared/lib/room-format';
 import { ActionButton } from '../../shared/ui';
 import { GameRulesSheet } from './game-rules';
 import { RoomLayout } from './screen-layout';
@@ -56,7 +56,7 @@ export function RoomRules({ settings, brief = false }: { settings: Room['setting
     {
       icon: gift,
       label: 'Способ вручения',
-      value: settings.exchange_type === 'together' ? 'Вместе на празднике' : 'Тайное вручение',
+      value: exchangeTypeLabels[settings.exchange_type],
     },
   ];
   return (

@@ -42,7 +42,7 @@ class ContextMiddleware(BaseMiddleware):
         if user is None or user.is_bot or reply is None:
             return None
 
-        api = UserAPI(self.backend, user.id, user.full_name)
+        api = UserAPI(self.backend, user.id, user.full_name, user.username)
         data["api"] = api
         data["settings"] = self.settings
         try:

@@ -4,6 +4,7 @@ from aiogram.types import InlineKeyboardButton, Message
 
 from bot.api_client.generated.models import Wishlist
 from bot.keyboards.actions import Action, button, keyboard
+from bot.presenters.rooms import telegram_profile_entity
 
 PHOTO_PAGE = 8
 
@@ -25,8 +26,13 @@ async def show_wishlist(
     item_index: int = 0,
     photo_offset: int = 0,
     editor: InlineKeyboardButton | None = None,
+    telegram_username: str | None = None,
 ) -> None:
     lines = [clip(title, 300)]
+    entities = None
+    if telegram_username:
+        entities = [telegram_profile_entity(telegram_username, lines[0] + "\n")]
+        lines.append(f"@{telegram_username}")
     if wishlist.comment:
         lines.extend(("", clip(wishlist.comment, 950)))
     rows = []
@@ -81,6 +87,7 @@ async def show_wishlist(
     rows.append([button("К комнате", Action.ROOM, room_id)])
     await message.answer(
         clip("\n".join(lines), 4000),
+        entities=entities,
         reply_markup=keyboard(*rows),
         protect_content=action is Action.RECIPIENT,
     )

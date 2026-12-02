@@ -55,7 +55,7 @@ class SqlAlchemyAuthRepository(AuthRepository):
             model.display_name = identity.display_name
             model.updated_at = now
         if identity.profile_data is not None:
-            identity_model.profile_data = identity.profile_data
+            identity_model.profile_data = {**identity_model.profile_data, **identity.profile_data}
         return to_user(model)
 
     @staticmethod

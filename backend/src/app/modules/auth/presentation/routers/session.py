@@ -8,7 +8,11 @@ from app.modules.auth.application.use_cases.issue_session import IssueSession
 from app.modules.auth.application.use_cases.login_telegram import LoginTelegram
 from app.modules.auth.application.use_cases.revoke_session import RevokeSession
 from app.modules.auth.domain.entities.session import AuthenticatedSession, SessionKind
-from app.modules.auth.domain.entities.telegram_identity import TelegramIdentity, clean_profile_text
+from app.modules.auth.domain.entities.telegram_identity import (
+    TelegramIdentity,
+    clean_profile_text,
+    public_telegram_username,
+)
 from app.modules.auth.presentation.dependencies import (
     SESSION_COOKIE,
     current_session,
@@ -68,7 +72,14 @@ async def exchange_bot_session(
     response: Response,
     issuer: Annotated[IssueSession, Depends(inject(IssueSession))],
 ) -> BotSessionResponse:
-    identity = TelegramIdentity(body.telegram_user_id, clean_profile_text(body.display_name))
+    profile = (
+        {"username": public_telegram_username(body.username) or ""}
+        if "username" in body.model_fields_set
+        else None
+    )
+    identity = TelegramIdentity(
+        body.telegram_user_id, clean_profile_text(body.display_name), profile
+    )
     session = await issuer.execute(identity, SessionKind.BEARER)
     response.headers["Cache-Control"] = "no-store"
     return BotSessionResponse(

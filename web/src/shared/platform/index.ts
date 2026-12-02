@@ -9,6 +9,7 @@ type WebApp = {
   initData?: string;
   ready?(): void;
   expand?(): void;
+  openTelegramLink?(url: string): void;
   BackButton?: BackButton;
 };
 
@@ -51,6 +52,17 @@ export function telegramStartCode() {
 export function showTelegramApp() {
   webApp()?.ready?.();
   webApp()?.expand?.();
+}
+
+export function openTelegramLink(url: string) {
+  const app = webApp();
+  if (!app?.openTelegramLink) return false;
+  try {
+    app.openTelegramLink(url);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function bindTelegramBack(handler?: () => void) {

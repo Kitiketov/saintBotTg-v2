@@ -2649,6 +2649,10 @@ components:
           pattern: ^[0-9]+$
         display_name:
           type: string
+        username:
+          anyOf:
+          - type: string
+          - type: 'null'
       required:
       - telegram_user_id
     BotSessionResponse:
@@ -2743,6 +2747,10 @@ components:
           $ref: '#/components/schemas/MembershipStatus'
         wishlist_filled:
           type: boolean
+        telegram_username:
+          anyOf:
+          - type: string
+          - type: 'null'
       required:
       - id
       - user_id
@@ -3035,6 +3043,10 @@ components:
         revealed_at:
           type: string
           format: date-time
+        recipient_telegram_username:
+          anyOf:
+          - type: string
+          - type: 'null'
       required:
       - recipient
       - wishlist

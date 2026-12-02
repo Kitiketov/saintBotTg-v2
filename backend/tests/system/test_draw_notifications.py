@@ -26,20 +26,23 @@ ORIGIN = "https://santa.test"
 ROOMS = "/api/v1/rooms"
 
 
-def bot_auth(client: TestClient, subject: int) -> dict[str, str]:
+def bot_auth(client: TestClient, subject: int, username: str | None = None) -> dict[str, str]:
+    body = {"telegram_user_id": str(subject)}
+    if username is not None:
+        body["username"] = username
     result = client.post(
         "/internal/v1/auth/telegram",
         headers={"Authorization": f"Bearer {SERVICE}"},
-        json={"telegram_user_id": str(subject)},
+        json=body,
     )
     assert result.status_code == 200
     return {"Authorization": f"Bearer {result.json()['access_token']}"}
 
 
-def mini_auth(client: TestClient, subject: int) -> dict[str, str]:
+def mini_auth(client: TestClient, subject: int, username: str = "second_example") -> dict[str, str]:
     fields = {
         "auth_date": str(int(time())),
-        "user": json.dumps({"id": subject, "first_name": "Guest"}),
+        "user": json.dumps({"id": subject, "first_name": "Guest", "username": username}),
     }
     key = hmac.digest(b"WebAppData", TOKEN.encode(), "sha256")
     message = "\n".join(f"{name}={value}" for name, value in sorted(fields.items()))
@@ -70,7 +73,10 @@ def test_draw_reveal_ready_history_and_mini_app_notification() -> None:
         )
     )
     with TestClient(app, base_url=ORIGIN) as client:
-        admin, first, second = (bot_auth(client, subject) for subject in subjects)
+        admin = bot_auth(client, subjects[0])
+        first = bot_auth(client, subjects[1], "first_example")
+        bot_auth(client, subjects[1])  # A legacy bot's omitted username keeps the known value.
+        second = bot_auth(client, subjects[2])
         first_id = client.get("/api/v1/users/me", headers=first).json()["id"]
         second_id = client.get("/api/v1/users/me", headers=second).json()["id"]
         created = client.post(
@@ -136,12 +142,17 @@ def test_draw_reveal_ready_history_and_mini_app_notification() -> None:
         }
 
         mini = mini_auth(client, subjects[2])
+        members = client.get(f"{room}/members", headers=first).json()
+        names = {member["user_id"]: member["telegram_username"] for member in members}
+        assert names[first_id] == "first_example"
+        assert names[second_id] == "second_example"
         assert (
             client.patch(wishlist, headers=mini, json={"comment": "Before reveal"}).status_code
             == 200
         )
         reveal = client.post(f"{room}/assignment/reveal", headers=first).json()
         assert reveal["recipient"]["id"] == second_id
+        assert reveal["recipient_telegram_username"] == "second_example"
         assert reveal["wishlist"]["comment"] == "Before reveal"
         assert client.post(f"{room}/assignment/reveal", headers=first).json() == reveal
         if photo_path is not None:

@@ -2,7 +2,7 @@ from uuid import UUID
 
 from aiogram import F, Router
 from aiogram.filters import Command
-from aiogram.types import CallbackQuery, Message
+from aiogram.types import CallbackQuery, Message, MessageEntity
 
 from bot.api_client.backend import UserAPI
 from bot.api_client.generated.api.draw import set_gift_ready, start_draw
@@ -29,7 +29,7 @@ from bot.config import Settings
 from bot.handlers.common import StaleAction, chat_message
 from bot.keyboards.actions import Action, Click, back, button, expand, keyboard
 from bot.keyboards.rooms import room_keyboard
-from bot.presenters.rooms import room_text, rules
+from bot.presenters.rooms import room_text, rules, telegram_profile_entity
 
 PAGE_SIZE = 8
 
@@ -125,6 +125,7 @@ async def members(query: CallbackQuery, callback_data: Click, api: UserAPI) -> N
     if removing:
         result = [member for member in result if member.id != room.my_membership.id]
     page = result[offset : offset + PAGE_SIZE]
+    entities: list[MessageEntity] = []
     if removing:
         rows = [
             [button(member.display_name[:55], Action.REMOVE, room_id, member.id)] for member in page
@@ -133,8 +134,14 @@ async def members(query: CallbackQuery, callback_data: Click, api: UserAPI) -> N
     else:
         rows = []
         roles = {"admin": "администратор", "member": "участник комнаты"}
-        names = [f"{member.display_name} · {roles[member.role.value]}" for member in page]
-        text = "\n".join(("Участники комнаты", *names))
+        lines = ["Участники комнаты"]
+        for member in page:
+            lines.append(f"{member.display_name} · {roles[member.role.value]}")
+            username = member.telegram_username
+            if isinstance(username, str) and username:
+                entities.append(telegram_profile_entity(username, "\n".join(lines) + "\n"))
+                lines.append(f"@{username}")
+        text = "\n".join(lines)
         if room.capabilities.manage_members:
             rows.append([button("Удалить участника", Action.REMOVE_SELECT, room_id)])
     navigation = []
@@ -145,7 +152,7 @@ async def members(query: CallbackQuery, callback_data: Click, api: UserAPI) -> N
     if navigation:
         rows.append(navigation)
     rows.append([button("К комнате", Action.ROOM, room_id)])
-    await message.answer(text, reply_markup=keyboard(*rows))
+    await message.answer(text, entities=entities or None, reply_markup=keyboard(*rows))
 
 
 CONFIRMATIONS = {

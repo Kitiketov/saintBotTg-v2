@@ -21,7 +21,7 @@ from bot.config import Settings
 from bot.handlers.common import StaleAction, chat_message
 from bot.keyboards.actions import Action, Click, button, keyboard, stop
 from bot.keyboards.rooms import room_keyboard
-from bot.presenters.rooms import room_text, rules
+from bot.presenters.rooms import EXCHANGE_LABELS, room_text, rules
 from bot.states.dialogs import CreateRoomDraft
 
 
@@ -137,9 +137,11 @@ async def exchange_date(message: Message, state: FSMContext) -> None:
     await state.update_data(exchange_date=value.isoformat() if value is not None else None)
     await state.set_state(CreateRoomDraft.exchange)
     await message.answer(
-        "Как будете вручать подарки?",
+        "Как будете вручать подарки? Можно собраться и вручить их лично "
+        "или оставить подарок так, чтобы получатель нашёл его сам.",
         reply_markup=keyboard(
-            [button("Вместе", Action.DRAFT_TOGETHER), button("Тайно", Action.DRAFT_SECRET)],
+            [button(EXCHANGE_LABELS[ExchangeType.TOGETHER], Action.DRAFT_TOGETHER)],
+            [button(EXCHANGE_LABELS[ExchangeType.SECRET], Action.DRAFT_SECRET)],
             [button("Прервать диалог", Action.STOP)],
         ),
     )

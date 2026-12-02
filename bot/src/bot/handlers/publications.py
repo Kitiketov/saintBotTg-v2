@@ -340,7 +340,8 @@ def inline_router(backend: Backend) -> Router:
         match = re.fullmatch(r"invite_([0-9a-f]{32})", query.query.strip())
         result: InlineQueryResultArticle | InlineQueryResultCachedPhoto | None = None
         if match and not query.from_user.is_bot:
-            api = UserAPI(backend, query.from_user.id, query.from_user.full_name)
+            user = query.from_user
+            api = UserAPI(backend, user.id, user.full_name, user.username)
             try:
                 publication_id = UUID(hex=match[1])
                 draft = await api.model(

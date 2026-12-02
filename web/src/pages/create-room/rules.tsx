@@ -12,6 +12,7 @@ import giftBow from '../../shared/assets/create-room/choice-gift-bow.svg';
 import letter from '../../shared/assets/create-room/choice-letter.svg';
 import checked from '../../shared/assets/create-room/choice-selected.svg';
 import unchecked from '../../shared/assets/create-room/choice-unselected.svg';
+import { exchangeTypeLabels } from '../../shared/lib/room-format';
 import { ActionButton, NextButton } from '../../shared/ui';
 import styles from './create-room.module.css';
 
@@ -24,8 +25,8 @@ export type RulesDraft = {
 };
 
 const options = [
-  { value: 'together', title: 'Вместе на празднике', description: 'Соберитесь и обменяйтесь подарками.' },
-  { value: 'secret', title: 'Тайное вручение', description: 'Оставьте подарок незаметно. Сохраните интригу.' },
+  { value: 'together', title: exchangeTypeLabels.together, description: 'Соберитесь вместе и вручите подарки лично.' },
+  { value: 'secret', title: exchangeTypeLabels.secret, description: 'Оставьте подарок так, чтобы получатель нашёл его сам.' },
 ] as const;
 
 const dateFormat = new Intl.DateTimeFormat('ru-RU', {

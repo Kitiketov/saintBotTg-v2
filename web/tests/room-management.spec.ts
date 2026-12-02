@@ -12,10 +12,10 @@ test('changes organizer settings and retains them on returning to the room', asy
   await expect(page.getByRole('alert')).toContainText('Минимальный бюджет');
   await expect(page.getByRole('button', { name: 'Сохранить' })).toBeDisabled();
   await min.fill('700');
-  await page.getByRole('radio', { name: 'Тайное вручение' }).check();
+  await page.getByRole('radio', { name: 'Подложить подарок' }).check();
   await page.getByRole('button', { name: 'Сохранить' }).click();
   await expect(page.getByRole('heading', { name: 'Комната Семейный обмен' })).toBeVisible();
-  await expect(page.getByText('Тайное вручение', { exact: true })).toBeVisible();
+  await expect(page.getByText('Подложить подарок', { exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Комната Семейный обмен' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);

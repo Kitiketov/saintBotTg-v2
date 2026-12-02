@@ -4,6 +4,8 @@ from uuid import UUID, uuid4
 from sqlalchemy import insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.auth.domain.entities.telegram_identity import public_telegram_username
+from app.modules.auth.infrastructure.persistence.telegram_profile import telegram_username_for_user
 from app.modules.rooms.application.ports.assignments import AssignmentsRepository
 from app.modules.rooms.domain.entities.assignment import Assignment
 from app.modules.rooms.domain.errors import RoomNotFound
@@ -59,9 +61,10 @@ class SqlAlchemyAssignmentsRepository(AssignmentsRepository):
     async def recipient(self, membership_id: UUID) -> User:
         row = (
             await self.session.execute(
-                select(UserModel.id, UserModel.display_name)
+                select(UserModel.id, UserModel.display_name, telegram_username_for_user())
                 .join(MembershipModel, MembershipModel.user_id == UserModel.id)
                 .where(MembershipModel.id == membership_id)
             )
         ).one()
-        return User(row.id, row.display_name)
+        user_id, name, username = row
+        return User(user_id, name, public_telegram_username(username))

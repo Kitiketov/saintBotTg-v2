@@ -26,6 +26,7 @@ class BackendError(Exception):
 class CachedSession:
     token: str = field(repr=False)
     expires_at: float
+    username: str | None = None
 
 
 class Backend:
@@ -78,9 +79,11 @@ class Backend:
         finally:
             self._identity.reset(marker)
 
-    async def _session(self, user_id: int, display_name: str, request_id: str) -> str:
+    async def _session(
+        self, user_id: int, display_name: str, request_id: str, username: str | None
+    ) -> str:
         cached = self._sessions.get(user_id)
-        if cached is not None and cached.expires_at > monotonic():
+        if cached is not None and cached.expires_at > monotonic() and cached.username == username:
             self._sessions.move_to_end(user_id)
             return cached.token
         # Measure from before the exchange so a slow response cannot extend the cached TTL.
@@ -88,7 +91,7 @@ class Backend:
         response = await self._request(
             lambda client: exchange_bot_session.asyncio_detailed(
                 client=client,
-                body=BotSessionRequest(str(user_id), display_name=display_name),
+                body=BotSessionRequest(str(user_id), display_name=display_name, username=username),
             ),
             self._service_token,
             request_id,
@@ -98,7 +101,7 @@ class Backend:
         if not isinstance(session, BotSessionResponse):
             raise BackendError(502, "invalid_backend_response", request_id)
         self._sessions[user_id] = CachedSession(
-            session.access_token, started + session.expires_in - 3
+            session.access_token, started + session.expires_in - 3, username
         )
         self._sessions.move_to_end(user_id)
         if len(self._sessions) > 4096:
@@ -111,14 +114,15 @@ class Backend:
         user_id: int,
         display_name: str,
         request_id: str,
+        username: str | None,
     ) -> Response[T]:
-        credential = await self._session(user_id, display_name, request_id)
+        credential = await self._session(user_id, display_name, request_id, username)
         response = await self._request(operation, credential, request_id)
         if response.status_code == 401:
             existing = self._sessions.get(user_id)
             if existing is not None and existing.token == credential:
                 self._sessions.pop(user_id)
-            credential = await self._session(user_id, display_name, request_id)
+            credential = await self._session(user_id, display_name, request_id, username)
             response = await self._request(operation, credential, request_id)
         self._check(response, request_id)
         return response
@@ -138,10 +142,13 @@ class Backend:
 
 
 class UserAPI:
-    def __init__(self, backend: Backend, user_id: int, display_name: str) -> None:
+    def __init__(
+        self, backend: Backend, user_id: int, display_name: str, username: str | None = None
+    ) -> None:
         self.backend = backend
         self.user_id = user_id
         self.display_name = display_name
+        self.username = username
         self.request_id = str(uuid4())
 
     async def _call[T](self, operation: Operation[T]) -> Response[T]:
@@ -150,6 +157,7 @@ class UserAPI:
             self.user_id,
             self.display_name,
             self.request_id,
+            self.username,
         )
 
     async def model[R, T](self, operation: Operation[R], kind: type[T]) -> T:

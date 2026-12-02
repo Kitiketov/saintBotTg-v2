@@ -57,6 +57,7 @@ async def recipient(query: CallbackQuery, callback_data: Click, api: UserAPI) ->
         lambda client: operation.asyncio_detailed(room_id, client=client),
         RevealedAssignment,
     )
+    username = result.recipient_telegram_username
     card, photo = pages(callback_data.extra)
     await show_wishlist(
         chat_message(query),
@@ -66,6 +67,7 @@ async def recipient(query: CallbackQuery, callback_data: Click, api: UserAPI) ->
         result.wishlist,
         item_index=card,
         photo_offset=photo,
+        telegram_username=username if isinstance(username, str) else None,
     )
 
 

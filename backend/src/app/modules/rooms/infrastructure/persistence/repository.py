@@ -8,7 +8,9 @@ from sqlalchemy import func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.auth.domain.entities.telegram_identity import public_telegram_username
 from app.modules.auth.infrastructure.persistence.models import UserIdentityModel
+from app.modules.auth.infrastructure.persistence.telegram_profile import telegram_username_for_user
 from app.modules.rooms.application.ports.repository import RoomsRepository
 from app.modules.rooms.domain.entities.assignment import AssignmentState
 from app.modules.rooms.domain.entities.invitation import Invitation
@@ -98,6 +100,7 @@ class SqlAlchemyRoomsRepository(RoomsRepository):
                 AssignmentModel.id,
                 AssignmentModel.revealed_at.is_not(None),
                 AssignmentModel.gift_ready_at.is_not(None),
+                telegram_username_for_user(),
             )
             .join(UserModel, MembershipModel.user_id == UserModel.id)
             .outerjoin(AssignmentModel, AssignmentModel.giver_membership_id == MembershipModel.id)
@@ -107,8 +110,14 @@ class SqlAlchemyRoomsRepository(RoomsRepository):
         return to_room(
             model,
             tuple(
-                to_member(member, name, filled, AssignmentState(revealed, ready) if aid else None)
-                for member, name, filled, aid, revealed, ready in memberships
+                to_member(
+                    member,
+                    name,
+                    filled,
+                    AssignmentState(revealed, ready) if aid else None,
+                    public_telegram_username(username),
+                )
+                for member, name, filled, aid, revealed, ready, username in memberships
             ),
         )
 

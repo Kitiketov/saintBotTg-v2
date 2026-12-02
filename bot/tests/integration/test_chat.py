@@ -251,14 +251,14 @@ async def test_create_recovers_from_validation_error_and_rejects_old_confirmatio
         await bot.message(1001, "31.02.2027")
         assert "существующую дату" in bot.recorded.messages[-1].text
         await bot.message(1001, "20.01.2027")
-        await bot.click(1001, bot.button("Тайно"))
+        await bot.click(1001, bot.button("Подложить подарок"))
         old_button = bot.button("Подтвердить создание")
         await bot.click(1001, old_button)
         assert "минимальный бюджет заново" in bot.recorded.messages[-1].text
         assert attempts[0]["budget_min"] == attempts[0]["budget_max"] == 9
         for value in ("10,5", "20", "rub", "20.01.2027"):
             await bot.message(1001, value)
-        await bot.click(1001, bot.button("Тайно"))
+        await bot.click(1001, bot.button("Подложить подарок"))
         new_button = bot.button("Подтвердить создание")
         await bot.click(1001, old_button)
         assert len(attempts) == 1
@@ -375,7 +375,13 @@ async def test_member_removal_requires_confirmation_and_uses_selected_membership
     caps = details["capabilities"]
     assert isinstance(owner, dict) and isinstance(caps, dict)
     caps["manage_members"] = True
-    member = {**owner, "id": str(target_id), "display_name": "Guest", "role": "member"}
+    member = {
+        **owner,
+        "id": str(target_id),
+        "display_name": "Guest",
+        "role": "member",
+        "telegram_username": "guest_example",
+    }
 
     def api(request: httpx.Request) -> httpx.Response:
         if request.url.path == "/internal/v1/auth/telegram":
@@ -390,6 +396,9 @@ async def test_member_removal_requires_confirmation_and_uses_selected_membership
 
     async with chat(httpx.MockTransport(api)) as bot:
         await bot.click(1001, Click(action=Action.MEMBERS, key=compact(ROOM_ID)).pack())
+        listing = bot.recorded.messages[-1]
+        assert "@guest_example" in listing.text
+        assert listing.entities and listing.entities[0].url == "https://t.me/guest_example?profile"
         await bot.click(1001, bot.button("Удалить участника"))
         with pytest.raises(AssertionError, match="Missing button"):
             bot.button("Test")
@@ -494,7 +503,7 @@ async def test_room_creation_and_custom_photo_invitation() -> None:
         await bot.click(1001, bot.button("Только управлять"))
         for value in ("-", "-", "rub", "-"):
             await bot.message(1001, value)
-        await bot.click(1001, bot.button("Тайно"))
+        await bot.click(1001, bot.button("Подложить подарок"))
         confirm = bot.button("Подтвердить создание")
         await bot.click(1001, confirm)
         assert created == [{"name": "Праздник", "participates": False, "settings": SETTINGS}]
@@ -534,6 +543,7 @@ async def test_deep_link_previews_before_join_and_photo_uses_authorized_api() ->
                 200,
                 json={
                     "recipient": {"id": str(uuid4()), "display_name": "Получатель"},
+                    "recipient_telegram_username": "recipient_example",
                     "gift_ready": False,
                     "revealed_at": "2026-12-02T10:00:00Z",
                     "wishlist": {
@@ -577,6 +587,8 @@ async def test_deep_link_previews_before_join_and_photo_uses_authorized_api() ->
         await bot.click(1002, notification_callback)
         assert "Получатель" in bot.recorded.messages[-1].text
         assert bot.recorded.messages[-1].protect_content is True
+        entities = bot.recorded.messages[-1].entities
+        assert entities and entities[0].url == "https://t.me/recipient_example?profile"
         await bot.click(1002, bot.button("Фото 1"))
         assert isinstance(bot.recorded.photos[-1].photo, BufferedInputFile)
         assert bot.recorded.photos[-1].protect_content is True
@@ -602,7 +614,7 @@ async def test_chat_real_backend_create_join_draw_and_reveal() -> None:
         await bot.click(owner, bot.button("Участвовать"))
         for value in ("-", "-", "RUB", "-"):
             await bot.message(owner, value)
-        await bot.click(owner, bot.button("Вместе"))
+        await bot.click(owner, bot.button("Вручить на встрече"))
         await bot.click(owner, bot.button("Подтвердить создание"))
         room_key = Click.unpack(bot.button("Правила")).key
         owner_room = Click(action=Action.ROOM, key=room_key).pack()

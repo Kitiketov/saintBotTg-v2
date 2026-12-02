@@ -52,7 +52,7 @@ export function MembersScreen({ room, members, telegramUsernames, onBack, onRemo
           <ul className={styles.list} aria-label="Список участников" tabIndex={0} ref={list}>
             {members.map((member) => {
               const self = member.id === room.my_membership.id;
-              const telegramUsername = telegramUsernames?.[member.user_id];
+              const telegramUsername = telegramUsernames?.[member.user_id] ?? member.telegram_username;
               const role = member.role === 'admin' ? (self ? 'Организатор' : 'Администратор') : '';
               const participation = !member.participates ? 'Не участвует в обмене'
                 : member.wishlist_filled ? 'Пожелания заполнены' : 'Пожелания не заполнены';

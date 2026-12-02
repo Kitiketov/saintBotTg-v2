@@ -28,6 +28,7 @@ def to_member(
     display_name: str,
     filled: bool,
     assignment: AssignmentState | None = None,
+    telegram_username: str | None = None,
 ) -> Membership:
     return Membership(
         model.id,
@@ -40,6 +41,7 @@ def to_member(
         model.left_at,
         filled,
         assignment,
+        telegram_username,
     )
 
 

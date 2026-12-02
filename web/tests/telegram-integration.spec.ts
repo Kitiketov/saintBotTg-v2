@@ -26,7 +26,7 @@ async function telegram(page: Page, startCode?: string) {
 
 test('distinguishes an organizer from players while waiting for the draw', async ({ page }) => {
   await telegram(page);
-  const organizer = { ...room.my_membership, role: 'admin', participates: false };
+  const organizer = { ...room.my_membership, role: 'admin', participates: false, telegram_username: 'maria_example' };
   await page.route('**/api/v1/rooms/' + roomId, (route) => route.fulfill({ json: {
     ...room, my_membership: organizer, stats: { ...room.stats, participants: 0 },
     capabilities: { start_draw: false },
@@ -41,6 +41,30 @@ test('distinguishes an organizer from players while waiting for the draw', async
   const members = page.getByRole('list', { name: 'Список участников' });
   await expect(members.getByRole('listitem')).toHaveCount(1);
   await expect(members.getByRole('listitem')).toContainText('Организатор · не участвует в обмене');
+  await expect(members.getByRole('link', { name: '@maria_example' }))
+    .toHaveAttribute('href', 'https://t.me/maria_example?profile');
+});
+
+test('opens the revealed recipient Telegram profile from the Mini App', async ({ page }) => {
+  await telegram(page);
+  await page.addInitScript(() => {
+    window.addEventListener('DOMContentLoaded', () => {
+      Object.assign((window as unknown as { Telegram: { WebApp: object } }).Telegram.WebApp, {
+        openTelegramLink: (url: string) => { document.documentElement.dataset.openedProfile = url; },
+      });
+    });
+  });
+  await page.route('**/api/v1/rooms/' + roomId, (route) => route.fulfill({ json: {
+    ...room, status: 'active', assignment: { revealed: true, gift_ready: false },
+  } }));
+  await page.route('**/api/v1/rooms/' + roomId + '/assignment/recipient', (route) => route.fulfill({ json: {
+    recipient: { id: '36ed7083-f0e6-4b6a-9b48-4c314448e8ac', display_name: 'Илья' },
+    recipient_telegram_username: 'ilya_example', wishlist: { items: [], comment: null },
+    gift_ready: false, revealed_at: '2026-12-03T08:00:00Z',
+  } }));
+  await page.goto('/rooms/' + roomId + '?screen=recipient');
+  await page.getByRole('link', { name: '@ilya_example' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-opened-profile', 'https://t.me/ilya_example?profile');
 });
 
 test('lets the organizer leave and rejoin the exchange before the draw', async ({ page }) => {
