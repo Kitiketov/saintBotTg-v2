@@ -12,12 +12,17 @@ type WebApp = {
   BackButton?: BackButton;
 };
 
+// Keep Telegram's launch data across SPA navigation, including when its script cannot load.
+const launchFragment = location.hash.slice(1);
+const launchParams = new URLSearchParams(launchFragment.slice(launchFragment.indexOf('?') + 1));
+const launchInitData = launchParams.get('tgWebAppData') ?? '';
+
 function webApp() {
   return (window as Window & { Telegram?: { WebApp?: WebApp } }).Telegram?.WebApp;
 }
 
 export async function initializeTelegram() {
-  if (!webApp() && (!import.meta.env.DEV || location.href.includes('tgWebAppData='))) {
+  if (!webApp() && (!import.meta.env.DEV || launchInitData)) {
     await new Promise<void>((resolve) => {
       const script = document.createElement('script');
       script.src = 'https://telegram.org/js/telegram-web-app.js';
@@ -35,7 +40,7 @@ export async function initializeTelegram() {
 }
 
 export function telegramInitData() {
-  return webApp()?.initData ?? '';
+  return webApp()?.initData || launchInitData;
 }
 
 export function telegramStartCode() {

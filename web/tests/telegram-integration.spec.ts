@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { devices, expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
 const roomId = 'c5690444-43c5-45a9-a550-533d8503fd10';
@@ -23,6 +23,25 @@ async function telegram(page: Page, startCode?: string) {
     await route.fulfill({ json: user });
   });
 }
+
+test.describe('mobile Telegram launch without the bridge script', () => {
+  const { viewport, deviceScaleFactor, isMobile, hasTouch, userAgent } = devices['Pixel 7'];
+  test.use({ viewport, deviceScaleFactor, isMobile, hasTouch, userAgent });
+
+  test('authenticates with the signed payload in the launch fragment', async ({ page }) => {
+    const code = 'A5EA7C2D';
+    const initData = 'user=%7B%22first_name%22%3A%22A%2BB%22%7D&start_param=' + code + '&hash=test-fixture';
+    const fragment = new URLSearchParams({ tgWebAppData: initData, tgWebAppPlatform: 'android' });
+    await page.route('https://telegram.org/js/telegram-web-app.js', (route) => route.abort());
+    await page.route('**/api/v1/auth/telegram', (route) => {
+      expect(route.request().postDataJSON()).toEqual({ init_data: initData });
+      return route.fulfill({ json: user });
+    });
+
+    await page.goto('/#' + fragment);
+    await expect(page.getByRole('textbox', { name: 'Код комнаты' })).toHaveValue(code);
+  });
+});
 
 test('joins with a Telegram launch code and saves wishes through the API', async ({ page }) => {
   const code = 'A5EA7C2D';
