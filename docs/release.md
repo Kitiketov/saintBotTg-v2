@@ -1,5 +1,30 @@
 # Проверки перед релизом
 
+## Dev-стенд
+
+Ветка `dev` после успешных проверок выкладывает Mini App, API и worker на
+`https://dev.kotanta.ru`. Для доставки сборки GitHub Actions использует
+репозиторные переменные `DEV_DEPLOY_HOST`, `DEV_DEPLOY_KNOWN_HOSTS` и секрет
+`DEV_DEPLOY_SSH_KEY`. SSH-ключ запускает только
+`/usr/local/sbin/kotanta-dev-deploy`. На сервере этот файл устанавливается
+администратором из `scripts/deploy_dev.sh` с правами `755`.
+Приложение берёт настройки из `/opt/kotanta-dev/.env`. PostgreSQL, файлы
+и сертификаты сохраняются в Docker volumes проекта `kotanta-dev`.
+
+Для входа из Telegram добавь токен отдельного тестового бота в
+`SANTA_TELEGRAM_BOT_TOKEN` на VPS. Для публикаций задай один Telegram ID в
+`SANTA_TELEGRAM_PUBLICATION_OWNER_ID`. В BotFather у тестового бота установи
+`https://dev.kotanta.ru` как Main Mini App. Для проверки `/invite` включи
+Inline Mode командой `/setinline`. Чтобы применить новый токен на текущей
+версии стенда, выполни на VPS:
+
+```sh
+cd /opt/kotanta-dev/current
+docker compose --env-file /opt/kotanta-dev/.env -p kotanta-dev \
+  -f infra/compose.yaml -f infra/compose.dev.yaml \
+  --profile media --profile bot up --build --wait api worker bot
+```
+
 ## Нагрузка
 
 Используй отдельный Compose-проект с пустой PostgreSQL и синтетическим

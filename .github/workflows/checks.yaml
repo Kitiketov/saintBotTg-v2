@@ -83,3 +83,52 @@ jobs:
       - run: pnpm lint && pnpm build
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test --workers=2 --grep-invert Figma
+
+  deploy-dev:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+    needs: [python, frontend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    concurrency:
+      group: kotanta-dev-deploy
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --global pnpm@11.25.0
+      - name: Build Mini App
+        working-directory: web
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+      - name: Deploy revision over SSH
+        shell: bash
+        env:
+          DEPLOY_HOST: ${{ vars.DEV_DEPLOY_HOST }}
+          DEPLOY_KNOWN_HOSTS: ${{ vars.DEV_DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEV_DEPLOY_SSH_KEY }}
+        run: |
+          latest="$(git ls-remote origin refs/heads/dev | cut -f1)"
+          if [ "$latest" != "$GITHUB_SHA" ]; then
+            echo "A newer dev revision is available"
+            exit 0
+          fi
+          : "${DEPLOY_HOST:?}" "${DEPLOY_KNOWN_HOSTS:?}" "${DEPLOY_SSH_KEY:?}"
+          umask 077
+          ssh_dir="$(mktemp -d)"
+          bundle="$(mktemp -d)"
+          trap 'rm -rf -- "$ssh_dir" "$bundle"' EXIT
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          git archive "$GITHUB_SHA" | tar -xf - -C "$bundle"
+          cp -a web/dist "$bundle/web/dist"
+          tar -czf - -C "$bundle" . | ssh -T -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$ssh_dir/known_hosts" -i "$ssh_dir/key" "kotanta-deploy@$DEPLOY_HOST" "deploy $GITHUB_SHA"
+      - name: Verify public HTTPS
+        shell: bash
+        run: |
+          base=https://dev.kotanta.ru
+          curl --retry 8 --retry-all-errors --retry-delay 5 --max-time 10 --fail --silent --show-error "$base/" | grep -q '<div id="root"'
+          test "$(curl --max-time 10 --silent --show-error --output /dev/null --write-out '%{http_code}' "$base/api/v1/users/me")" = 401
+          test "$(curl --max-time 10 --silent --show-error --output /dev/null --write-out '%{http_code}' "$base/internal/v1/admin/broadcast-audience")" = 404

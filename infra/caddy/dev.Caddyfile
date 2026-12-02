@@ -1,0 +1,24 @@
+https://{$SANTA_HOSTNAME} {
+	handle /api/v1/* {
+		reverse_proxy api:8000
+	}
+
+	@private path /internal /internal/* /metrics /metrics/* /health /health/* /docs /docs/* /redoc /redoc/* /openapi.json
+	handle @private {
+		respond 404
+	}
+
+	handle {
+		root * /srv/mini-app
+		@assets path /assets/*
+		handle @assets {
+			header Cache-Control "public, max-age=31536000, immutable"
+			file_server
+		}
+		handle {
+			header Cache-Control "no-cache"
+			try_files {path} /index.html
+			file_server
+		}
+	}
+}

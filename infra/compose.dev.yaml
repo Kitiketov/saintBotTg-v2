@@ -1,0 +1,49 @@
+services:
+  db:
+    restart: unless-stopped
+
+  api:
+    restart: unless-stopped
+    environment:
+      SANTA_TRUSTED_PROXIES: 172.31.247.2
+    networks: [private, egress, proxy]
+
+  worker:
+    restart: unless-stopped
+
+  bot:
+    restart: unless-stopped
+
+  s3:
+    image: chrislusf/seaweedfs:4.33
+    command: ["mini", "-dir=/data", "-ip=s3", "-ip.bind=0.0.0.0"]
+    environment:
+      AWS_ACCESS_KEY_ID: ${SANTA_S3_ACCESS_KEY_ID:?Set SANTA_S3_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${SANTA_S3_SECRET_ACCESS_KEY:?Set SANTA_S3_SECRET_ACCESS_KEY}
+      S3_BUCKET: ${SANTA_S3_BUCKET:?Set SANTA_S3_BUCKET}
+    restart: unless-stopped
+    volumes:
+      - dev_media:/data
+    networks: [private]
+
+  caddy:
+    restart: unless-stopped
+    ports:
+      - "${SANTA_HTTP_BIND:-127.0.0.1:8080}:80"
+    volumes:
+      - ./caddy/dev.Caddyfile:/etc/caddy/Caddyfile:ro
+      - ../web/dist:/srv/mini-app:ro
+    networks: !override
+      edge:
+      proxy:
+        ipv4_address: 172.31.247.2
+
+networks:
+  proxy:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.31.247.0/28
+
+volumes:
+  dev_media:
