@@ -45,6 +45,7 @@ test('scales the home artwork to the available Telegram height without cropping 
   await waitForArtwork(page);
   const heading = page.getByRole('heading', { name: /Тайный Санта/ });
   const garland = heading.locator('img[alt=""]');
+  const logo = heading.getByRole('img', { name: /Тайный Санта/ });
   const full = await garland.boundingBox();
   await page.addStyleTag({ content: `
     :root {
@@ -58,6 +59,8 @@ test('scales the home artwork to the available Telegram height without cropping 
   if (!full || !compact || !nav) throw new Error('Expected the garland and the navigation to be visible');
   expect(compact.width).toBeLessThan(full.width);
   expect(compact.width / compact.height).toBeCloseTo(full.width / full.height, 2);
+  expect(compact.x + compact.width).toBeCloseTo(390, 1);
+  expect((await logo.boundingBox())?.x).toBeLessThan(32);
   expect(nav.y + nav.height).toBeLessThanOrEqual(620);
   await expect(heading).toHaveCSS('overflow', 'visible');
 });

@@ -22,7 +22,6 @@
     calc(var(--screen-gutter) + var(--app-safe-left, env(safe-area-inset-left, 0px)));
 }
 
-.hero,
 .countdown,
 .winter {
   width: min(100%, var(--home-art-width));
@@ -42,7 +41,14 @@
 }
 
 .hero {
+  width: 100%;
+}
+
+.hero::before {
+  display: block;
+  width: min(100%, var(--home-art-width));
   aspect-ratio: 394 / 284;
+  content: '';
 }
 
 .hero img,
@@ -51,19 +57,24 @@
 }
 
 .logo {
+  --hero-art-width: min(100cqw, var(--home-art-width));
   position: absolute;
   top: 0;
-  left: calc(12 / 394 * 100%);
-  width: calc(249 / 394 * 100%);
-  height: calc(154 / 394 * 100cqw);
+  left: calc(12 / 394 * var(--hero-art-width));
+  width: calc(249 / 394 * var(--hero-art-width));
+  height: calc(154 / 394 * var(--hero-art-width));
   object-fit: cover;
 }
 
 .garland {
+  --hero-art-width: min(100cqw, var(--home-art-width));
+  --extra-flag-width: calc(48 / 394 * var(--hero-art-width));
+  --spare-width: calc(100cqw - var(--hero-art-width));
   position: absolute;
-  top: calc(-9 / 394 * 100cqw);
-  left: calc(-16 / 394 * 100%);
-  width: calc(426 / 394 * 100%);
+  top: calc(-9 / 394 * var(--hero-art-width));
+  /* Full-width artwork lines up with the original frame. Spare space reveals the flag tips. */
+  right: calc(-1 * var(--screen-gutter) - max(0px, var(--extra-flag-width) - var(--spare-width)));
+  width: calc(499 / 394 * var(--hero-art-width));
   height: auto;
 }
 
