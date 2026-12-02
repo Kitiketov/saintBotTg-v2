@@ -23,6 +23,11 @@ const actions: Record<ActionVariant, string> = {
 function Catalog() {
   const [participates, setParticipates] = useState(false);
   const [includedInDraw, setIncludedInDraw] = useState(true);
+  const [press, setPress] = useState<{ label: string; count: number }>();
+
+  function previewPress(label: string) {
+    setPress((last) => ({ label, count: last?.label === label ? last.count + 1 : 1 }));
+  }
   return (
     <>
       <h1>Компоненты Kotanta</h1>
@@ -44,16 +49,20 @@ function Catalog() {
       </section>
       <section>
         <h2 id="buttons">Кнопки</h2>
+        <p className="button-guide">Приглушённые кнопки недоступны. Обычная кнопка показывает подтверждение нажатия.</p>
         {(Object.entries(actions) as [ActionVariant, string][]).map(([variant, label]) => (
           <div className="examples" key={variant}>
-            <ActionButton variant={variant}>{label}</ActionButton>
+            <ActionButton variant={variant} onClick={() => previewPress(label)}>{label}</ActionButton>
             <ActionButton variant={variant} disabled>{label}</ActionButton>
           </div>
         ))}
         <div className="examples">
-          <NextButton />
+          <NextButton onClick={() => previewPress("Далее →")} />
           <NextButton disabled />
         </div>
+        <p className="button-preview-status" role="status">
+          {press && <>«{press.label}» · нажатий: {press.count}</>}
+        </p>
       </section>
       <section id="switch" aria-labelledby="switch-title">
         <h2 id="switch-title">Переключатель</h2>

@@ -60,3 +60,23 @@ section h2 {
   border-radius: var(--radius-input);
   background: var(--color-paper);
 }
+
+.button-guide,
+.button-preview-status {
+  margin: 0;
+  font-weight: 500;
+}
+
+.button-preview-status {
+  position: sticky;
+  bottom: 8px;
+  min-height: 1.4em;
+  padding: 8px 12px;
+  border-radius: var(--radius-input);
+  background: var(--color-paper);
+  pointer-events: none;
+}
+
+.button-preview-status:empty {
+  background: transparent;
+}

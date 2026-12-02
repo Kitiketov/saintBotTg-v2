@@ -28,6 +28,14 @@ test('previews reusable controls without a backend', async ({ page }) => {
 
   await page.keyboard.press('Tab');
   await expect(enabled).toBeFocused();
+  await expect(enabled).toHaveCSS('outline-style', 'solid');
+  await page.keyboard.press('Enter');
+  const status = page.getByRole('status');
+  await expect(status).toHaveText('«СОЗДАТЬ КОМНАТУ» · нажатий: 1');
+  await enabled.click();
+  await expect(status).toHaveText('«СОЗДАТЬ КОМНАТУ» · нажатий: 2');
+  await disabled.evaluate((button: HTMLButtonElement) => button.click());
+  await expect(status).toHaveText('«СОЗДАТЬ КОМНАТУ» · нажатий: 2');
 
   const field = page.getByRole('textbox', { name: 'Текст', exact: true });
   await field.fill('Новая комната');
