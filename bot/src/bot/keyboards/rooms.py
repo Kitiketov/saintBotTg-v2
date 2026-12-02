@@ -73,7 +73,7 @@ def room_keyboard(room: RoomDetail, origin: str | None) -> InlineKeyboardMarkup:
         rows.append([button("Настройки комнаты", Action.SETTINGS, room.id)])
     if caps.manage_admins:
         rows.append([button("Администраторы", Action.ADMINS, room.id)])
-    if caps.leave_room:
+    if caps.leave_room or caps.manage_admins:
         rows.append([button("Выйти", Action.LEAVE, room.id)])
     if caps.cancel_room is True:
         rows.append([button("Отменить комнату", Action.CANCEL, room.id)])

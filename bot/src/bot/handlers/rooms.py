@@ -4,7 +4,7 @@ from aiogram import F, Router
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, Message, MessageEntity
 
-from bot.api_client.backend import UserAPI
+from bot.api_client.backend import BackendError, UserAPI
 from bot.api_client.generated.api.draw import set_gift_ready, start_draw
 from bot.api_client.generated.api.memberships import (
     demote_admin,
@@ -30,6 +30,7 @@ from bot.api_client.generated.models import (
     ParticipationRequest,
     Role,
     RoomDetail,
+    RoomStatus,
     RoomSummary,
 )
 from bot.config import Settings
@@ -126,7 +127,8 @@ async def members(query: CallbackQuery, callback_data: Click, api: UserAPI) -> N
     room = await fetch_room(api, room_id)
     action = callback_data.action
     removing = action == Action.REMOVE_SELECT
-    managing_admins = action == Action.ADMINS
+    transferring = action == Action.TRANSFER_SELECT
+    managing_admins = action in {Action.ADMINS, Action.TRANSFER_SELECT}
     if (removing and not room.capabilities.manage_members) or (
         managing_admins and not room.capabilities.manage_admins
     ):
@@ -138,7 +140,7 @@ async def members(query: CallbackQuery, callback_data: Click, api: UserAPI) -> N
     result = await fetch_members(api, room_id)
     if removing or managing_admins:
         result = [member for member in result if member.id != room.my_membership.id]
-    if removing:
+    if removing or transferring:
         result = [member for member in result if member.role != Role.ADMIN]
     page = result[offset : offset + PAGE_SIZE]
     entities: list[MessageEntity] = []
@@ -147,6 +149,16 @@ async def members(query: CallbackQuery, callback_data: Click, api: UserAPI) -> N
             [button(member.display_name[:55], Action.REMOVE, room_id, member.id)] for member in page
         ]
         text = "Выберите участника для удаления." if page else "Участники для удаления не найдены."
+    elif transferring:
+        rows = [
+            [button(member.display_name[:55], Action.TRANSFER, room_id, member.id)]
+            for member in page
+        ]
+        text = (
+            "Выберите, кому передать управление комнатой."
+            if result
+            else "Сейчас в комнате нет участников, которым можно передать управление."
+        )
     elif managing_admins:
         rows = [
             [
@@ -201,7 +213,8 @@ async def confirm_role(query: CallbackQuery, callback_data: Click, api: UserAPI)
     )
     if target is None:
         raise StaleAction
-    promoting = callback_data.action == Action.ADMIN_PROMOTE
+    transferring = callback_data.action == Action.TRANSFER
+    promoting = callback_data.action != Action.ADMIN_DEMOTE
     if promoting == (target.role == Role.ADMIN):
         raise StaleAction
     action = Action.ADMIN_PROMOTE_CONFIRM if promoting else Action.ADMIN_DEMOTE_CONFIRM
@@ -210,23 +223,30 @@ async def confirm_role(query: CallbackQuery, callback_data: Click, api: UserAPI)
         if promoting
         else f"Снять права администратора у «{target.display_name}»?"
     )
+    if transferring:
+        action = Action.TRANSFER_CONFIRM
+        question = f"Передать управление участнику «{target.display_name}»?"
     await show_screen(
         query,
         question,
         reply_markup=keyboard(
             [button("Подтвердить", action, room_id, member_id)],
-            [button("Назад", Action.ADMINS, room_id)],
+            [button("Назад", Action.TRANSFER_SELECT if transferring else Action.ADMINS, room_id)],
         ),
     )
 
 
 async def change_role(query: CallbackQuery, callback_data: Click, api: UserAPI) -> None:
     room_id, member_id = expand(callback_data.key), expand(callback_data.extra)
-    promoting = callback_data.action == Action.ADMIN_PROMOTE_CONFIRM
+    promoting = callback_data.action != Action.ADMIN_DEMOTE_CONFIRM
     operation = promote_member.asyncio_detailed if promoting else demote_admin.asyncio_detailed
     member = await api.model(
         lambda client: operation(room_id, member_id, client=client), Membership
     )
+    if callback_data.action == Action.TRANSFER_CONFIRM:
+        room = await fetch_room(api, room_id)
+        await show_leave(query, room, f"«{member.display_name}» теперь администратор.\n\n")
+        return
     notice = "Права администратора выданы." if promoting else "Права администратора сняты."
     await show_screen(
         query,
@@ -243,7 +263,6 @@ CONFIRMATIONS = {
         Action.DRAW_CONFIRM,
         "Провести жеребьёвку? После неё состав комнаты закрывается.",
     ),
-    Action.LEAVE: (Action.LEAVE_CONFIRM, "Выйти из этой комнаты?"),
     Action.COMPLETE: (Action.COMPLETE_CONFIRM, "Завершить комнату? Она перейдёт в историю."),
     Action.CANCEL: (Action.CANCEL_CONFIRM, "Отменить эту комнату?"),
     Action.REMOVE: (Action.REMOVE_CONFIRM, "Удалить выбранного участника?"),
@@ -281,9 +300,39 @@ async def room_mutation(
     await show_room(query, result, settings)
 
 
+async def show_leave(query: CallbackQuery, room: RoomDetail, notice: str = "") -> None:
+    caps = room.capabilities
+    if caps.leave_room:
+        text = "Выйти из этой комнаты?"
+        if caps.manage_admins and not notice:
+            text += "\nЕсли вы один в комнате, она будет отменена после выхода."
+        rows = [[button("Подтвердить выход", Action.LEAVE_CONFIRM, room.id)]]
+    elif room.status == RoomStatus.REGISTRATION and caps.manage_admins:
+        text = "Вы единственный администратор. Перед выходом передайте управление участнику."
+        rows = [[button("Выбрать участника", Action.TRANSFER_SELECT, room.id)]]
+    else:
+        text = "Выйти из комнаты сейчас нельзя."
+        rows = []
+    await show_screen(
+        query,
+        notice + text,
+        reply_markup=keyboard(*rows, [button("К комнате", Action.ROOM, room.id)]),
+    )
+
+
+async def ask_to_leave(query: CallbackQuery, callback_data: Click, api: UserAPI) -> None:
+    await show_leave(query, await fetch_room(api, expand(callback_data.key)))
+
+
 async def leave(query: CallbackQuery, callback_data: Click, api: UserAPI) -> None:
     room_id = expand(callback_data.key)
-    await api.command(lambda client: leave_room.asyncio_detailed(room_id, client=client))
+    try:
+        await api.command(lambda client: leave_room.asyncio_detailed(room_id, client=client))
+    except BackendError as error:
+        if error.code not in {"last_admin", "registration_closed"}:
+            raise
+        await show_leave(query, await fetch_room(api, room_id))
+        return
     await show_screen(
         query,
         "Вы вышли из комнаты.",
@@ -348,14 +397,24 @@ def build_router() -> Router:
     router.callback_query.register(room_button, Click.filter(F.action == Action.ROOM))
     router.callback_query.register(rules_button, Click.filter(F.action == Action.RULES))
     router.callback_query.register(
-        members, Click.filter(F.action.in_({Action.MEMBERS, Action.REMOVE_SELECT, Action.ADMINS}))
+        members,
+        Click.filter(
+            F.action.in_(
+                {Action.MEMBERS, Action.REMOVE_SELECT, Action.ADMINS, Action.TRANSFER_SELECT}
+            )
+        ),
     )
     router.callback_query.register(
-        confirm_role, Click.filter(F.action.in_({Action.ADMIN_PROMOTE, Action.ADMIN_DEMOTE}))
+        confirm_role,
+        Click.filter(F.action.in_({Action.ADMIN_PROMOTE, Action.ADMIN_DEMOTE, Action.TRANSFER})),
     )
     router.callback_query.register(
         change_role,
-        Click.filter(F.action.in_({Action.ADMIN_PROMOTE_CONFIRM, Action.ADMIN_DEMOTE_CONFIRM})),
+        Click.filter(
+            F.action.in_(
+                {Action.ADMIN_PROMOTE_CONFIRM, Action.ADMIN_DEMOTE_CONFIRM, Action.TRANSFER_CONFIRM}
+            )
+        ),
     )
     router.callback_query.register(
         ask_for_confirmation, Click.filter(F.action.in_(set(CONFIRMATIONS)))
@@ -366,6 +425,7 @@ def build_router() -> Router:
             F.action.in_({Action.DRAW_CONFIRM, Action.COMPLETE_CONFIRM, Action.CANCEL_CONFIRM})
         ),
     )
+    router.callback_query.register(ask_to_leave, Click.filter(F.action == Action.LEAVE))
     router.callback_query.register(leave, Click.filter(F.action == Action.LEAVE_CONFIRM))
     router.callback_query.register(remove, Click.filter(F.action == Action.REMOVE_CONFIRM))
     router.callback_query.register(

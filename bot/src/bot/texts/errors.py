@@ -1,7 +1,7 @@
 from bot.api_client.backend import BackendError
 
 MESSAGES = {
-    "last_admin": "Сначала передайте права другому администратору.",
+    "last_admin": "Сначала назначьте другого администратора.",
     "registration_closed": "Запись в комнату уже закрыта.",
     "room_closed": "Комната закрыта для изменений.",
     "room_not_active": "Действие доступно после жеребьёвки.",
@@ -9,7 +9,7 @@ MESSAGES = {
     "invitation_unavailable": "Ссылка на бота пока не настроена.",
     "not_enough_participants": "Для жеребьёвки нужны хотя бы два участника обмена.",
     "envelope_sealed": "Сначала откройте конверт.",
-    "admin_removal_requires_demotion": "Сначала снимите права администратора в Mini App.",
+    "admin_removal_requires_demotion": "Сначала снимите права в разделе «Администраторы».",
 }
 
 STATUS_MESSAGES = {

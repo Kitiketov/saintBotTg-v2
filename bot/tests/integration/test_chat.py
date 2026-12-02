@@ -550,6 +550,61 @@ async def test_chat_changes_admin_roles_only_on_confirmation() -> None:
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("concurrent_role_change", [False, True])
+async def test_last_admin_can_choose_a_successor_before_leaving(
+    concurrent_role_change: bool,
+) -> None:
+    room_path = f"/api/v1/rooms/{ROOM_ID}"
+    target_id = uuid4()
+    details = room()
+    owner = details["my_membership"]
+    caps = details["capabilities"]
+    assert isinstance(owner, dict) and isinstance(caps, dict)
+    caps.update(manage_admins=True, leave_room=concurrent_role_change)
+    member = {**owner, "id": str(target_id), "display_name": "Guest", "role": "member"}
+    writes: list[str] = []
+
+    def api(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/internal/v1/auth/telegram":
+            return exchange(request)
+        if request.url.path == room_path:
+            return httpx.Response(200, json=details)
+        if request.url.path == f"{room_path}/members":
+            return httpx.Response(200, json=[owner, member])
+        if request.url.path == f"{room_path}/admins/{target_id}":
+            assert request.method == "PUT"
+            writes.append("promoted")
+            member["role"] = "admin"
+            caps["leave_room"] = True
+            return httpx.Response(200, json=member)
+        assert request.url.path == f"{room_path}/leave" and request.method == "POST"
+        if not caps["leave_room"]:
+            return httpx.Response(409, json={"code": "last_admin", "message": "protected"})
+        writes.append("left")
+        return httpx.Response(204)
+
+    async with chat(httpx.MockTransport(api), web_origin=None) as bot:
+        await bot.click(1001, Click(action=Action.ROOM, key=compact(ROOM_ID)).pack())
+        await bot.click(1001, bot.button("Выйти"))
+        if concurrent_role_change:
+            caps["leave_room"] = False
+            await bot.click(1001, bot.button("Подтвердить выход"))
+        assert "единственный администратор" in bot.recorded.messages[-1].text
+        await bot.click(1001, bot.button("Выбрать участника"))
+        with pytest.raises(AssertionError, match="Missing button"):
+            bot.button("Test")
+        await bot.click(1001, bot.button("Guest"))
+        assert "Передать управление участнику «Guest»?" in bot.recorded.messages[-1].text
+        assert not writes
+        await bot.click(1001, bot.button("Подтвердить"))
+        assert writes == ["promoted"]
+        assert "«Guest» теперь администратор" in bot.recorded.messages[-1].text
+        await bot.click(1001, bot.button("Подтвердить выход"))
+        assert writes == ["promoted", "left"]
+        assert "Вы вышли из комнаты" in bot.recorded.messages[-1].text
+
+
+@pytest.mark.asyncio
 async def test_chat_shows_organizers_their_participation_and_how_to_return() -> None:
     room_path = f"/api/v1/rooms/{ROOM_ID}"
     details = room()
