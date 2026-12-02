@@ -27,6 +27,9 @@ for (const { query, heading, reference, icons, tolerance = 0.012 } of frames) {
 test('creates an invitation after correcting the budget and preserving the draft', async ({ page, context }) => {
   await page.setViewportSize({ width: 320, height: 680 });
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.addInitScript(() => Object.defineProperty(navigator, 'share', {
+    value: async (data: ShareData) => sessionStorage.setItem('test-shared-invitation', JSON.stringify(data)),
+  }));
   await page.goto('/');
   await page.getByRole('link', { name: 'СОЗДАТЬ КОМНАТУ' }).click();
   await expect(page).toHaveURL(/\/dev\/create-room\.html$/);
@@ -64,6 +67,9 @@ test('creates an invitation after correcting the budget and preserving the draft
   const code = page.locator('code');
   await expect(code).toHaveText(/^[A-F0-9]{8}$/);
   const invitationCode = await code.innerText();
+  await page.getByRole('button', { name: 'Поделиться приглашением' }).click();
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('test-shared-invitation')))
+    .toBe(JSON.stringify({ text: invitationCode }));
   const copy = page.getByRole('button', { name: 'Скопировать код' });
   await copy.scrollIntoViewIfNeeded();
   await expect(copy).toBeInViewport();

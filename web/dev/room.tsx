@@ -216,10 +216,9 @@ function RoomDemo() {
             show('waiting');
           }} />
       ) : view === 'invitation' && (room.capabilities.rotate_invitation || room.capabilities.revoke_invitation) ? (
-        <RoomInvitationScreen roomName={room.name} invitation={invitation} onBack={() => show('waiting')}
+        <RoomInvitationScreen invitation={invitation} onBack={() => show('waiting')}
           onCopy={(code) => navigator.clipboard.writeText(code)}
-          onShare={(value) => navigator.share ? navigator.share({ title: 'Тайный Санта', url: value.share_url })
-            : navigator.clipboard.writeText(value.share_url).then(() => setMessage('Ссылка скопирована.'))}
+          onShare={navigator.share ? (code) => navigator.share({ text: code }) : undefined}
           onRotate={room.capabilities.rotate_invitation ? () => setAction('rotate') : undefined}
           onRevoke={room.capabilities.revoke_invitation ? () => setAction('revoke') : undefined}
         />

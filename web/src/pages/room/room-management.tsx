@@ -63,17 +63,16 @@ export function RoomSettingsScreen({ room, onBack, onSave, onCancel }: {
   );
 }
 
-export function RoomInvitationScreen({ roomName, invitation, onBack, onCopy, onShare, onRotate, onRevoke }: {
-  roomName: string;
+export function RoomInvitationScreen({ invitation, onBack, onCopy, onShare, onRotate, onRevoke }: {
   invitation: Invitation | null;
   onBack: () => void;
   onCopy: (code: string) => Promise<void>;
-  onShare: (invitation: Invitation) => Promise<void>;
+  onShare?: (code: string) => Promise<void>;
   onRotate?: () => void;
   onRevoke?: () => void;
 }) {
   return (
-    <RoomLayout backLabel={roomName} onBack={onBack} upperThreadArt={threads.invite}>
+    <RoomLayout backLabel="Назад" onBack={onBack} upperThreadArt={threads.invite}>
         <DisplayTitle lines={['ПРИГЛАСИ', 'УЧАСТНИКОВ']} caption="Поделись кодом комнаты с друзьями" captionSize="regularCompact" />
         <RoomArt scene="invite" />
         {invitation ? (

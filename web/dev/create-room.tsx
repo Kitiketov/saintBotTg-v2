@@ -28,8 +28,6 @@ if (root) createRoot(root).render(
     }}
     onExit={() => location.assign(createdId ? '/rooms/' + encodeURIComponent(createdId) : '/')}
     onCopy={(code) => navigator.clipboard.writeText(code)}
-    onShare={(invitation) => navigator.share
-      ? navigator.share({ title: 'Тайный Санта', url: invitation.share_url })
-      : navigator.clipboard.writeText(invitation.share_url)}
+    onShare={navigator.share ? (code) => navigator.share({ text: code }) : undefined}
   />,
 );

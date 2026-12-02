@@ -32,7 +32,7 @@ const upperThreads = {
 
 export function InvitationCard({ invitation, onShare, onCopy, onDone, doneLabel = 'Готово', hasSeparator = true }: {
   invitation: Invitation;
-  onShare: (invitation: Invitation) => Promise<void>;
+  onShare?: (code: string) => Promise<void>;
   onCopy: (code: string) => Promise<void>;
   onDone: () => void;
   doneLabel?: string;
@@ -41,7 +41,8 @@ export function InvitationCard({ invitation, onShare, onCopy, onDone, doneLabel 
   const [message, setMessage] = useState('');
   async function share() {
     try {
-      await onShare(invitation);
+      if (onShare) await onShare(invitation.code);
+      else await copy();
     } catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError')) setMessage('Не удалось поделиться приглашением.');
     }
@@ -82,7 +83,7 @@ export function CreateRoomFlow({
   initialInvitation?: Invitation;
   createRoom: (request: Request) => Promise<Invitation>;
   onExit: () => void;
-  onShare: (invitation: Invitation) => Promise<void>;
+  onShare?: (code: string) => Promise<void>;
   onCopy: (code: string) => Promise<void>;
 }) {
   const [draft, setDraft] = useState(initialDraft);
