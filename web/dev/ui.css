@@ -54,3 +54,9 @@ section h2 {
 .digit-examples figure > span {
   font-size: 40px;
 }
+
+.switch-examples > label {
+  padding: 16px;
+  border-radius: var(--radius-input);
+  background: var(--color-paper);
+}

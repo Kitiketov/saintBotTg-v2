@@ -60,32 +60,6 @@
   color: var(--color-action-red);
 }
 
-.participation {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  justify-content: space-between;
-  cursor: pointer;
-}
-
-.participation > span:first-child {
-  display: grid;
-  gap: 4px;
-}
-
-.participation strong {
-  font-weight: 700;
-}
-
-.switch {
-  position: relative;
-  flex: none;
-  width: 62px;
-  height: 35px;
-  border-radius: 30px;
-}
-
-.switch input,
 .choice input,
 .dateFace input {
   position: absolute;
@@ -98,34 +72,6 @@
   cursor: pointer;
 }
 
-.switch input {
-  z-index: 1;
-}
-
-.switch img {
-  display: block;
-}
-
-.switch[data-checked='true'] {
-  background: var(--color-pine);
-}
-
-.switch[data-checked='true'] img {
-  visibility: hidden;
-}
-
-.switch[data-checked='true']::after {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 27px;
-  height: 27px;
-  border-radius: 50%;
-  background: var(--color-paper);
-  content: '';
-}
-
-.switch:has(:focus-visible),
 .choice:has(:focus-visible),
 .dateFace:focus-within,
 .budgets label:focus-within {

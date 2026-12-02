@@ -1,6 +1,7 @@
+import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { ActionButton, CountdownBanner, CountdownDigit, Field, TextArea } from '../src/shared/ui';
+import { ActionButton, CountdownBanner, CountdownDigit, Field, NextButton, Switch, TextArea } from '../src/shared/ui';
 import type { ActionVariant } from '../src/shared/ui';
 
 import '../src/shared/ui/fonts.css';
@@ -20,6 +21,8 @@ const actions: Record<ActionVariant, string> = {
 };
 
 function Catalog() {
+  const [participates, setParticipates] = useState(false);
+  const [includedInDraw, setIncludedInDraw] = useState(true);
   return (
     <>
       <h1>Компоненты Kotanta</h1>
@@ -40,13 +43,29 @@ function Catalog() {
         </ul>
       </section>
       <section>
-        <h2>Кнопки</h2>
+        <h2 id="buttons">Кнопки</h2>
         {(Object.entries(actions) as [ActionVariant, string][]).map(([variant, label]) => (
           <div className="examples" key={variant}>
             <ActionButton variant={variant}>{label}</ActionButton>
             <ActionButton variant={variant} disabled>{label}</ActionButton>
           </div>
         ))}
+        <div className="examples">
+          <NextButton />
+          <NextButton disabled />
+        </div>
+      </section>
+      <section id="switch" aria-labelledby="switch-title">
+        <h2 id="switch-title">Переключатель</h2>
+        <div className="examples switch-examples">
+          <Switch
+            label="Я тоже участвую"
+            description="Можно быть только организатором."
+            checked={participates}
+            onChange={setParticipates}
+          />
+          <Switch label="Участвую в жеребьёвке" checked={includedInDraw} onChange={setIncludedInDraw} />
+        </div>
       </section>
       <section>
         <h2>Поля</h2>
@@ -59,6 +78,11 @@ function Catalog() {
       <section>
         <h2>Авторская кириллица</h2>
         <p className="display">АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ</p>
+      </section>
+      <section aria-labelledby="scenarios-title">
+        <h2 id="scenarios-title">Компоненты в сценариях</h2>
+        <a href="./create-room.html">Создание комнаты</a>
+        <a href="./join.html">Вступление в комнату</a>
       </section>
     </>
   );

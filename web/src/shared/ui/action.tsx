@@ -53,3 +53,15 @@ export function ActionLink({
     </Link>
   );
 }
+
+type NextButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'type'> & {
+  pendingLabel?: string;
+};
+
+export function NextButton({ pendingLabel, disabled, ...props }: NextButtonProps) {
+  return (
+    <ActionButton type="submit" disabled={disabled || pendingLabel !== undefined} {...props}>
+      {pendingLabel ?? 'Далее\u00a0 →'}
+    </ActionButton>
+  );
+}

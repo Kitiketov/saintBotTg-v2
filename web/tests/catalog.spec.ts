@@ -32,6 +32,24 @@ test('previews reusable controls without a backend', async ({ page }) => {
   const field = page.getByRole('textbox', { name: 'Текст', exact: true });
   await field.fill('Новая комната');
   await expect(field).toHaveValue('Новая комната');
+
+  await expect(page.getByRole('button', { name: 'Далее', exact: true })).toHaveCount(2);
+  const next = page.getByRole('button', { name: 'Далее →', exact: true });
+  await expect(next.nth(0)).toBeEnabled();
+  await expect(next.nth(1)).toBeDisabled();
+
+  const participation = page.getByRole('switch', { name: 'Я тоже участвую' });
+  await expect(participation).not.toBeChecked();
+  await participation.focus();
+  await page.keyboard.press('Space');
+  await expect(participation).toBeChecked();
+  await participation.click();
+  await expect(participation).not.toBeChecked();
+
+  const draw = page.getByRole('switch', { name: 'Участвую в жеребьёвке' });
+  await expect(draw).toBeChecked();
+  await draw.click();
+  await expect(draw).not.toBeChecked();
 });
 
 test('aligns Ё and Й with Е and И', async ({ page }) => {

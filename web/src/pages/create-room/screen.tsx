@@ -7,8 +7,7 @@ import rulesThread from '../../shared/assets/create-room/rules-thread.svg';
 import people from '../../shared/assets/create-room/people-icon.svg';
 import ticket from '../../shared/assets/create-room/invite-ticket.svg';
 import ticketStar from '../../shared/assets/create-room/invite-ticket-star.svg';
-import switchOff from '../../shared/assets/create-room/switch-off.svg';
-import { ActionButton, ArtScreen, DisplayTitle, Field, StepNavigation } from '../../shared/ui';
+import { ActionButton, ArtScreen, DisplayTitle, Field, NextButton, StepNavigation, Switch } from '../../shared/ui';
 import { CreateRoomArtwork } from './artwork';
 import { RuleHeading, RulesForm } from './rules';
 import type { RulesDraft } from './rules';
@@ -139,17 +138,13 @@ export function CreateRoomFlow({
               />
               <p className={styles.hint} id="create-name-hint">До 30 символов</p>
             </div>
-            <label className={styles.participation}>
-              <span>
-                <strong id="participation-label">Я тоже участвую</strong>
-                <small className={styles.hint} id="participation-hint">Можно быть только организатором.</small>
-              </span>
-              <span className={styles.switch} data-checked={draft.participates}>
-                <input type="checkbox" role="switch" aria-labelledby="participation-label" aria-describedby="participation-hint" checked={draft.participates} onChange={(event) => setDraft({ ...draft, participates: event.target.checked })} />
-                <img src={switchOff} alt="" />
-              </span>
-            </label>
-            <ActionButton type="submit" disabled={!draft.name.trim()}>Далее&nbsp; →</ActionButton>
+            <Switch
+              label="Я тоже участвую"
+              description="Можно быть только организатором."
+              checked={draft.participates}
+              onChange={(participates) => setDraft({ ...draft, participates })}
+            />
+            <NextButton disabled={!draft.name.trim()} />
           </form>
         )}
         {step === 2 && <RulesForm draft={draft.rules} onChange={(rules) => setDraft({ ...draft, rules })} onNext={submitRoom} pending={pending} error={error} onError={setError} />}

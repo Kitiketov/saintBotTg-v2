@@ -5,7 +5,7 @@ import calendar from '../../shared/assets/controls/date.svg';
 import coins from '../../shared/assets/controls/coins.svg';
 import ticket from '../../shared/assets/join/ticket.png';
 import envelope from '../../shared/assets/join/envelope.png';
-import { ActionButton, ArtScreen, DisplayTitle, Field, StepNavigation, TextArea } from '../../shared/ui';
+import { ActionButton, ArtScreen, DisplayTitle, Field, NextButton, StepNavigation, TextArea } from '../../shared/ui';
 import styles from './join.module.css';
 import { WishesArtwork } from './wishes-art';
 
@@ -87,9 +87,7 @@ export function JoinCodeScreen({ code, onCodeChange, onSubmit, onBack, pending, 
           <p className={styles.hint} id="code-hint">Код можно получить у организатора</p>
         </div>
         {error && <p className={styles.error} role="alert">{error}</p>}
-        <ActionButton type="submit" disabled={!code.trim() || pending}>
-          {pending ? 'Проверяем…' : 'Далее  →'}
-        </ActionButton>
+        <NextButton disabled={!code.trim()} pendingLabel={pending ? 'Проверяем…' : undefined} />
       </form>
     </StepScreen>
   );
@@ -138,9 +136,7 @@ export function JoinConfirmationScreen({ invitation, displayName, onSubmit, onBa
         </div>
         {!invitation.can_join && <p className={styles.error} role="status">Вступление недоступно</p>}
         {error && <p className={styles.error} role="alert">{error}</p>}
-        <ActionButton type="submit" disabled={!invitation.can_join || pending}>
-          {pending ? 'Вступаем…' : 'Далее  →'}
-        </ActionButton>
+        <NextButton disabled={!invitation.can_join} pendingLabel={pending ? 'Вступаем…' : undefined} />
       </form>
     </StepScreen>
   );

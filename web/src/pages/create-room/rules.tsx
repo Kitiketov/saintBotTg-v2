@@ -11,7 +11,7 @@ import giftBow from '../../shared/assets/create-room/choice-gift-bow.svg';
 import letter from '../../shared/assets/create-room/choice-letter.svg';
 import checked from '../../shared/assets/create-room/choice-selected.svg';
 import unchecked from '../../shared/assets/create-room/choice-unselected.svg';
-import { ActionButton } from '../../shared/ui';
+import { NextButton } from '../../shared/ui';
 import styles from './create-room.module.css';
 
 type Settings = components['schemas']['RoomSettings'];
@@ -114,7 +114,7 @@ export function RulesForm({ draft, onChange, onNext, error, onError, pending }: 
         })}
       </section>
       {error && <p className={styles.error} role="alert">{error}</p>}
-      <ActionButton type="submit" disabled={pending}>{pending ? 'Создаём…' : 'Далее  →'}</ActionButton>
+      <NextButton pendingLabel={pending ? 'Создаём…' : undefined} />
     </form>
   );
 }

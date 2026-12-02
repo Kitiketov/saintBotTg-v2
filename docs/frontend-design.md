@@ -73,6 +73,8 @@
 | --- | --- | --- |
 | `ActionButton`, `ActionLink` | `homePrimary` / `homeSecondary` | 97:8224 / 97:8226 |
 | `ActionButton`, `ActionLink` | `primary` / `share` / `copy` | 97:8216 / 97:8218 / 97:8221 |
+| `NextButton` | «Далее →» на шагах форм | 97:8216, экземпляры 97:6813 и 97:6876 |
+| `Switch` | Участие организатора | 97:8232 для выключенного состояния |
 | `ActionButton`, `ActionLink` | `text` / `addGift` / `dangerOutline` | 97:8240 / 97:8242 / 97:8250 |
 | `Field` | `text` / `amount` / `date` | 97:8228 / 97:8230 / 97:8235 |
 | `TextArea` | Многострочное поле | 97:8238 |
