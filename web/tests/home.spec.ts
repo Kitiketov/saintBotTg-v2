@@ -1,46 +1,12 @@
-import { readFile, writeFile } from 'node:fs/promises';
-
 import { expect, test } from '@playwright/test';
-import type { Page } from '@playwright/test';
-import pixelmatch from 'pixelmatch';
-import { PNG } from 'pngjs';
 
-const figma = new URL('./reference/home-97-6757.png', import.meta.url);
-
-async function waitForArtwork(page: Page) {
-  await page.evaluate(async () => {
-    await document.fonts.ready;
-    await Promise.all(Array.from(document.images, (image) => image.decode()));
-  });
-}
+import { compareWithFigma, waitForArtwork } from './figma';
 
 test('matches the Figma home at 426 × 923', async ({ page }, testInfo) => {
   await page.clock.setFixedTime(new Date('2026-09-23T12:00:00+05:00'));
   await page.goto('/');
   await expect(page.getByRole('img', { name: 'До Нового года 100 дней' })).toBeVisible();
-  await waitForArtwork(page);
-
-  const actualImage = await page.screenshot({ scale: 'css' });
-  const expected = PNG.sync.read(await readFile(figma));
-  const actual = PNG.sync.read(actualImage);
-  expect([actual.width, actual.height]).toEqual([expected.width, expected.height]);
-
-  const { width, height } = expected;
-  const diff = new PNG({ width, height });
-  const overlay = new PNG({ width, height });
-  for (let i = 0; i < overlay.data.length; i++) {
-    overlay.data[i] = Math.round(((actual.data[i] ?? 0) + (expected.data[i] ?? 0)) / 2);
-  }
-
-  const count = pixelmatch(expected.data, actual.data, diff.data, width, height, { threshold: 0.1 });
-  await Promise.all([
-    writeFile(testInfo.outputPath('browser.png'), actualImage),
-    writeFile(testInfo.outputPath('overlay.png'), PNG.sync.write(overlay)),
-    writeFile(testInfo.outputPath('diff.png'), PNG.sync.write(diff)),
-  ]);
-
-  // Figma and Chromium rasterize the same text and vector edges differently.
-  expect(count / (width * height), `${count} pixels differ from the original Figma render`).toBeLessThanOrEqual(0.005);
+  await compareWithFigma(page, testInfo, 'home-97-6757.png', 0.005);
 });
 
 for (const width of [320, 360, 390, 426, 430]) {

@@ -1,0 +1,31 @@
+.title {
+  display: grid;
+  gap: 8px;
+  color: var(--color-paper);
+}
+
+.title h1,
+.title p {
+  margin: 0;
+}
+
+.title h1 {
+  display: grid;
+  gap: 6px;
+  font: 400 min(30px, calc((100cqw - 32px) / 10.1))/1.24 var(--font-display);
+  word-spacing: 0.11em;
+}
+
+.title h1 span {
+  height: 1em;
+}
+
+.title p {
+  font: 700 18px/23px var(--font-body);
+}
+
+.title p[data-size='small'] {
+  font-size: 17px;
+  line-height: 20px;
+  translate: 0 1px;
+}

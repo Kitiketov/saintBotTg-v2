@@ -7,3 +7,5 @@ export const api = createClient<paths>({
   baseUrl: config.apiBaseUrl,
   credentials: 'include',
 });
+
+export type { components } from './generated/schema';

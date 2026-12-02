@@ -1,0 +1,38 @@
+import { readFile, writeFile } from 'node:fs/promises';
+
+import { expect } from '@playwright/test';
+import type { Page, TestInfo } from '@playwright/test';
+import pixelmatch from 'pixelmatch';
+import { PNG } from 'pngjs';
+
+export async function waitForArtwork(page: Page) {
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await Promise.all(Array.from(document.images, (image) => image.decode()));
+  });
+}
+
+export async function compareWithFigma(page: Page, testInfo: TestInfo, file: string, tolerance: number) {
+  await waitForArtwork(page);
+
+  const actualImage = await page.screenshot({ scale: 'css' });
+  const expected = PNG.sync.read(await readFile(new URL(`./reference/${file}`, import.meta.url)));
+  const actual = PNG.sync.read(actualImage);
+  expect([actual.width, actual.height]).toEqual([expected.width, expected.height]);
+
+  const { width, height } = expected;
+  const diff = new PNG({ width, height });
+  const overlay = new PNG({ width, height });
+  for (let i = 0; i < overlay.data.length; i++) {
+    overlay.data[i] = Math.round(((actual.data[i] ?? 0) + (expected.data[i] ?? 0)) / 2);
+  }
+
+  const count = pixelmatch(expected.data, actual.data, diff.data, width, height, { threshold: 0.1 });
+  await Promise.all([
+    writeFile(testInfo.outputPath('browser.png'), actualImage),
+    writeFile(testInfo.outputPath('overlay.png'), PNG.sync.write(overlay)),
+    writeFile(testInfo.outputPath('diff.png'), PNG.sync.write(diff)),
+  ]);
+
+  expect(count / (width * height), `${count} pixels differ from the original Figma render`).toBeLessThanOrEqual(tolerance);
+}

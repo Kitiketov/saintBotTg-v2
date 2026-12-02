@@ -11,6 +11,7 @@ export default defineConfig({
     browserName: 'chromium',
     channel: process.env.PLAYWRIGHT_CHROMIUM_CHANNEL,
     locale: 'ru-RU',
+    launchOptions: { args: ['--disable-lcd-text'] },
     timezoneId: 'Asia/Yekaterinburg',
     viewport: { width: 426, height: 923 },
     trace: 'retain-on-failure',
