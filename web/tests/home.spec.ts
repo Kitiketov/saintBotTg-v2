@@ -39,7 +39,7 @@ test('respects safe area insets and displays the dynamic countdown', async ({ pa
   await waitForArtwork(page);
 });
 
-test('scales the home artwork to the available Telegram height without cropping the garland', async ({ page }) => {
+test('keeps the garland on both edges as its height decreases', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 });
   await page.goto('/');
   await waitForArtwork(page);
@@ -57,8 +57,8 @@ test('scales the home artwork to the available Telegram height without cropping 
   const compact = await garland.boundingBox();
   const nav = await page.getByRole('navigation', { name: 'Комнаты' }).boundingBox();
   if (!full || !compact || !nav) throw new Error('Expected the garland and the navigation to be visible');
-  expect(compact.width).toBeLessThan(full.width);
-  expect(compact.width / compact.height).toBeCloseTo(full.width / full.height, 2);
+  expect(compact.height).toBeLessThan(full.height);
+  expect(compact.x).toBeCloseTo(0, 1);
   expect(compact.x + compact.width).toBeCloseTo(390, 1);
   expect((await logo.boundingBox())?.x).toBeLessThan(32);
   expect(nav.y + nav.height).toBeLessThanOrEqual(620);

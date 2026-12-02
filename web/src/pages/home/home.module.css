@@ -68,14 +68,17 @@
 
 .garland {
   --hero-art-width: min(100cqw, var(--home-art-width));
-  --extra-flag-width: calc(48 / 394 * var(--hero-art-width));
   --spare-width: calc(100cqw - var(--hero-art-width));
+  --left-extension: max(0px, calc(25 / 394 * 100cqw - var(--spare-width)));
+  --right-extension: max(0px, calc(48 / 394 * 100cqw - var(--spare-width)));
+  --edge-inset: calc(-1 * var(--screen-gutter));
   position: absolute;
   top: calc(-9 / 394 * var(--hero-art-width));
-  /* Full-width artwork lines up with the original frame. Spare space reveals the flag tips. */
-  right: calc(-1 * var(--screen-gutter) - max(0px, var(--extra-flag-width) - var(--spare-width)));
-  width: calc(499 / 394 * var(--hero-art-width));
-  height: auto;
+  /* Keep the cord across the screen while the artwork gets shorter. */
+  left: calc(var(--edge-inset) - var(--left-extension) - var(--app-safe-left, 0px));
+  width: calc(100% - 2 * var(--edge-inset) + var(--left-extension) + var(--right-extension)
+    + var(--app-safe-left, 0px) + var(--app-safe-right, 0px));
+  height: calc(316 / 394 * var(--hero-art-width));
 }
 
 .winter {
