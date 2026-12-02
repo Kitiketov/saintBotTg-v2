@@ -90,6 +90,18 @@ class Metrics:
             "Telegram rate limit responses",
             registry=self.registry,
         )
+        self.rooms = Gauge("santa_rooms", "Rooms by status", ("status",), registry=self.registry)
+        self.active_participants = Gauge(
+            "santa_active_participants",
+            "Participating memberships in open rooms",
+            registry=self.registry,
+        )
+        self.wishlists_filled = Gauge(
+            "santa_wishlists_filled", "Filled wishlists in open rooms", registry=self.registry
+        )
+        self.gifts_ready = Gauge(
+            "santa_gifts_ready", "Gifts marked ready in open rooms", registry=self.registry
+        )
 
     def instrument_database(self, engine: AsyncEngine) -> None:
         @event.listens_for(engine.sync_engine, "before_cursor_execute")

@@ -95,5 +95,9 @@ def test_postgres_readiness_and_metrics() -> None:
     assert "text/plain" in metrics.headers["Content-Type"]
     assert 'santa_db_query_duration_seconds_count{operation="select"}' in metrics.text
     assert 'santa_notification_jobs{status="pending"}' in metrics.text
+    assert 'santa_rooms{status="registration"} ' in metrics.text
+    for name in ("santa_active_participants", "santa_wishlists_filled", "santa_gifts_ready"):
+        assert f"\n{name} " in metrics.text
+        assert f"\n{name} NaN" not in metrics.text
     assert 'santa_db_pool_checked_out{service="api"} 0.0' in metrics.text
     assert 'method="GET",route_template="/health/ready",status_class="2xx"' in metrics.text

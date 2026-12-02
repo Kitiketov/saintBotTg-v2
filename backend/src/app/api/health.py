@@ -12,6 +12,7 @@ from app.core.config import Settings
 from app.di import inject
 from app.infrastructure.observability.metrics import Metrics
 from app.modules.notifications.infrastructure.persistence.metrics import collect_notification_gauges
+from app.modules.rooms.infrastructure.persistence.metrics import collect_room_gauges
 
 router = APIRouter(include_in_schema=False)
 logger = logging.getLogger(__name__)
@@ -44,4 +45,5 @@ async def metrics(
     engine: Annotated[AsyncEngine, Depends(inject(AsyncEngine))],
 ) -> Response:
     await collect_notification_gauges(engine, metrics)
+    await collect_room_gauges(engine, metrics)
     return Response(generate_latest(metrics.registry), media_type=CONTENT_TYPE_LATEST)
