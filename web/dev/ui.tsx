@@ -92,6 +92,7 @@ function Catalog() {
         <h2 id="scenarios-title">Компоненты в сценариях</h2>
         <a href="./create-room.html">Создание комнаты</a>
         <a href="./join.html">Вступление в комнату</a>
+        <a href="./rooms.html">Мои комнаты</a>
       </section>
     </>
   );
