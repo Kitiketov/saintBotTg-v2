@@ -50,6 +50,10 @@ test('opens the add panel, restores focus, and links to the invitation flow', as
   await expect(add).toBeFocused();
 
   await add.click();
+  await dialog.getByRole('button', { name: 'Свернуть панель' }).click();
+  await expect(add).toBeFocused();
+
+  await add.click();
   await expect(dialog.getByRole('link', { name: 'Создать комнату' })).toHaveAttribute('href', '/rooms/new');
   await dialog.getByRole('link', { name: 'ПРИСОЕДИНИТЬСЯ' }).click();
   await expect(page).toHaveURL(/\/dev\/join\.html$/);

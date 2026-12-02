@@ -25,6 +25,39 @@ test('matches the Figma gift sheet', async ({ page }, testInfo) => {
   await compareWithFigma(page, testInfo, 'room-gift-97-7161.png', 0.012);
 });
 
+test('collapses the gift sheet by dragging the handle down on touch', async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.goto('/dev/room.html?wishes');
+  const add = page.getByRole('button', { name: 'Добавить подарок' });
+  await add.click();
+  const dialog = page.getByRole('dialog', { name: 'Добавить подарок' });
+  const handle = dialog.getByRole('button', { name: 'Свернуть панель' });
+  await expect(dialog.getByRole('button', { name: 'Отмена' })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Удалить подарок' })).toHaveCount(0);
+  const box = (await handle.boundingBox())!;
+  const x = Math.round(box.x + box.width / 2);
+  const y = Math.round(box.y + box.height / 2);
+  const input = await context.newCDPSession(page);
+
+  await input.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  await input.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + 24 }] });
+  await expect(dialog).toHaveCSS('translate', '0px 24px');
+  await input.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(dialog).toHaveCSS('translate', 'none');
+
+  await input.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  await input.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + 84 }] });
+  await input.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(dialog).toBeHidden();
+  await expect(add).toBeFocused();
+
+  await add.click();
+  await handle.focus();
+  await page.keyboard.press('Enter');
+  await expect(dialog).toBeHidden();
+  await expect(add).toBeFocused();
+});
+
 test('adds, edits and removes a gift with photos at 320px', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 600 });
   await page.goto('/dev/room.html?wishes');
@@ -90,7 +123,17 @@ test('adds, edits and removes a gift with photos at 320px', async ({ page }) => 
   await expect(gift.getByRole('img')).toHaveCount(1);
 
   await edit.click();
-  await dialog.getByRole('button', { name: 'Удалить подарок' }).click();
+  const remove = dialog.getByRole('button', { name: 'Удалить подарок' });
+  const cancel = dialog.getByRole('button', { name: 'Отмена' });
+  expect((await cancel.boundingBox())!.y).toBeGreaterThan((await remove.boundingBox())!.y);
+  await name.fill('Удалить или оставить');
+  await remove.click();
+  await expect(dialog.getByRole('button', { name: 'Подтвердить удаление' })).toBeVisible();
+  await cancel.click();
+  await expect(gift).toBeVisible();
+  await edit.click();
+  await expect(name).toHaveValue('Скетчбук');
+  await remove.click();
   await dialog.getByRole('button', { name: 'Подтвердить удаление' }).click();
   await expect(gift).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);

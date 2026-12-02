@@ -100,7 +100,6 @@ export function GiftEditor({ item, onSave, onDelete, onClose }: {
           <Field type="url" pattern={'[Hh][Tt][Tt][Pp][Ss]?://.+'} value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://…" />
         </label>
         <ActionButton type="submit">Сохранить</ActionButton>
-        <ActionButton variant="text" className={styles.secondary} onClick={() => dialog.current?.close()}>Отмена</ActionButton>
         {item && (
           <ActionButton variant="dangerOutline" onClick={() => {
             if (!confirmDelete) {
@@ -111,6 +110,7 @@ export function GiftEditor({ item, onSave, onDelete, onClose }: {
             onDelete();
           }}>{confirmDelete ? 'Подтвердить удаление' : 'Удалить подарок'}</ActionButton>
         )}
+        <ActionButton variant="text" className={styles.secondary} onClick={() => dialog.current?.close()}>Отмена</ActionButton>
       </form>
     </BottomSheet>
   );
