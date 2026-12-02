@@ -4,6 +4,7 @@ import { RouterProvider } from 'react-router/dom';
 
 import '../shared/ui/fonts.css';
 import '../shared/ui/tokens.css';
+import './layouts/base.css';
 
 import { AppProviders } from './providers';
 import { router } from './router';

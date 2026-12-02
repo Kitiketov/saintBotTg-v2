@@ -1,0 +1,8 @@
+html {
+  min-height: 100%;
+  background: var(--color-home-start);
+}
+
+body {
+  margin: 0;
+}

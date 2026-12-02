@@ -1,3 +1,5 @@
 import { createBrowserRouter } from 'react-router';
 
-export const router = createBrowserRouter([{ path: '/', element: null }]);
+import { HomePage } from '../../pages/home';
+
+export const router = createBrowserRouter([{ path: '/', element: <HomePage /> }]);
