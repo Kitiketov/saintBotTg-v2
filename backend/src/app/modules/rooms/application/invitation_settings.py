@@ -6,12 +6,12 @@ from app.modules.rooms.domain.errors import InvitationUnavailable
 
 @dataclass(frozen=True, slots=True)
 class InvitationSettings:
-    bot_username: str | None
+    sharing_enabled: bool
     ttl_seconds: int | None
 
     def expiry(self, now: datetime) -> datetime | None:
         return now + timedelta(seconds=self.ttl_seconds) if self.ttl_seconds else None
 
     def require_sharing(self) -> None:
-        if self.bot_username is None:
+        if not self.sharing_enabled:
             raise InvitationUnavailable

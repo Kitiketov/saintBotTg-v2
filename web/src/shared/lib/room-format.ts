@@ -2,6 +2,11 @@ import type { components } from '../api';
 
 export const MAX_ROOM_NAME_LENGTH = 15;
 
+export const exchangeTypeLabels = {
+  together: 'Вручить на встрече',
+  secret: 'Подложить подарок',
+} satisfies Record<components['schemas']['RoomSettings']['exchange_type'], string>;
+
 const numberFormat = new Intl.NumberFormat('ru-RU', { useGrouping: true });
 const plural = new Intl.PluralRules('ru');
 const dateFormat = new Intl.DateTimeFormat('ru-RU', {
@@ -31,4 +36,11 @@ export function formatParticipantCount(count: number) {
   if (form === 'one') return `${count} участник`;
   if (form === 'few') return `${count} участника`;
   return `${count} участников`;
+}
+
+export function formatPlayerCount(count: number) {
+  const form = plural.select(count);
+  if (form === 'one') return `${count} игрок`;
+  if (form === 'few') return `${count} игрока`;
+  return `${count} игроков`;
 }

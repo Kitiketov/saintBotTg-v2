@@ -20,6 +20,7 @@ type RoomsScreenProps = {
   entries: readonly RoomListEntry[];
   initialTab?: RoomsTab;
   initiallyAdding?: boolean;
+  documentNavigation?: boolean;
   onOpenRoom: (room: Room) => void;
 };
 
@@ -63,7 +64,7 @@ function RoomRow({ entry, onOpenRoom }: { entry: RoomListEntry; onOpenRoom: (roo
   );
 }
 
-export function RoomsScreen({ entries, initialTab = 'active', initiallyAdding = false, onOpenRoom }: RoomsScreenProps) {
+export function RoomsScreen({ entries, initialTab = 'active', initiallyAdding = false, documentNavigation, onOpenRoom }: RoomsScreenProps) {
   const [tab, selectTab] = useState(initialTab);
   const dialog = useRef<HTMLDialogElement>(null);
   const dialogTitle = useRef<HTMLHeadingElement>(null);
@@ -147,8 +148,8 @@ export function RoomsScreen({ entries, initialTab = 'active', initiallyAdding = 
       </div>
       <BottomSheet title="Новая комната" titleRef={dialogTitle} dialogRef={dialog}>
         <p className={styles.sheetDescription}>Создай свою игру или вступи по приглашению.</p>
-        <ActionLink className={styles.createAction} to="/rooms/new" reloadDocument>Создать комнату</ActionLink>
-        <ActionLink variant="homeSecondary" to="/rooms/join" reloadDocument>ПРИСОЕДИНИТЬСЯ</ActionLink>
+        <ActionLink className={styles.createAction} to="/rooms/new" reloadDocument={documentNavigation}>Создать комнату</ActionLink>
+        <ActionLink variant="homeSecondary" to="/rooms/join" reloadDocument={documentNavigation}>ПРИСОЕДИНИТЬСЯ</ActionLink>
         <ActionButton variant="text" onClick={() => dialog.current?.close()}>Отмена</ActionButton>
       </BottomSheet>
     </ArtScreen>

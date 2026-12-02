@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any, TypeVar
+from typing import Any, TypeVar, cast
 from uuid import UUID
 
 from attrs import define as _attrs_define
@@ -9,6 +9,7 @@ from attrs import field as _attrs_field
 
 from ..models.membership_status import MembershipStatus
 from ..models.role import Role
+from ..types import UNSET, Unset
 
 T = TypeVar("T", bound="Membership")
 
@@ -24,6 +25,7 @@ class Membership:
         participates (bool):
         status (MembershipStatus):
         wishlist_filled (bool):
+        telegram_username (None | str | Unset):
     """
 
     id: UUID
@@ -33,6 +35,7 @@ class Membership:
     participates: bool
     status: MembershipStatus
     wishlist_filled: bool
+    telegram_username: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -50,6 +53,12 @@ class Membership:
 
         wishlist_filled = self.wishlist_filled
 
+        telegram_username: None | str | Unset
+        if isinstance(self.telegram_username, Unset):
+            telegram_username = UNSET
+        else:
+            telegram_username = self.telegram_username
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -63,6 +72,8 @@ class Membership:
                 "wishlist_filled": wishlist_filled,
             }
         )
+        if telegram_username is not UNSET:
+            field_dict["telegram_username"] = telegram_username
 
         return field_dict
 
@@ -83,6 +94,15 @@ class Membership:
 
         wishlist_filled = d.pop("wishlist_filled")
 
+        def _parse_telegram_username(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        telegram_username = _parse_telegram_username(d.pop("telegram_username", UNSET))
+
         membership = cls(
             id=id,
             user_id=user_id,
@@ -91,6 +111,7 @@ class Membership:
             participates=participates,
             status=status,
             wishlist_filled=wishlist_filled,
+            telegram_username=telegram_username,
         )
 
         membership.additional_properties = d

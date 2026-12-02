@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     auth_requests_per_minute: Annotated[int, Field(gt=0)] = 120
     trusted_proxies: str = "127.0.0.1"
     telegram_bot_username: Annotated[str, Field(pattern=r"^[A-Za-z0-9_]{5,32}$")] | None = None
+    telegram_mini_app_short_name: Annotated[str, Field(pattern=r"^[A-Za-z0-9_]{3,30}$")] | None = (
+        None
+    )
     invitation_ttl_seconds: Annotated[int, Field(gt=0, le=31_536_000)] | None = None
     invitation_requests_per_minute: Annotated[int, Field(gt=0)] = 30
     s3_bucket: str | None = None
@@ -34,6 +37,9 @@ class Settings(BaseSettings):
     media_max_bytes: Annotated[int, Field(ge=1024, le=33_554_432)] = 8_388_608
     media_upload_requests_per_minute: Annotated[int, Field(gt=0)] = 12
     system_admin_telegram_ids: str = Field(default="", repr=False)
+    telegram_publication_owner_id: Annotated[int, Field(gt=0, lt=2**52)] | None = Field(
+        default=None, repr=False
+    )
 
     @field_validator("system_admin_telegram_ids")
     @classmethod

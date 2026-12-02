@@ -5,7 +5,9 @@ from fastapi import APIRouter, Depends
 
 from app.api.errors import Error
 from app.di import inject
+from app.infrastructure.telegram_links import TelegramIdentity
 from app.modules.rooms.application.use_cases.get_invitation import GetInvitation
+from app.modules.rooms.application.use_cases.get_room import GetRoom
 from app.modules.rooms.application.use_cases.join_room import JoinRoom
 from app.modules.rooms.application.use_cases.preview_invitation import PreviewInvitation
 from app.modules.rooms.application.use_cases.revoke_invitation import RevokeInvitation
@@ -49,7 +51,7 @@ async def join_room(
     handler: Annotated[JoinRoom, Depends(inject(JoinRoom))],
 ) -> RoomDetail:
     room = await handler.execute(actor.user.id, body.code)
-    return RoomDetail.from_room(room, actor.user.id, settings.bot_username is not None)
+    return RoomDetail.from_room(room, actor.user.id, settings.sharing_enabled)
 
 
 @router.get(
@@ -77,11 +79,11 @@ async def preview_invitation(
 async def get_invitation(
     room_id: UUID,
     actor: Actor,
-    settings: InviteSettings,
+    identity: Annotated[TelegramIdentity, Depends(inject(TelegramIdentity))],
     handler: Annotated[GetInvitation, Depends(inject(GetInvitation))],
 ) -> Invitation:
     invitation = await handler.execute(actor.user.id, room_id)
-    return Invitation.from_domain(invitation, settings.bot_username)
+    return Invitation.from_domain(invitation, await identity.get())
 
 
 @router.post(
@@ -93,11 +95,15 @@ async def get_invitation(
 async def rotate_invitation(
     room_id: UUID,
     actor: Actor,
-    settings: InviteSettings,
+    identity: Annotated[TelegramIdentity, Depends(inject(TelegramIdentity))],
     handler: Annotated[RotateInvitation, Depends(inject(RotateInvitation))],
+    access: Annotated[GetRoom, Depends(inject(GetRoom))],
 ) -> Invitation:
+    room = await access.execute(actor.user.id, room_id)
+    room.require_registration_admin(actor.user.id)
+    links = await identity.get()
     invitation = await handler.execute(actor.user.id, room_id)
-    return Invitation.from_domain(invitation, settings.bot_username)
+    return Invitation.from_domain(invitation, links)
 
 
 @router.delete(

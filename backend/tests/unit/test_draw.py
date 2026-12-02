@@ -1,4 +1,4 @@
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from aiohttp import ClientSession, web
@@ -6,7 +6,11 @@ from aiohttp.test_utils import TestServer
 
 from app.infrastructure.observability.metrics import Metrics
 from app.modules.notifications.domain.job import Event, Job
-from app.modules.notifications.infrastructure.channels.telegram import TelegramSender, classify
+from app.modules.notifications.infrastructure.channels.telegram import (
+    TelegramSender,
+    classify,
+    telegram_payload,
+)
 from app.modules.rooms.domain.services.draw import draw_pairs
 
 
@@ -27,6 +31,43 @@ def test_telegram_retry_after_and_terminal_failures_are_distinguished() -> None:
     assert classify(200, {"ok": True}).error is None
 
 
+@pytest.mark.parametrize(
+    ("event", "bot_label", "action"),
+    [
+        (Event.DRAW_STARTED, "Открыть конверт в боте", "re"),
+        (Event.REMINDER, "Открыть комнату в боте", "r"),
+        (Event.WISHLIST_CHANGED, "Посмотреть пожелания в боте", "rec"),
+        (Event.ADMIN_PROMOTED, "Открыть комнату в боте", "r"),
+        (Event.ADMIN_DEMOTED, "Открыть комнату в боте", "r"),
+        (Event.MEMBER_LEFT, "Открыть комнату в боте", "r"),
+        (Event.MEMBER_REMOVED, None, None),
+    ],
+)
+def test_room_notifications_have_a_room_name_and_available_actions(
+    event: Event, bot_label: str | None, action: str | None
+) -> None:
+    room_id = UUID(int=1)
+    job = Job(uuid4(), uuid4(), event, 12345, 1, uuid4(), room_id=room_id, room_name="Друзья")
+
+    method, payload = telegram_payload(job, "https://dev.santa.test")
+
+    assert method == "sendMessage"
+    assert payload["text"].startswith("Комната «Друзья»\n\n")
+    if action is None:
+        assert set(payload) == {"text"}
+        return
+    assert set(payload) == {"text", "reply_markup"}
+    assert payload["reply_markup"]["inline_keyboard"] == [
+        [
+            {
+                "text": "Открыть Mini App",
+                "web_app": {"url": f"https://dev.santa.test/?room_id={room_id}"},
+            }
+        ],
+        [{"text": bot_label, "callback_data": f"s:{action}:AAAAAAAAAAAAAAAAAAAAAQ:"}],
+    ]
+
+
 @pytest.mark.asyncio
 async def test_sender_posts_safe_message_and_honors_telegram_retry_after(
     monkeypatch: pytest.MonkeyPatch,
@@ -44,7 +85,7 @@ async def test_sender_posts_safe_message_and_honors_telegram_retry_after(
     async with TestServer(app) as server, ClientSession() as session:
         metrics = Metrics()
         sender = TelegramSender("synthetic-token", session, metrics)
-        monkeypatch.setattr(sender, "_endpoint", str(server.make_url("/sendMessage")))
+        monkeypatch.setattr(sender, "_endpoint", str(server.make_url("/")).rstrip("/"))
         job = Job(uuid4(), uuid4(), Event.WISHLIST_CHANGED, 12345, 1, uuid4())
         result = await sender.send(job)
         assert result.retry_after == 73 and result.retryable

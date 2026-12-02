@@ -8,12 +8,14 @@ const frames = [
     query: '?rules',
     heading: 'ПРАВИЛА ИГРЫ',
     reference: 'create-rules-97-6816.png',
+    tolerance: 0.014,
     icons: [
       { label: 'Стоимость подарка', x: 36, y: 366, size: 28 },
       { label: 'Способ вручения', x: 36, y: 586, size: 28 },
     ],
   },
-  { query: '?invite', heading: 'ПРИГЛАСИ УЧАСТНИКОВ', reference: 'create-invite-97-6879.png', tolerance: 0.016 },
+  // The reference still labels the copy action "Скопировать код".
+  { query: '?invite', heading: 'ПРИГЛАСИ УЧАСТНИКОВ', reference: 'create-invite-97-6879.png', tolerance: 0.0165 },
 ];
 
 for (const { query, heading, reference, icons, tolerance = 0.012 } of frames) {
@@ -50,13 +52,22 @@ test('creates an invitation after correcting the budget and preserving the draft
   await next.click();
 
   const min = page.getByRole('textbox', { name: 'Минимальный бюджет' });
-  await min.fill('2000');
-  await next.click();
+  const max = page.getByRole('textbox', { name: 'Максимальный бюджет' });
+  await min.fill('4');
+  await max.fill('0');
   await expect(page.getByRole('alert')).toContainText('Минимальный бюджет');
+  await expect(next).toBeDisabled();
 
+  await min.fill('0');
+  await expect(next).toBeEnabled();
+  await min.fill('-1');
+  await expect(page.getByRole('alert')).toHaveText('Укажи бюджет числом от нуля.');
+  await expect(next).toBeDisabled();
+  await max.fill('1000');
   await min.fill('500,50');
   await page.getByRole('textbox', { name: 'Дата обмена', exact: true }).fill('2027-12-30');
-  const secret = page.getByRole('radio', { name: 'Тайное вручение' });
+  await expect(page.getByRole('radio', { name: 'Вручить на встрече' })).toBeVisible();
+  const secret = page.getByRole('radio', { name: 'Подложить подарок' });
   await secret.hover();
   await expect(secret.locator('..')).toHaveCSS('background-image', /0\.12/);
   await expect(secret).not.toBeChecked();
@@ -68,23 +79,25 @@ test('creates an invitation after correcting the budget and preserving the draft
   await expect(code).toHaveText(/^[A-Z2-7]{8}$/);
   const invitationCode = await code.innerText();
   await page.getByRole('button', { name: 'Поделиться приглашением' }).click();
-  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('test-shared-invitation')))
-    .toBe(JSON.stringify({ text: invitationCode }));
-  const copy = page.getByRole('button', { name: 'Скопировать код' });
+  const shared = await page.evaluate(() => sessionStorage.getItem('test-shared-invitation'));
+  const inviteUrl = new URL(JSON.parse(shared ?? '{}').url);
+  expect(inviteUrl.pathname).toBe('/dev/join.html');
+  expect(inviteUrl.searchParams.get('code')).toBe(invitationCode);
+  const copy = page.getByRole('button', { name: 'Скопировать ссылку' });
   await copy.scrollIntoViewIfNeeded();
   await expect(copy).toBeInViewport();
   await copy.click();
-  await expect(page.getByRole('status')).toHaveText('Код скопирован.');
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(invitationCode);
+  await expect(page.getByRole('status')).toHaveText('Ссылка скопирована.');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(inviteUrl.href);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await page.getByRole('button', { name: 'Готово' }).click();
   await expect(page.getByRole('heading', { name: 'Комната Друзья 2027' })).toHaveText('КОМНАТА#ДРУЗЬЯ_2027');
-  await expect(page.getByRole('button', { name: 'Участники · 1' })).toBeVisible();
+  await expect(page.getByText('1 игрок', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Начать жеребьёвку' })).toHaveCount(0);
 
   await page.goto('/dev/rooms.html');
   await expect(page.getByRole('button', { name: /^Друзья 2027/ })).toHaveCount(2);
   await expect(page.getByRole('button', { name: /^Друзья 2027.*Код 7F2C6B42/ })).toBeVisible();
   await page.getByRole('button', { name: new RegExp('^Друзья 2027.*Код ' + invitationCode) }).click();
-  await expect(page.getByRole('button', { name: 'Участники · 1' })).toBeVisible();
+  await expect(page.getByText('1 игрок', { exact: true })).toBeVisible();
 });

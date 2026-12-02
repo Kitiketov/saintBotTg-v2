@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import type { components } from '../src/shared/api';
+import { copyUrl, shareUrl } from '../src/shared/platform';
 import { ActionButton } from '../src/shared/ui';
 import { DrawCelebration, GiftEditor, MembersScreen, PlayRoomScreen, RecipientScreen, RoomConfirmation, RoomInvitationScreen, RoomSettingsScreen, WaitingRoomScreen, WishlistScreen } from '../src/pages/room';
 import { demoCommentKey, demoLeftRoomsKey, getDemoAssignment, getDemoInvitation, getDemoMembers, getDemoRoomStatus, getDemoSettings, listDemoRooms, revokeDemoInvitation, rotateDemoInvitation, setDemoAssignment, setDemoRoomStatus, setDemoSettings, waitingRoom } from './room-data';
@@ -21,10 +22,28 @@ type RoomView = 'waiting' | 'wishes' | 'members' | 'draw' | 'recipient' | 'setti
 type RoomAction = 'participation' | 'start' | 'complete' | 'cancel' | 'rotate' | 'revoke';
 type RoomStatus = components['schemas']['RoomStatus'];
 type Recipient = components['schemas']['RevealedAssignment'];
+type Member = components['schemas']['Membership'];
+const demoUsernames: Record<string, string> = {
+  '98f1c617-9a5d-49ff-b223-27b0e03e0200': 'maria_example',
+  '98f1c617-9a5d-49ff-b223-27b0e03e0201': 'dmitry_example',
+};
 const initialItems: Gift[] = [
   { id: '98f1c617-9a5d-49ff-b223-27b0e03e0004', title: 'Книга', comment: 'Фантастика или подарочное издание', url: null, position: 0, media: [] },
   { id: '98f1c617-9a5d-49ff-b223-27b0e03e0005', title: 'Настольная игра', comment: 'Для компании друзей', url: null, position: 1, media: [] },
 ];
+
+function demoAssignmentFor(target: Member): Recipient {
+  return {
+    recipient: { id: target.user_id, display_name: target.display_name },
+    wishlist: target.wishlist_filled ? {
+      comment: defaultComment,
+      items: initialItems.map((item, index) => index ? { ...item, url: 'https://example.com/board-game' }
+        : { ...item, comment: 'Фантастика или красивое издание' }),
+    } : { comment: null, items: [] },
+    gift_ready: false,
+    revealed_at: new Date().toISOString(),
+  };
+}
 
 function RoomDemo() {
   const initiallyAdding = params.has('gift') && !params.has('locked');
@@ -35,6 +54,7 @@ function RoomDemo() {
     if (params.has('members')) return 'members';
     if (params.has('settings')) return 'settings';
     if (params.has('invite')) return 'invitation';
+    if (params.has('recipient')) return 'recipient';
     return params.has('drawn') ? 'draw' : 'waiting';
   });
   const [comment, setComment] = useState(initialComment);
@@ -46,16 +66,27 @@ function RoomDemo() {
   const [leaving, setLeaving] = useState(false);
   const [action, setAction] = useState<RoomAction>();
   const [status, setStatus] = useState<RoomStatus>(() => {
-    if (params.has('drawn') || params.has('sealed') || params.has('observer')) return 'active';
+    if (params.has('drawn') || params.has('sealed') || params.has('observer') || params.has('recipient')) return 'active';
     return entry ? getDemoRoomStatus(entry.room) : 'registration';
   });
   const participationKey = `kotanta-demo-participation-${entry?.room.id}`;
   const [participates, setParticipates] = useState(() => {
-    if (params.has('observer') || params.has('nonparticipant')) return false;
+    if (params.has('observer')) return false;
     const saved = sessionStorage.getItem(participationKey);
+    if (saved === null && params.has('nonparticipant')) return false;
     return saved === null ? entry?.room.my_membership.participates ?? false : saved === 'true';
   });
-  const [recipient, setRecipient] = useState<Recipient | undefined>(() => entry ? getDemoAssignment(entry.room.id) : undefined);
+  function saveParticipation(value: boolean) {
+    sessionStorage.setItem(participationKey, String(value));
+    setParticipates(value);
+  }
+  const [recipient, setRecipient] = useState<Recipient | undefined>(() => {
+    if (!entry) return undefined;
+    if (!params.has('recipient')) return getDemoAssignment(entry.room.id);
+    const sample = members.find((member) => demoUsernames[member.user_id]);
+    return sample ? demoAssignmentFor(sample) : undefined;
+  });
+  const telegramUsernames = params.has('profiles') ? demoUsernames : undefined;
   const [settings, setSettings] = useState(() => entry ? getDemoSettings(entry.room.id) : {});
   const [invitation, setInvitation] = useState(() => entry ? getDemoInvitation(entry.room.id) : null);
   const photoUrls = useRef(new Set<string>());
@@ -132,16 +163,7 @@ function RoomDemo() {
     if (!recipient) {
       const target = participants.find((member) => member.id !== self.id);
       if (!target) return;
-      const revealed: Recipient = {
-        recipient: { id: target.user_id, display_name: target.display_name },
-        wishlist: target.wishlist_filled ? {
-          comment: defaultComment,
-          items: initialItems.map((item, index) => index ? { ...item, url: 'https://example.com/board-game' }
-            : { ...item, comment: 'Фантастика или красивое издание' }),
-        } : { comment: null, items: [] },
-        gift_ready: false,
-        revealed_at: new Date().toISOString(),
-      };
+      const revealed = demoAssignmentFor(target);
       setRecipient(revealed);
       setDemoAssignment(room.id, revealed);
     }
@@ -202,6 +224,7 @@ function RoomDemo() {
         <MembersScreen
           room={room}
           members={roomMembers}
+          telegramUsernames={telegramUsernames}
           onBack={() => show('waiting')}
           onRemove={(id) => setMembers((current) => current.filter((member) => member.id !== id))}
           onRoleChange={(id, role) => setMembers((current) => current.map((member) => member.id === id ? { ...member, role } : member))}
@@ -217,21 +240,23 @@ function RoomDemo() {
           }} />
       ) : view === 'invitation' && (room.capabilities.rotate_invitation || room.capabilities.revoke_invitation) ? (
         <RoomInvitationScreen invitation={invitation} onBack={() => show('waiting')}
-          onCopy={(code) => navigator.clipboard.writeText(code)}
-          onShare={navigator.share ? (code) => navigator.share({ text: code }) : undefined}
+          onCopy={copyUrl}
+          onShare={shareUrl}
           onRotate={room.capabilities.rotate_invitation ? () => setAction('rotate') : undefined}
           onRevoke={room.capabilities.revoke_invitation ? () => setAction('revoke') : undefined}
         />
       ) : view === 'draw' && room.capabilities.reveal_recipient ? (
         <DrawCelebration roomName={room.name} onOpen={reveal} onLater={() => show('waiting')} />
       ) : view === 'recipient' && recipient ? (
-        <RecipientScreen room={room} data={recipient} onBack={() => show('waiting')} />
+        <RecipientScreen room={room} data={recipient}
+          telegramUsername={telegramUsernames?.[recipient.recipient.id]} onBack={() => show('waiting')} />
       ) : !registering || hostView ? (
         <PlayRoomScreen
           room={room}
           onBack={() => location.assign('/rooms')}
           onInvite={room.capabilities.rotate_invitation || room.capabilities.revoke_invitation ? () => show('invitation') : undefined}
           onSettings={room.capabilities.edit_settings ? () => show('settings') : undefined}
+          onParticipationChange={saveParticipation}
           onStart={() => setAction(participates ? 'start' : 'participation')}
           onWishes={openWishes}
           onMembers={() => show('members')}
@@ -260,7 +285,7 @@ function RoomDemo() {
         <RoomConfirmation title="Не хочешь участвовать?" lead="Ты пока только организатор. Хочешь тоже стать Тайным Сантой и получить подарок?"
           note="После жеребьёвки изменить состав участников уже нельзя."
           action="Да, я участвую" onClose={() => setAction(undefined)} onConfirm={() => {
-            setParticipates(true);
+            saveParticipation(true);
             setAction('start');
           }}>
           <ActionButton variant="text" onClick={() => setAction('start')}>Продолжить без участия</ActionButton>

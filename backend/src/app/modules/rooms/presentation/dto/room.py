@@ -22,7 +22,7 @@ def validate_room_name(value: str) -> str:
 
 RoomName = Annotated[
     str,
-    StringConstraints(strip_whitespace=True, min_length=1, max_length=30),
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=15),
     AfterValidator(validate_room_name),
 ]
 Budget = Annotated[float, Field(ge=0, allow_inf_nan=False, strict=True)]
@@ -83,6 +83,7 @@ class Membership(BaseModel):
     participates: bool
     status: MembershipStatus
     wishlist_filled: bool
+    telegram_username: str | None = None
 
     @classmethod
     def from_domain(cls, member: RoomMember) -> Self:
@@ -94,6 +95,7 @@ class Membership(BaseModel):
             participates=member.participates,
             status=member.status,
             wishlist_filled=member.wishlist_filled,
+            telegram_username=member.telegram_username,
         )
 
 

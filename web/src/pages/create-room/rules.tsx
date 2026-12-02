@@ -1,3 +1,4 @@
+import { useId, useRef } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 
 import type { components } from '../../shared/api';
@@ -11,6 +12,7 @@ import giftBow from '../../shared/assets/create-room/choice-gift-bow.svg';
 import letter from '../../shared/assets/create-room/choice-letter.svg';
 import checked from '../../shared/assets/create-room/choice-selected.svg';
 import unchecked from '../../shared/assets/create-room/choice-unselected.svg';
+import { exchangeTypeLabels } from '../../shared/lib/room-format';
 import { ActionButton, NextButton } from '../../shared/ui';
 import styles from './create-room.module.css';
 
@@ -23,8 +25,8 @@ export type RulesDraft = {
 };
 
 const options = [
-  { value: 'together', title: 'Вместе на празднике', description: 'Соберитесь и обменяйтесь подарками.' },
-  { value: 'secret', title: 'Тайное вручение', description: 'Оставьте подарок незаметно. Сохраните интригу.' },
+  { value: 'together', title: exchangeTypeLabels.together, description: 'Соберитесь вместе и вручите подарки лично.' },
+  { value: 'secret', title: exchangeTypeLabels.secret, description: 'Оставьте подарок так, чтобы получатель нашёл его сам.' },
 ] as const;
 
 const dateFormat = new Intl.DateTimeFormat('ru-RU', {
@@ -33,7 +35,8 @@ const dateFormat = new Intl.DateTimeFormat('ru-RU', {
 
 function parseBudget(value: string) {
   const normalized = value.replace(/\s/g, '').replace(',', '.');
-  return normalized === '' ? null : Number(normalized);
+  if (!normalized) return null;
+  return /^\d+(?:\.\d+)?$/.test(normalized) ? Number(normalized) : NaN;
 }
 
 export function RuleHeading({ icon, title, caption, id }: { icon: string; title: string; caption: string; id: string }) {
@@ -58,12 +61,13 @@ export function ExchangeOptionArt({ value }: { value: Settings['exchange_type'] 
   );
 }
 
-export function RulesForm({ draft, onChange, onNext, error, onError, pending, heading, submitLabel, currency = 'RUB' }: {
+export function RulesForm({ draft, onChange, onNext, error, onError, canFixError, pending, heading, submitLabel, currency = 'RUB' }: {
   draft: RulesDraft;
   onChange: (draft: RulesDraft) => void;
   onNext: (settings: Settings) => void;
   error: string;
   onError: (message: string) => void;
+  canFixError?: boolean;
   pending: boolean;
   heading?: ReactNode;
   submitLabel?: string;
@@ -71,6 +75,15 @@ export function RulesForm({ draft, onChange, onNext, error, onError, pending, he
 }) {
   const currencyFormat = new Intl.NumberFormat('ru-RU', { style: 'currency', currency });
   const symbol = currencyFormat.formatToParts(0).find((part) => part.type === 'currency')?.value ?? currency;
+  const budgetHint = useId();
+  const budgetStart = useRef<HTMLInputElement>(null);
+  const min = parseBudget(draft.min);
+  const max = parseBudget(draft.max);
+  const invalidMin = min !== null && !Number.isFinite(min);
+  const invalidMax = max !== null && !Number.isFinite(max);
+  const inverted = min !== null && max !== null && min > max && !invalidMin && !invalidMax;
+  const budgetError = invalidMin || invalidMax ? 'Укажи бюджет числом от нуля.'
+    : inverted ? 'Минимальный бюджет должен быть не больше максимального.' : '';
   const update = (patch: Partial<RulesDraft>) => {
     onError('');
     onChange({ ...draft, ...patch });
@@ -78,18 +91,7 @@ export function RulesForm({ draft, onChange, onNext, error, onError, pending, he
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending) return;
-    const min = parseBudget(draft.min);
-    const max = parseBudget(draft.max);
-    if ((min !== null && (!Number.isFinite(min) || min < 0))
-      || (max !== null && (!Number.isFinite(max) || max < 0))) {
-      onError('Укажи бюджет числом от нуля.');
-      return;
-    }
-    if (min !== null && max !== null && min > max) {
-      onError('Минимальный бюджет должен быть не больше максимального.');
-      return;
-    }
+    if (pending || budgetError) return;
     onNext({ budget_min: min, budget_max: max, currency, exchange_date: draft.date || null, exchange_type: draft.exchangeType });
   }
 
@@ -99,9 +101,10 @@ export function RulesForm({ draft, onChange, onNext, error, onError, pending, he
       <section className={styles.ruleGroup} aria-labelledby="create-budget">
         <RuleHeading id="create-budget" icon={coins} title="Стоимость подарка" caption="Укажи примерный бюджет" />
         <div className={styles.budgets}>
-          <label><span aria-hidden="true">от</span><input aria-label="Минимальный бюджет" inputMode="decimal" value={draft.min} onChange={(event) => update({ min: event.target.value })} /><span aria-hidden="true">{symbol}</span></label>
-          <label><span aria-hidden="true">до</span><input aria-label="Максимальный бюджет" inputMode="decimal" value={draft.max} onChange={(event) => update({ max: event.target.value })} /><span aria-hidden="true">{symbol}</span></label>
+          <label><span aria-hidden="true">от</span><input ref={budgetStart} aria-label="Минимальный бюджет" aria-invalid={invalidMin || inverted} aria-describedby={invalidMin || inverted ? budgetHint : undefined} inputMode="decimal" value={draft.min} onChange={(event) => update({ min: event.target.value })} /><span aria-hidden="true">{symbol}</span></label>
+          <label><span aria-hidden="true">до</span><input aria-label="Максимальный бюджет" aria-invalid={invalidMax || inverted} aria-describedby={invalidMax || inverted ? budgetHint : undefined} inputMode="decimal" value={draft.max} onChange={(event) => update({ max: event.target.value })} /><span aria-hidden="true">{symbol}</span></label>
         </div>
+        {budgetError && <p className={styles.error} id={budgetHint} role="alert">{budgetError}</p>}
       </section>
       <section className={styles.ruleGroup} aria-labelledby="create-date">
         <RuleHeading id="create-date" icon={date} title="Дата обмена" caption="Когда планируется вручение подарков?" />
@@ -126,8 +129,14 @@ export function RulesForm({ draft, onChange, onNext, error, onError, pending, he
         })}
       </section>
       {error && <p className={styles.error} role="alert">{error}</p>}
-      {submitLabel ? <ActionButton type="submit" disabled={pending}>{submitLabel}</ActionButton>
-        : <NextButton pendingLabel={pending ? 'Создаём…' : undefined} />}
+      {error && canFixError && (
+        <ActionButton variant="text" onClick={() => {
+          onError('');
+          budgetStart.current?.focus();
+        }}>Исправить данные</ActionButton>
+      )}
+      {submitLabel ? <ActionButton type="submit" disabled={pending || Boolean(budgetError)}>{submitLabel}</ActionButton>
+        : <NextButton disabled={Boolean(budgetError)} pendingLabel={pending ? 'Создаём…' : undefined} />}
     </form>
   );
 }

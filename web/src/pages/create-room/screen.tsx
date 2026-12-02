@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 
+import { ApiError, apiMessage } from '../../shared/api';
 import type { components } from '../../shared/api';
 import inviteThread from '../../shared/assets/create-room/invite-thread.svg';
 import rulesThread from '../../shared/assets/create-room/rules-thread.svg';
@@ -8,6 +9,7 @@ import people from '../../shared/assets/create-room/people-icon.svg';
 import ticket from '../../shared/assets/create-room/invite-ticket.svg';
 import ticketStar from '../../shared/assets/create-room/invite-ticket-star.svg';
 import { MAX_ROOM_NAME_LENGTH } from '../../shared/lib/room-format';
+import { bindTelegramBack } from '../../shared/platform';
 import { ActionButton, ArtScreen, DisplayTitle, Field, NextButton, StepNavigation, Switch } from '../../shared/ui';
 import { CreateRoomArtwork } from './artwork';
 import { RuleHeading, RulesForm } from './rules';
@@ -32,8 +34,8 @@ const upperThreads = {
 
 export function InvitationCard({ invitation, onShare, onCopy, onDone, doneLabel = 'Готово', hasSeparator = true }: {
   invitation: Invitation;
-  onShare?: (code: string) => Promise<void>;
-  onCopy: (code: string) => Promise<void>;
+  onShare?: (url: string) => Promise<void>;
+  onCopy: (url: string) => Promise<void>;
   onDone: () => void;
   doneLabel?: string;
   hasSeparator?: boolean;
@@ -41,7 +43,7 @@ export function InvitationCard({ invitation, onShare, onCopy, onDone, doneLabel 
   const [message, setMessage] = useState('');
   async function share() {
     try {
-      if (onShare) await onShare(invitation.code);
+      if (onShare) await onShare(invitation.share_url);
       else await copy();
     } catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError')) setMessage('Не удалось поделиться приглашением.');
@@ -49,10 +51,10 @@ export function InvitationCard({ invitation, onShare, onCopy, onDone, doneLabel 
   }
   async function copy() {
     try {
-      await onCopy(invitation.code);
-      setMessage('Код скопирован.');
+      await onCopy(invitation.share_url);
+      setMessage('Ссылка скопирована.');
     } catch {
-      setMessage('Не удалось скопировать код.');
+      setMessage('Не удалось скопировать ссылку.');
     }
   }
   return (
@@ -68,7 +70,7 @@ export function InvitationCard({ invitation, onShare, onCopy, onDone, doneLabel 
       </div>
       <ActionButton variant="shareCompact" onClick={share}>Поделиться приглашением</ActionButton>
       {hasSeparator && <div className={styles.separator}>или</div>}
-      <ActionButton variant="copy" onClick={copy}>Скопировать код</ActionButton>
+      <ActionButton variant="copy" onClick={copy}>Скопировать ссылку</ActionButton>
       <ActionButton onClick={onDone}>{doneLabel}</ActionButton>
       {message && <p className={styles.hint} role="status">{message}</p>}
     </section>
@@ -81,18 +83,19 @@ export function CreateRoomFlow({
   initialDraft: CreateRoomDraft;
   initialStep?: 1 | 2;
   initialInvitation?: Invitation;
-  createRoom: (request: Request) => Promise<Invitation>;
+  createRoom: (request: Request) => Promise<Invitation | null>;
   onExit: () => void;
-  onShare?: (code: string) => Promise<void>;
-  onCopy: (code: string) => Promise<void>;
+  onShare?: (url: string) => Promise<void>;
+  onCopy: (url: string) => Promise<void>;
 }) {
   const [draft, setDraft] = useState(initialDraft);
   const [step, setStep] = useState<1 | 2 | 3>(initialInvitation ? 3 : initialStep);
   const [invitation, setInvitation] = useState(initialInvitation);
   const [error, setError] = useState('');
+  const [canFixError, setCanFixError] = useState(false);
   const [pending, setPending] = useState(false);
 
-  function back() {
+  const back = useCallback(() => {
     if (pending) return;
     if (step === 2) {
       setError('');
@@ -100,7 +103,8 @@ export function CreateRoomFlow({
     } else {
       onExit();
     }
-  }
+  }, [onExit, pending, step]);
+  useEffect(() => bindTelegramBack(back), [back]);
 
   function goToRules(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -113,10 +117,14 @@ export function CreateRoomFlow({
     setError('');
     try {
       const result = await createRoom({ name: draft.name.trim(), participates: draft.participates, settings });
+      if (!result) return;
       setInvitation(result);
       setStep(3);
-    } catch {
-      setError('Не удалось создать комнату. Попробуй ещё раз.');
+    } catch (error) {
+      const invalid = error instanceof ApiError && error.status === 422;
+      setCanFixError(invalid);
+      setError(invalid ? 'Проверь название, бюджет и дату обмена.'
+        : apiMessage(error, 'Не удалось завершить создание комнаты. Попробуй ещё раз.'));
     } finally {
       setPending(false);
     }
@@ -151,7 +159,7 @@ export function CreateRoomFlow({
             <NextButton disabled={!draft.name.trim()} />
           </form>
         )}
-        {step === 2 && <RulesForm draft={draft.rules} onChange={(rules) => setDraft({ ...draft, rules })} onNext={submitRoom} pending={pending} error={error} onError={setError} />}
+        {step === 2 && <RulesForm draft={draft.rules} onChange={(rules) => setDraft({ ...draft, rules })} onNext={submitRoom} pending={pending} error={error} onError={setError} canFixError={canFixError} />}
         {step === 3 && invitation && <InvitationCard invitation={invitation} onShare={onShare} onCopy={onCopy} onDone={onExit} />}
       </div>
     </ArtScreen>

@@ -4,7 +4,9 @@ from .assignment_state import AssignmentState
 from .bot_session_request import BotSessionRequest
 from .bot_session_response import BotSessionResponse
 from .bot_session_response_token_type import BotSessionResponseTokenType
+from .broadcast_audience import BroadcastAudience
 from .capabilities import Capabilities
+from .confirm_broadcast_request import ConfirmBroadcastRequest
 from .create_room_request import CreateRoomRequest
 from .error import Error
 from .exchange_type import ExchangeType
@@ -18,6 +20,15 @@ from .media import Media
 from .membership import Membership
 from .membership_status import MembershipStatus
 from .participation_request import ParticipationRequest
+from .publication_content import PublicationContent
+from .publication_content_entities_item import PublicationContentEntitiesItem
+from .publication_content_link_preview_options_type_0 import (
+    PublicationContentLinkPreviewOptionsType0,
+)
+from .publication_request import PublicationRequest
+from .publication_request_kind import PublicationRequestKind
+from .publication_view import PublicationView
+from .publication_view_kind import PublicationViewKind
 from .revealed_assignment import RevealedAssignment
 from .role import Role
 from .room_detail import RoomDetail
@@ -43,7 +54,9 @@ __all__ = (
     "BotSessionRequest",
     "BotSessionResponse",
     "BotSessionResponseTokenType",
+    "BroadcastAudience",
     "Capabilities",
+    "ConfirmBroadcastRequest",
     "CreateRoomRequest",
     "Error",
     "ExchangeType",
@@ -57,6 +70,13 @@ __all__ = (
     "Membership",
     "MembershipStatus",
     "ParticipationRequest",
+    "PublicationContent",
+    "PublicationContentEntitiesItem",
+    "PublicationContentLinkPreviewOptionsType0",
+    "PublicationRequest",
+    "PublicationRequestKind",
+    "PublicationView",
+    "PublicationViewKind",
     "RevealedAssignment",
     "Role",
     "RoomDetail",

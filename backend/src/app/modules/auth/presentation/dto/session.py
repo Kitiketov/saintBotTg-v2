@@ -13,6 +13,7 @@ class TelegramLoginRequest(BaseModel):
 class BotSessionRequest(BaseModel):
     telegram_user_id: Annotated[str, Field(pattern=r"^[0-9]+$")]
     display_name: str = ""
+    username: str | None = None
 
     @field_validator("telegram_user_id")
     @classmethod

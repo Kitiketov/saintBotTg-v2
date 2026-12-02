@@ -19,6 +19,7 @@ import memberActions from '../src/shared/assets/room/member-actions.svg';
 import people from '../src/shared/assets/room/people-24.svg';
 import rowArrow from '../src/shared/assets/rooms/row-arrow.svg';
 import { ExchangeOptionArt } from '../src/pages/create-room/rules';
+import { exchangeTypeLabels } from '../src/shared/lib/room-format';
 
 const icons: {
   label: string;
@@ -61,7 +62,7 @@ export function IconGallery() {
             <div className="icon-samples">
               <span className="icon-sample"><ExchangeOptionArt value="together" /></span>
             </div>
-            <figcaption>Вместе на празднике</figcaption>
+            <figcaption>{exchangeTypeLabels.together}</figcaption>
           </figure>
         </li>
         <li>
@@ -69,7 +70,7 @@ export function IconGallery() {
             <div className="icon-samples">
               <span className="icon-sample"><ExchangeOptionArt value="secret" /></span>
             </div>
-            <figcaption>Тайное вручение</figcaption>
+            <figcaption>{exchangeTypeLabels.secret}</figcaption>
           </figure>
         </li>
       </ul>

@@ -13,6 +13,7 @@ from app.core.config import Settings
 from app.infrastructure.observability.metrics import Metrics
 from app.modules.auth.presentation.routers.session import router as auth_router
 from app.modules.media.presentation.routers.media import router as media_router
+from app.modules.notifications.presentation.publications import router as publications_router
 from app.modules.rooms.presentation.routers.draw import router as draw_router
 from app.modules.rooms.presentation.routers.invitation import router as invitation_router
 from app.modules.rooms.presentation.routers.membership import router as membership_router
@@ -43,6 +44,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(RequestMiddleware, metrics=container.get(Metrics))
     app.include_router(health_router)
     app.include_router(auth_router)
+    app.include_router(publications_router)
     app.include_router(users_router)
     app.include_router(invitation_router)
     app.include_router(membership_router)

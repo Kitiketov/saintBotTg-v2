@@ -54,7 +54,7 @@ async def create_room(
     room = await handler.execute(
         actor.user, body.name, body.participates, body.settings.to_domain()
     )
-    return RoomDetail.from_room(room, actor.user.id, settings.bot_username is not None)
+    return RoomDetail.from_room(room, actor.user.id, settings.sharing_enabled)
 
 
 @router.get("/rooms/{room_id}", operation_id="get_room", tags=["Rooms"])
@@ -65,7 +65,7 @@ async def get_room(
     handler: Annotated[GetRoom, Depends(inject(GetRoom))],
 ) -> RoomDetail:
     room = await handler.execute(actor.user.id, room_id)
-    return RoomDetail.from_room(room, actor.user.id, settings.bot_username is not None)
+    return RoomDetail.from_room(room, actor.user.id, settings.sharing_enabled)
 
 
 @router.patch("/rooms/{room_id}", operation_id="update_room", tags=["Rooms"])
@@ -83,7 +83,7 @@ async def update_room(
         body.get("name"),
         updated_settings.to_domain() if updated_settings is not None else None,
     )
-    return RoomDetail.from_room(room, actor.user.id, settings.bot_username is not None)
+    return RoomDetail.from_room(room, actor.user.id, settings.sharing_enabled)
 
 
 @router.post("/rooms/{room_id}/complete", operation_id="complete_room", tags=["Rooms"])
@@ -94,7 +94,7 @@ async def complete_room(
     handler: Annotated[CompleteRoom, Depends(inject(CompleteRoom))],
 ) -> RoomDetail:
     room = await handler.execute(actor.user.id, room_id)
-    return RoomDetail.from_room(room, actor.user.id, settings.bot_username is not None)
+    return RoomDetail.from_room(room, actor.user.id, settings.sharing_enabled)
 
 
 @router.post("/rooms/{room_id}/cancel", operation_id="cancel_room", tags=["Rooms"])
@@ -105,4 +105,4 @@ async def cancel_room(
     handler: Annotated[CancelRoom, Depends(inject(CancelRoom))],
 ) -> RoomDetail:
     room = await handler.execute(actor.user.id, room_id)
-    return RoomDetail.from_room(room, actor.user.id, settings.bot_username is not None)
+    return RoomDetail.from_room(room, actor.user.id, settings.sharing_enabled)

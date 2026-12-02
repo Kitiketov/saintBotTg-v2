@@ -10,9 +10,12 @@ from app.modules.notifications.application.ports.jobs import JobQueue
 from app.modules.notifications.domain.job import Delivery, Event, Job, JobStatus
 from app.modules.notifications.infrastructure.persistence.models import (
     NotificationJobModel,
+    PublicationModel,
     TelegramChannelModel,
     TelegramDispatchModel,
 )
+from app.modules.notifications.infrastructure.persistence.publications import finish_recipient
+from app.modules.rooms.infrastructure.persistence.models import RoomModel
 
 MAX_ATTEMPTS = 8
 LEASE_TIME = timedelta(seconds=60)
@@ -37,7 +40,8 @@ class SqlAlchemyJobQueue(JobQueue):
             return None
 
         result = await self.session.execute(
-            select(NotificationJobModel, UserIdentityModel.provider_subject)
+            select(NotificationJobModel, UserIdentityModel.provider_subject, RoomModel.name)
+            .outerjoin(RoomModel, RoomModel.id == NotificationJobModel.room_id)
             .outerjoin(
                 UserIdentityModel,
                 and_(
@@ -70,7 +74,7 @@ class SqlAlchemyJobQueue(JobQueue):
         row = result.first()
         if row is None:
             return None
-        model, telegram_subject = row
+        model, telegram_subject, room_name = row
         if telegram_subject is None or model.attempts >= MAX_ATTEMPTS:
             model.status = JobStatus.FAILED
             model.last_error = (
@@ -78,6 +82,8 @@ class SqlAlchemyJobQueue(JobQueue):
             )
             model.lease_token = None
             model.locked_until = None
+            if model.event == Event.BROADCAST and model.publication_id is not None:
+                await finish_recipient(self.session, model.publication_id, True, now)
             return None
 
         chat_id = int(telegram_subject)
@@ -100,7 +106,31 @@ class SqlAlchemyJobQueue(JobQueue):
         model.attempts += 1
         model.lease_token = token
         model.locked_until = now + LEASE_TIME
-        return Job(model.id, model.user_id, Event(model.event), chat_id, model.attempts, token)
+        content = None
+        if model.publication_id is not None:
+            publication = await self.session.get_one(PublicationModel, model.publication_id)
+            content = (
+                publication.content
+                if model.event == Event.BROADCAST
+                else {
+                    "text": (
+                        f"Рассылка завершена. Всего: {publication.total}. "  # noqa: RUF001
+                        f"Доставлено: {publication.total - publication.failed}. "
+                        f"Не доставлено: {publication.failed}."  # noqa: RUF001
+                    )
+                }
+            )
+        return Job(
+            model.id,
+            model.user_id,
+            Event(model.event),
+            chat_id,
+            model.attempts,
+            token,
+            content=content,
+            room_id=model.room_id,
+            room_name=room_name,
+        )
 
     async def finish(self, job: Job, delivery: Delivery, now: datetime) -> bool:
         # Rate-limit feedback from Telegram applies to every worker using this bot.
@@ -129,6 +159,15 @@ class SqlAlchemyJobQueue(JobQueue):
             model.next_attempt_at = now + timedelta(seconds=max(backoff, delivery.retry_after or 0))
         else:
             model.status = JobStatus.FAILED
+
+        if (
+            model.event == Event.BROADCAST
+            and model.publication_id is not None
+            and model.status in (JobStatus.SENT, JobStatus.FAILED)
+        ):
+            await finish_recipient(
+                self.session, model.publication_id, model.status == JobStatus.FAILED, now
+            )
 
         if dispatch is not None and delivery.retry_after is not None:
             dispatch.next_send_at = max(

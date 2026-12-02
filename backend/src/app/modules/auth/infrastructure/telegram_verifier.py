@@ -61,6 +61,7 @@ class TelegramInitDataVerifier(TelegramVerifier):
                 for key in ("first_name", "last_name", "username")
                 if isinstance(user.get(key), str)
             }
+            profile.setdefault("username", "")
             display_name = clean_profile_text(
                 f"{profile.get('first_name', '')} {profile.get('last_name', '')}"
             )

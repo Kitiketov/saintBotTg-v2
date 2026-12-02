@@ -65,7 +65,10 @@ def attach_rooms(container: AppContainer, settings: Settings) -> None:
     container.share(SystemAdmins, SystemAdmins(subjects))
     container.share(
         InvitationSettings,
-        InvitationSettings(settings.telegram_bot_username, settings.invitation_ttl_seconds),
+        InvitationSettings(
+            bool(settings.telegram_bot_token or settings.telegram_bot_username),
+            settings.invitation_ttl_seconds,
+        ),
     )
     container.register(RoomsUnitOfWork, SqlAlchemyRoomsUnitOfWork)
     for use_case in USE_CASES:

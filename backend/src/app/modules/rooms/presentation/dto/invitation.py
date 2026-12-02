@@ -3,9 +3,9 @@ from typing import Annotated, Self
 
 from pydantic import AnyUrl, BaseModel, Field
 
+from app.infrastructure.telegram_links import TelegramLinks
 from app.modules.rooms.domain.entities.invitation import Invitation as DomainInvitation
 from app.modules.rooms.domain.entities.invitation import InvitationPreview as DomainPreview
-from app.modules.rooms.domain.errors import InvitationUnavailable
 from app.modules.rooms.presentation.dto.room import RoomSettings
 
 
@@ -19,12 +19,10 @@ class Invitation(BaseModel):
     expires_at: datetime | None
 
     @classmethod
-    def from_domain(cls, invitation: DomainInvitation, bot_username: str | None) -> Self:
-        if bot_username is None:
-            raise InvitationUnavailable
+    def from_domain(cls, invitation: DomainInvitation, links: TelegramLinks) -> Self:
         return cls(
             code=invitation.code,
-            share_url=AnyUrl(f"https://t.me/{bot_username}?start={invitation.code}"),
+            share_url=AnyUrl(links.app(invitation.code)),
             expires_at=invitation.expires_at,
         )
 

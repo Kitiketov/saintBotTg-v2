@@ -80,6 +80,8 @@ def test_create_update_and_cancel_room_visible_via_both_clients(client: TestClie
     invalid = {**request, "settings": {**RULES, "budget_max": 10}}
     assert client.post(ROOMS, headers=owner, json=invalid).status_code == 422
 
+    assert client.post(ROOMS, headers=owner, json={**request, "name": "a" * 16}).status_code == 422
+
     created = client.post(ROOMS, headers=owner, json=request)
     assert created.status_code == 201
     room = created.json()
@@ -100,9 +102,11 @@ def test_create_update_and_cancel_room_visible_via_both_clients(client: TestClie
     assert summary["id"] == room["id"]
     assert summary["my_membership"]["id"] == room["my_membership"]["id"]
     assert client.patch(room_url, json={"name": "Январь"}).status_code == 403
-    updated = client.patch(room_url, json={"name": "Январь"}, headers={"Origin": ORIGIN})
+    origin = {"Origin": ORIGIN}
+    assert client.patch(room_url, json={"name": "a" * 16}, headers=origin).status_code == 422
+    updated = client.patch(room_url, json={"name": "a" * 15}, headers=origin)
     assert updated.status_code == 200
-    assert client.get(room_url, headers=owner).json()["name"] == "Январь"
+    assert client.get(room_url, headers=owner).json()["name"] == "a" * 15
 
     cancelled = client.post(f"{room_url}/cancel", headers=owner)
     assert cancelled.status_code == 200
@@ -122,10 +126,12 @@ def test_invitation_rotation_and_revocation_and_admin_transfer(client: TestClien
     previous = client.get(invitation, headers=owner).json()
     code = previous["code"]
     assert re.fullmatch(r"[A-Z2-7]{8}", code)
-    assert urlsplit(previous["share_url"]).query == f"start={code}"
+    assert urlsplit(previous["share_url"]).query == f"startapp={code}"
     preview = client.get(f"/api/v1/invitations/{code.lower()}/preview", headers=guest)
     assert preview.json() == {"name": "Обмен", "settings": RULES, "can_join": True}
     assert preview.headers["Cache-Control"] == "no-store"
+    owner_preview = client.get(f"/api/v1/invitations/{code}/preview", headers=owner)
+    assert owner_preview.json() == {"name": "Обмен", "settings": RULES, "can_join": False}
     assert client.get(invitation, headers=outsider).status_code == 404
 
     rotated = client.post(f"{invitation}/rotate", headers=owner)

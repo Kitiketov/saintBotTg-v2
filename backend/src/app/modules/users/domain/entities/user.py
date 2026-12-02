@@ -6,3 +6,4 @@ from uuid import UUID
 class User:
     id: UUID
     display_name: str
+    telegram_username: str | None = None

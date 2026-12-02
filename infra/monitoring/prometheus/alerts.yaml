@@ -1,0 +1,21 @@
+groups:
+  - name: santa
+    rules:
+      - alert: SantaAPIScrapeDown
+        expr: up{job="api"} == 0
+        for: 2m
+      - alert: SantaAPIErrorRate
+        expr: |
+          (sum(rate(santa_http_requests_total{job="api",status_class="5xx"}[5m]))
+            / sum(rate(santa_http_requests_total{job="api"}[5m]))) > 0.02
+          and sum(rate(santa_http_requests_total{job="api"}[5m])) >= 1
+        for: 5m
+      - alert: SantaAPILatency
+        expr: |
+          histogram_quantile(0.95, sum by (le) (
+            rate(santa_http_request_duration_seconds_bucket{job="api",route_template=~"/api/v1/.*"}[5m])
+          )) > 1
+        for: 5m
+      - alert: SantaNotificationDelay
+        expr: max(santa_notification_oldest_pending_age_seconds{job="api"}) > 600
+        for: 5m

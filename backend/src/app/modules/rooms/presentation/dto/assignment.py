@@ -14,6 +14,7 @@ class RevealedAssignment(BaseModel):
     wishlist: Wishlist
     gift_ready: bool
     revealed_at: datetime
+    recipient_telegram_username: str | None = None
 
     @classmethod
     def from_record(cls, record: AssignmentRecord, links: MediaURL) -> Self:
@@ -22,6 +23,7 @@ class RevealedAssignment(BaseModel):
             wishlist=Wishlist.from_record(record.wishlist, links),
             gift_ready=record.gift_ready,
             revealed_at=record.revealed_at,
+            recipient_telegram_username=record.recipient.telegram_username,
         )
 
 

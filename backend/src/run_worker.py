@@ -33,9 +33,11 @@ async def clean_media(container: AppContainer) -> None:
         await asyncio.sleep(5)
 
 
-async def deliver_notifications(container: AppContainer, token: str) -> None:
+async def deliver_notifications(
+    container: AppContainer, token: str, web_origin: str | None
+) -> None:
     async with ClientSession(timeout=ClientTimeout(total=15)) as session:
-        sender = TelegramSender(token, session, container.get(Metrics))
+        sender = TelegramSender(token, session, container.get(Metrics), web_origin)
         while True:
             try:
                 uow = container.get(JobsUnitOfWork)  # type: ignore[type-abstract]
@@ -67,7 +69,11 @@ async def run(settings: Settings) -> None:
                 group.create_task(clean_media(container))
             if settings.telegram_bot_token is not None:
                 group.create_task(
-                    deliver_notifications(container, settings.telegram_bot_token.get_secret_value())
+                    deliver_notifications(
+                        container,
+                        settings.telegram_bot_token.get_secret_value(),
+                        settings.web_origin,
+                    )
                 )
     finally:
         await runner.cleanup()

@@ -12,7 +12,7 @@ from bot.api_client.generated.api.invitations import (
     rotate_invitation,
 )
 from bot.api_client.generated.models import Invitation
-from bot.handlers.common import StaleAction, chat_message
+from bot.handlers.common import StaleAction, chat_message, show_screen
 from bot.keyboards.actions import Action, Click, back, button, expand, keyboard, stop
 from bot.states.dialogs import InviteDraft
 
@@ -28,9 +28,10 @@ def invite_text(invitation: Invitation) -> str:
     return f"Код приглашения — {invitation.code}\n{invitation.share_url}"
 
 
-async def show_invitation(message: Message, room_id: UUID, invitation: Invitation) -> None:
+async def show_invitation(query: CallbackQuery, room_id: UUID, invitation: Invitation) -> None:
     share = urlencode({"url": invitation.share_url})
-    await message.answer(
+    await show_screen(
+        query,
         invite_text(invitation),
         reply_markup=keyboard(
             [
@@ -50,13 +51,13 @@ async def show_invitation(message: Message, room_id: UUID, invitation: Invitatio
 
 async def invitation(query: CallbackQuery, callback_data: Click, api: UserAPI) -> None:
     room_id = expand(callback_data.key)
-    message = chat_message(query)
     try:
         current = await invitation_for(api, room_id)
     except BackendError as error:
         if error.code != "invitation_not_found":
             raise
-        await message.answer(
+        await show_screen(
+            query,
             "Действующего приглашения сейчас нет.",
             reply_markup=keyboard(
                 [button("Создать новый код", Action.ROTATE, room_id)],
@@ -64,7 +65,7 @@ async def invitation(query: CallbackQuery, callback_data: Click, api: UserAPI) -
             ),
         )
         return
-    await show_invitation(message, room_id, current)
+    await show_invitation(query, room_id, current)
 
 
 async def rotate(query: CallbackQuery, callback_data: Click, api: UserAPI) -> None:
@@ -73,13 +74,14 @@ async def rotate(query: CallbackQuery, callback_data: Click, api: UserAPI) -> No
         lambda client: rotate_invitation.asyncio_detailed(room_id, client=client),
         Invitation,
     )
-    await show_invitation(chat_message(query), room_id, rotated)
+    await show_invitation(query, room_id, rotated)
 
 
 async def revoke(query: CallbackQuery, callback_data: Click, api: UserAPI) -> None:
     room_id = expand(callback_data.key)
     await api.command(lambda client: revoke_invitation.asyncio_detailed(room_id, client=client))
-    await chat_message(query).answer(
+    await show_screen(
+        query,
         "Приглашение отозвано.",
         reply_markup=keyboard(
             [button("Создать новый код", Action.ROTATE, room_id)],
@@ -99,7 +101,7 @@ async def begin_custom(
     await state.clear()
     await state.update_data(room_id=str(room_id))
     await state.set_state(InviteDraft.text)
-    await chat_message(query).answer("Напишите текст приглашения.", reply_markup=stop())
+    await show_screen(query, "Напишите текст приглашения.", reply_markup=stop())
 
 
 async def custom_text(message: Message, state: FSMContext) -> None:

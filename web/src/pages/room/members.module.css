@@ -111,6 +111,13 @@ div.title p {
   font: 500 13px/16px var(--font-body);
 }
 
+.profile {
+  justify-self: start;
+  color: var(--color-pine);
+  font: 600 14px/18px var(--font-body);
+  text-underline-offset: 3px;
+}
+
 .more {
   display: grid;
   flex: none;

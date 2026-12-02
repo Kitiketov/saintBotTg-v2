@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 
+import { apiMessage } from '../../shared/api';
 import type { components } from '../../shared/api';
 import { ActionButton, BottomSheet, Field, TextArea } from '../../shared/ui';
 import styles from './gift-editor.module.css';
@@ -9,11 +10,12 @@ type Item = components['schemas']['WishlistItem'];
 type Media = components['schemas']['Media'];
 type GiftRequest = components['schemas']['WishlistItemRequest'];
 
-export function GiftEditor({ item, onSave, onDelete, onClose }: {
+export function GiftEditor({ item, onSave, onDelete, onClose, onPendingChange }: {
   item?: Item;
-  onSave: (request: GiftRequest, files: ReadonlyMap<string, File>) => void;
-  onDelete: () => void;
+  onSave: (request: GiftRequest, files: ReadonlyMap<string, File>) => void | Promise<void>;
+  onDelete: () => void | Promise<void>;
   onClose: () => void;
+  onPendingChange?: (pending: boolean) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -24,6 +26,8 @@ export function GiftEditor({ item, onSave, onDelete, onClose }: {
   const [comment, setComment] = useState(item?.comment ?? '');
   const [url, setUrl] = useState(item?.url ?? '');
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     const currentDialog = dialog.current;
@@ -58,20 +62,35 @@ export function GiftEditor({ item, onSave, onDelete, onClose }: {
     setMedia((current) => current.filter((photo) => photo.id !== id));
   }
 
+  async function complete(task: () => void | Promise<void>) {
+    if (pending) return;
+    setPending(true);
+    onPendingChange?.(true);
+    setError('');
+    try {
+      await task();
+      dialog.current?.close();
+    } catch (error) {
+      setError(apiMessage(error, 'Не удалось сохранить изменения подарка.'));
+    } finally {
+      setPending(false);
+      onPendingChange?.(false);
+    }
+  }
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    onSave({
+    void complete(() => onSave({
       title: title.trim(),
       comment: comment.trim() || null,
       url: url.trim() || null,
       media_ids: media.map((photo) => photo.id),
-    }, new Map(Array.from(files.current, ([id, { file }]) => [id, file])));
-    dialog.current?.close();
+    }, new Map(Array.from(files.current, ([id, { file }]) => [id, file]))));
   }
 
   return (
-    <BottomSheet title={item ? 'Редактировать подарок' : 'Добавить подарок'} titleRef={titleRef} dialogRef={dialog} onClose={onClose}>
-      <form className={styles.form} onSubmit={submit}>
+    <BottomSheet title={item ? 'Редактировать подарок' : 'Добавить подарок'} titleRef={titleRef} dialogRef={dialog} onClose={onClose} locked={pending}>
+      <form className={styles.form} onSubmit={submit} aria-busy={pending}>
         <label className={styles.name}>
           <span>Название подарка *</span>
           <Field required pattern={'.*\\S.*'} value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Например, книга" />
@@ -99,18 +118,18 @@ export function GiftEditor({ item, onSave, onDelete, onClose }: {
           <span>Ссылка · необязательно</span>
           <Field type="url" pattern={'[Hh][Tt][Tt][Pp][Ss]?://.+'} value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://…" />
         </label>
-        <ActionButton type="submit">Сохранить</ActionButton>
+        {error && <p role="alert">{error}</p>}
+        <ActionButton type="submit" disabled={pending}>{pending ? 'Подожди…' : 'Сохранить'}</ActionButton>
         {item && (
-          <ActionButton variant="dangerOutline" onClick={() => {
+          <ActionButton variant="dangerOutline" disabled={pending} onClick={() => {
             if (!confirmDelete) {
               setConfirmDelete(true);
               return;
             }
-            dialog.current?.close();
-            onDelete();
+            void complete(onDelete);
           }}>{confirmDelete ? 'Подтвердить удаление' : 'Удалить подарок'}</ActionButton>
         )}
-        <ActionButton variant="text" className={styles.secondary} onClick={() => dialog.current?.close()}>Отмена</ActionButton>
+        <ActionButton variant="text" className={styles.secondary} disabled={pending} onClick={() => dialog.current?.close()}>Отмена</ActionButton>
       </form>
     </BottomSheet>
   );

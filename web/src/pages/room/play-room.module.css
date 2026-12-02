@@ -160,8 +160,7 @@ button.ready[aria-pressed='true'] {
 
 .celebrationTitle h1,
 .celebrationTitle p,
-.recipientTitle h1,
-.recipientTitle p {
+.recipientTitle h1 {
   margin: 0;
 }
 
@@ -196,13 +195,15 @@ button.ready[aria-pressed='true'] {
   font: 700 min(38px, 11cqw)/46px var(--font-body);
 }
 
-.celebrationTitle p,
-.recipientTitle p {
-  font: 700 17px/20px var(--font-body);
-}
-
 .celebrationTitle p {
   font: 500 18px/22px var(--font-body);
+}
+
+.recipientProfile {
+  justify-self: start;
+  color: inherit;
+  font: 600 17px/22px var(--font-body);
+  text-underline-offset: 3px;
 }
 
 .celebrationCard {

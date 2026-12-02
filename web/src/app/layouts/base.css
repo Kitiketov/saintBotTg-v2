@@ -6,3 +6,45 @@ html {
 body {
   margin: 0;
 }
+
+:root {
+  --app-viewport-height: var(--tg-viewport-stable-height, 100dvh);
+  --app-safe-top: max(env(safe-area-inset-top, 0px), var(--tg-safe-area-inset-top, 0px), var(--tg-content-safe-area-inset-top, 0px));
+  --app-safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--tg-safe-area-inset-bottom, 0px), var(--tg-content-safe-area-inset-bottom, 0px));
+  --app-safe-left: max(env(safe-area-inset-left, 0px), var(--tg-safe-area-inset-left, 0px), var(--tg-content-safe-area-inset-left, 0px));
+  --app-safe-right: max(env(safe-area-inset-right, 0px), var(--tg-safe-area-inset-right, 0px), var(--tg-content-safe-area-inset-right, 0px));
+}
+
+.app-status {
+  box-sizing: border-box;
+  width: min(100% - 32px, 390px);
+  margin: max(24px, var(--app-safe-top)) auto 16px;
+  padding: 18px;
+  border-radius: 20px;
+  background: var(--color-paper);
+  color: var(--color-pine);
+  font: 600 16px/1.4 var(--font-body);
+}
+
+.app-status p {
+  margin: 0;
+}
+
+.app-status p + * {
+  margin-top: 12px;
+}
+
+.app-toast {
+  position: fixed;
+  z-index: 3;
+  inset: auto 16px max(16px, var(--app-safe-bottom)) 16px;
+  width: min(390px, calc(100% - 32px));
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--color-pine);
+  color: var(--color-paper);
+  font: 600 15px/1.35 var(--font-body);
+  box-shadow: 0 2px 8px #0003;
+}

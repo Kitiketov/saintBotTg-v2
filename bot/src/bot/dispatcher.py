@@ -5,7 +5,17 @@ from aiogram.types import CallbackQuery, Message
 
 from bot.api_client.backend import Backend
 from bot.config import Settings
-from bot.handlers import create, invitations, join, navigation, rooms, wishlists
+from bot.handlers import (
+    create,
+    invitations,
+    join,
+    navigation,
+    publications,
+    room_settings,
+    rooms,
+    wishlist_editor,
+    wishlists,
+)
 from bot.handlers.common import chat_message
 from bot.middlewares.context import ContextMiddleware
 
@@ -31,13 +41,17 @@ def create_dispatcher(backend: Backend, settings: Settings) -> Dispatcher:
     fallback.callback_query.register(unused_callback)
     fallback.message.register(unused_message)
     private.include_routers(
+        publications.build_router(),
         navigation.build_router(),
         join.build_router(),
         create.build_router(),
         rooms.build_router(),
+        room_settings.build_router(),
         invitations.build_router(),
+        wishlist_editor.build_router(),
         wishlists.build_router(),
         fallback,
     )
     dispatcher.include_router(private)
+    dispatcher.include_router(publications.inline_router(backend))
     return dispatcher

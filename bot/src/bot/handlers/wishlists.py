@@ -1,5 +1,7 @@
+from uuid import UUID
+
 from aiogram import F, Router
-from aiogram.types import BufferedInputFile, CallbackQuery
+from aiogram.types import BufferedInputFile, CallbackQuery, Message
 
 from bot.api_client.backend import BackendError, UserAPI
 from bot.api_client.generated.api.draw import get_recipient, reveal_recipient
@@ -10,7 +12,7 @@ from bot.api_client.generated.types import File
 from bot.config import Settings
 from bot.handlers.common import chat_message
 from bot.handlers.rooms import fetch_room, page_offset
-from bot.keyboards.actions import Action, Click, expand
+from bot.keyboards.actions import Action, Click, expand, keyboard
 from bot.keyboards.rooms import mini_app
 from bot.presenters.wishlists import show_wishlist
 
@@ -18,6 +20,41 @@ from bot.presenters.wishlists import show_wishlist
 def pages(value: str) -> tuple[int, int]:
     card, _, photo = value.partition(".")
     return page_offset(card), page_offset(photo)
+
+
+async def fetch_wishlist(api: UserAPI, room_id: UUID) -> Wishlist:
+    return await api.model(
+        lambda client: get_my_wishlist.asyncio_detailed(room_id, client=client),
+        Wishlist,
+    )
+
+
+async def show_my_wishlist(
+    target: Message | CallbackQuery,
+    room_id: UUID,
+    wishlist: Wishlist,
+    settings: Settings,
+    *,
+    editable: bool,
+    card: int = 0,
+    photo: int = 0,
+) -> None:
+    editor = (
+        mini_app(settings.web_origin, "Открыть вишлист в Mini App", room_id, "wishlist")
+        if settings.web_origin and editable
+        else None
+    )
+    await show_wishlist(
+        target,
+        room_id,
+        Action.WISHLIST,
+        "Мой вишлист",
+        wishlist,
+        item_index=card,
+        photo_offset=photo,
+        editor=editor,
+        editable=editable,
+    )
 
 
 async def my_wishlist(
@@ -28,25 +65,16 @@ async def my_wishlist(
 ) -> None:
     room_id = expand(callback_data.key)
     room = await fetch_room(api, room_id)
-    wishlist = await api.model(
-        lambda client: get_my_wishlist.asyncio_detailed(room_id, client=client),
-        Wishlist,
-    )
-    editor = (
-        mini_app(settings.web_origin, "Редактировать в Mini App", room_id, "wishlist")
-        if settings.web_origin and room.capabilities.edit_wishlist
-        else None
-    )
+    wishlist = await fetch_wishlist(api, room_id)
     card, photo = pages(callback_data.extra)
-    await show_wishlist(
-        chat_message(query),
+    await show_my_wishlist(
+        query,
         room_id,
-        Action.WISHLIST,
-        "Мой вишлист",
         wishlist,
-        item_index=card,
-        photo_offset=photo,
-        editor=editor,
+        settings,
+        card=card,
+        photo=photo,
+        editable=room.capabilities.edit_wishlist,
     )
 
 
@@ -57,15 +85,18 @@ async def recipient(query: CallbackQuery, callback_data: Click, api: UserAPI) ->
         lambda client: operation.asyncio_detailed(room_id, client=client),
         RevealedAssignment,
     )
+    username = result.recipient_telegram_username
     card, photo = pages(callback_data.extra)
     await show_wishlist(
-        chat_message(query),
+        query,
         room_id,
         Action.RECIPIENT,
-        f"Ваш получатель — {result.recipient.display_name}",
+        "Ваш получатель — ",
         result.wishlist,
         item_index=card,
         photo_offset=photo,
+        telegram_username=username if isinstance(username, str) else None,
+        recipient_name=result.recipient.display_name,
     )
 
 
@@ -82,6 +113,7 @@ async def photo(query: CallbackQuery, callback_data: Click, api: UserAPI) -> Non
     await chat_message(query).answer_photo(
         BufferedInputFile(data, filename="wishlist.jpg"),
         protect_content=True,
+        reply_markup=keyboard(),
     )
 
 

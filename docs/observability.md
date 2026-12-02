@@ -6,7 +6,7 @@
 - Never log tokens, initData, raw Telegram updates, cookies, wishlist content, recipient identities, signed URLs or secrets. Avoid user/room identifiers unless strictly needed and approved; use bounded retention.
 - Propagate X-Request-ID from trusted/generated request context between bot/API and jobs; sanitize incoming values. Return safe error codes, not stack traces.
 
-## Metrics (planned)
+## Metrics
 Prometheus scrape per process; Grafana dashboard. `Counter` names end in `_total`; histogram time in seconds. Use bounded labels only, never UUID, Telegram ID, URL or raw exception text.
 
 | Metric | Type | Labels |
@@ -30,6 +30,22 @@ Prometheus scrape per process; Grafana dashboard. `Counter` names end in `_total
 | santa_gifts_ready | gauge | none |
 
 DB-wide gauges must be collected by one exporter or otherwise deduplicated across replicas. Use standard process CPU/RSS and scrape `up`; expose `/metrics`, `/health/live`, `/health/ready` on appropriate private routes.
+
+Start the optional monitoring stack with the existing Compose environment:
+
+```sh
+docker compose --env-file infra/.env -f infra/compose.yaml -f infra/compose.monitoring.yaml up -d prometheus grafana
+```
+
+Set `SANTA_GRAFANA_ADMIN_PASSWORD` through the environment or the secret store.
+Grafana listens on loopback on port 3000 by default. Set `SANTA_GRAFANA_PORT` when needed.
+The hosted environments expose each Grafana under `/grafana/` over HTTPS in Viewer mode.
+Prometheus and both metrics endpoints stay on the private network.
+Start the optional worker with its existing
+deployment profile to populate worker panels. The dashboard aggregates duplicated
+database-wide values with `max`. Activity counts cover participating memberships
+in open rooms. Alerts evaluate in Prometheus. Configure delivery after choosing
+the production notification destination.
 
 ## Initial alerts (tune with load tests)
 - API 5xx > 2% for 5 min with meaningful traffic; p95 > 1 s for 5 min.

@@ -21,7 +21,7 @@ const entries = params.has('empty') ? [] : listDemoRooms().filter(({ room }) => 
 function RoomsDemo() {
   return (
     <RoomsScreen entries={entries} initialTab={params.has('history') ? 'history' : 'active'}
-      initiallyAdding={params.has('add')}
+      initiallyAdding={params.has('add')} documentNavigation
       onOpenRoom={(room) => location.assign('/rooms/' + encodeURIComponent(room.id))}
     />
   );
