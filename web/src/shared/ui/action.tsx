@@ -4,6 +4,7 @@ import type { LinkProps } from 'react-router';
 
 import copy from '../assets/controls/copy.svg';
 import share from '../assets/controls/share.svg';
+import shareCompact from '../assets/controls/share-compact.svg';
 import styles from './action.module.css';
 
 export type ActionVariant =
@@ -11,6 +12,7 @@ export type ActionVariant =
   | 'homeSecondary'
   | 'primary'
   | 'share'
+  | 'shareCompact'
   | 'copy'
   | 'text'
   | 'addGift'
@@ -26,6 +28,7 @@ function ActionIcon({ variant }: { variant: ActionVariant }) {
   if (variant === 'addGift') return <span aria-hidden="true" className={styles.plus}>+</span>;
   if (variant === 'copy') return <img alt="" src={copy} />;
   if (variant === 'share') return <img alt="" src={share} />;
+  if (variant === 'shareCompact') return <img alt="" src={shareCompact} />;
   return null;
 }
 

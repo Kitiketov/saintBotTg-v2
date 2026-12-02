@@ -7,12 +7,13 @@ import '../src/shared/ui/fonts.css';
 import '../src/shared/ui/tokens.css';
 import '../src/app/layouts/base.css';
 
-const exampleCode = 'Друзья_2027:1234';
+
 const params = new URLSearchParams(location.search);
+const exampleCode = params.get('code') || 'Друзья_2027:1234';
 const preview: components['schemas']['InvitationPreview'] = {
   name: params.has('long')
     ? 'СамаяДлиннаяКомнатаДляПроверкиПереноса'
-    : 'Друзья_2027',
+    : params.get('code') || 'Друзья_2027',
   can_join: !params.has('closed'),
   settings: {
     budget_min: 500,

@@ -1,0 +1,61 @@
+import { expect, test } from '@playwright/test';
+
+import { compareWithFigma } from './figma';
+
+const frames = [
+  { query: '', heading: 'СОЗДАТЬ КОМНАТУ', reference: 'create-name-97-6771.png' },
+  { query: '?rules', heading: 'ПРАВИЛА ИГРЫ', reference: 'create-rules-97-6816.png' },
+  { query: '?invite', heading: 'ПРИГЛАСИ УЧАСТНИКОВ', reference: 'create-invite-97-6879.png' },
+];
+
+for (const { query, heading, reference } of frames) {
+  test(`matches the Figma room creation frame: ${heading}`, async ({ page }, testInfo) => {
+    await page.goto('/dev/create-room.html' + query);
+    await expect(page.getByRole('heading', { name: heading })).toBeVisible();
+    await compareWithFigma(page, testInfo, reference, 0.012);
+  });
+}
+
+test('creates an invitation after correcting the budget and preserving the draft', async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/');
+  await page.getByRole('link', { name: 'СОЗДАТЬ КОМНАТУ' }).click();
+  await expect(page).toHaveURL(/\/dev\/create-room\.html$/);
+
+  const next = page.getByRole('button', { name: /Далее/ });
+  const name = page.getByRole('textbox', { name: 'Название комнаты' });
+  await name.clear();
+  await expect(next).toBeDisabled();
+  await name.fill('Наша комната');
+
+  const participation = page.getByRole('switch', { name: 'Я тоже участвую' });
+  await participation.check();
+  await next.click();
+  await page.getByRole('button', { name: 'Назад' }).click();
+  await expect(name).toHaveValue('Наша комната');
+  await expect(participation).toBeChecked();
+  await next.click();
+
+  const min = page.getByRole('textbox', { name: 'Минимальный бюджет' });
+  await min.fill('2000');
+  await next.click();
+  await expect(page.getByRole('alert')).toContainText('Минимальный бюджет');
+
+  await min.fill('500,50');
+  await page.getByRole('textbox', { name: 'Дата обмена', exact: true }).fill('2027-12-30');
+  const secret = page.getByRole('radio', { name: 'Тайное вручение' });
+  await secret.check();
+  await expect(secret).toBeChecked();
+  await next.click();
+
+  const code = page.locator('code');
+  await expect(code).toHaveText('НАША КОМНАТА');
+  const copy = page.getByRole('button', { name: 'Скопировать код' });
+  await copy.scrollIntoViewIfNeeded();
+  await expect(copy).toBeInViewport();
+  await copy.click();
+  await expect(page.getByRole('status')).toHaveText('Код скопирован.');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('НАША КОМНАТА');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

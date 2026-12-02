@@ -12,6 +12,7 @@ const actions: Record<ActionVariant, string> = {
   homeSecondary: 'ПРИСОЕДИНИТЬСЯ',
   primary: 'Далее',
   share: 'Поделиться приглашением',
+  shareCompact: 'Поделиться приглашением',
   copy: 'Скопировать код',
   text: 'Пропустить',
   addGift: 'Добавить подарок',

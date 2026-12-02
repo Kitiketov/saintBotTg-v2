@@ -56,7 +56,8 @@
   gap: 12px;
 }
 
-.share {
+.share,
+.shareCompact {
   min-height: 52px;
   border-radius: 18.72px;
   background: var(--color-share-red);
@@ -97,4 +98,12 @@
   border-radius: 23.04px;
   color: var(--color-action-red);
   font-size: 22px;
+}
+
+.shareCompact {
+  min-height: 44.72px;
+  gap: 10.32px;
+  padding-inline: 15.48px;
+  border-radius: 16.099px;
+  font-size: 17.2px;
 }

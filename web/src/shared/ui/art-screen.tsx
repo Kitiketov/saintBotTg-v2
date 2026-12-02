@@ -7,14 +7,22 @@ import styles from './art-screen.module.css';
 
 type ArtScreenProps = PropsWithChildren<{
   hasUpperThread?: boolean;
+  upperThreadArt?: { src: string; width: number; leftPercent: number };
 }>;
 
-export function ArtScreen({ children, hasUpperThread = false }: ArtScreenProps) {
+export function ArtScreen({ children, hasUpperThread = false, upperThreadArt }: ArtScreenProps) {
   return (
     <main className={styles.screen}>
-      {hasUpperThread && (
+      {(hasUpperThread || upperThreadArt) && (
         <div className={styles.upper} aria-hidden="true">
-          <img src={upperThread} alt="" />
+          <img
+            src={upperThreadArt?.src ?? upperThread}
+            style={upperThreadArt && {
+              width: `${upperThreadArt.width / 426 * 100}%`,
+              left: `${upperThreadArt.leftPercent}%`,
+            }}
+            alt=""
+          />
         </div>
       )}
       <div className={styles.footer} aria-hidden="true">

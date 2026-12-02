@@ -29,3 +29,8 @@
   line-height: 20px;
   translate: 0 1px;
 }
+
+.title p[data-size='regularCompact'] {
+  font-size: 17px;
+  line-height: 21px;
+}

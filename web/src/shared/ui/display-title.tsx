@@ -3,7 +3,7 @@ import styles from './display-title.module.css';
 type DisplayTitleProps = {
   lines: readonly string[];
   caption: string;
-  captionSize?: 'regular' | 'small';
+  captionSize?: 'regular' | 'small' | 'regularCompact';
 };
 
 export function DisplayTitle({ lines, caption, captionSize = 'regular' }: DisplayTitleProps) {
