@@ -6,7 +6,13 @@ from aiogram.types import CallbackQuery, Message, MessageEntity
 
 from bot.api_client.backend import UserAPI
 from bot.api_client.generated.api.draw import set_gift_ready, start_draw
-from bot.api_client.generated.api.memberships import list_members, remove_member, set_participation
+from bot.api_client.generated.api.memberships import (
+    demote_admin,
+    list_members,
+    promote_member,
+    remove_member,
+    set_participation,
+)
 from bot.api_client.generated.api.notifications import request_reminder
 from bot.api_client.generated.api.rooms import (
     cancel_room,
@@ -22,6 +28,7 @@ from bot.api_client.generated.models import (
     ListRoomsScope,
     Membership,
     ParticipationRequest,
+    Role,
     RoomDetail,
     RoomSummary,
 )
@@ -108,23 +115,31 @@ async def rules_button(query: CallbackQuery, callback_data: Click, api: UserAPI)
     await show_screen(query, f"{room.name}\n\n{rules(room.settings)}", reply_markup=back(room.id))
 
 
+async def fetch_members(api: UserAPI, room_id: UUID) -> list[Membership]:
+    return await api.list_of(
+        lambda client: list_members.asyncio_detailed(room_id, client=client), Membership
+    )
+
+
 async def members(query: CallbackQuery, callback_data: Click, api: UserAPI) -> None:
     room_id = expand(callback_data.key)
     room = await fetch_room(api, room_id)
     action = callback_data.action
     removing = action == Action.REMOVE_SELECT
-    if removing and not room.capabilities.manage_members:
+    managing_admins = action == Action.ADMINS
+    if (removing and not room.capabilities.manage_members) or (
+        managing_admins and not room.capabilities.manage_admins
+    ):
         await show_screen(
             query, "Состав комнаты сейчас закрыт для изменений.", reply_markup=back(room_id)
         )
         return
     offset = page_offset(callback_data.extra)
-    result = await api.list_of(
-        lambda client: list_members.asyncio_detailed(room_id, client=client),
-        Membership,
-    )
-    if removing:
+    result = await fetch_members(api, room_id)
+    if removing or managing_admins:
         result = [member for member in result if member.id != room.my_membership.id]
+    if removing:
+        result = [member for member in result if member.role != Role.ADMIN]
     page = result[offset : offset + PAGE_SIZE]
     entities: list[MessageEntity] = []
     if removing:
@@ -132,6 +147,24 @@ async def members(query: CallbackQuery, callback_data: Click, api: UserAPI) -> N
             [button(member.display_name[:55], Action.REMOVE, room_id, member.id)] for member in page
         ]
         text = "Выберите участника для удаления." if page else "Участники для удаления не найдены."
+    elif managing_admins:
+        rows = [
+            [
+                button(
+                    f"{member.display_name[:50]} · "
+                    f"{'админ' if member.role == Role.ADMIN else 'участник'}",
+                    Action.ADMIN_DEMOTE if member.role == Role.ADMIN else Action.ADMIN_PROMOTE,
+                    room_id,
+                    member.id,
+                )
+            ]
+            for member in page
+        ]
+        text = (
+            "Выберите, кому назначить или снять права администратора."
+            if page
+            else "В комнате пока нет других участников."
+        )
     else:
         rows = []
         roles = {"admin": "администратор", "member": "участник комнаты"}
@@ -145,6 +178,8 @@ async def members(query: CallbackQuery, callback_data: Click, api: UserAPI) -> N
         text = "\n".join(lines)
         if room.capabilities.manage_members:
             rows.append([button("Удалить участника", Action.REMOVE_SELECT, room_id)])
+        if room.capabilities.manage_admins:
+            rows.append([button("Администраторы", Action.ADMINS, room_id)])
     navigation = []
     if offset:
         navigation.append(button("Назад", action, room_id, str(max(0, offset - PAGE_SIZE))))
@@ -154,6 +189,53 @@ async def members(query: CallbackQuery, callback_data: Click, api: UserAPI) -> N
         rows.append(navigation)
     rows.append([button("К комнате", Action.ROOM, room_id)])
     await show_screen(query, text, entities=entities or None, reply_markup=keyboard(*rows))
+
+
+async def confirm_role(query: CallbackQuery, callback_data: Click, api: UserAPI) -> None:
+    room_id, member_id = expand(callback_data.key), expand(callback_data.extra)
+    room = await fetch_room(api, room_id)
+    if not room.capabilities.manage_admins or member_id == room.my_membership.id:
+        raise StaleAction
+    target = next(
+        (member for member in await fetch_members(api, room_id) if member.id == member_id), None
+    )
+    if target is None:
+        raise StaleAction
+    promoting = callback_data.action == Action.ADMIN_PROMOTE
+    if promoting == (target.role == Role.ADMIN):
+        raise StaleAction
+    action = Action.ADMIN_PROMOTE_CONFIRM if promoting else Action.ADMIN_DEMOTE_CONFIRM
+    question = (
+        f"Назначить «{target.display_name}» администратором?"
+        if promoting
+        else f"Снять права администратора у «{target.display_name}»?"
+    )
+    await show_screen(
+        query,
+        question,
+        reply_markup=keyboard(
+            [button("Подтвердить", action, room_id, member_id)],
+            [button("Назад", Action.ADMINS, room_id)],
+        ),
+    )
+
+
+async def change_role(query: CallbackQuery, callback_data: Click, api: UserAPI) -> None:
+    room_id, member_id = expand(callback_data.key), expand(callback_data.extra)
+    promoting = callback_data.action == Action.ADMIN_PROMOTE_CONFIRM
+    operation = promote_member.asyncio_detailed if promoting else demote_admin.asyncio_detailed
+    member = await api.model(
+        lambda client: operation(room_id, member_id, client=client), Membership
+    )
+    notice = "Права администратора выданы." if promoting else "Права администратора сняты."
+    await show_screen(
+        query,
+        f"{member.display_name}\n{notice}",
+        reply_markup=keyboard(
+            [button("Администраторы", Action.ADMINS, room_id)],
+            [button("К комнате", Action.ROOM, room_id)],
+        ),
+    )
 
 
 CONFIRMATIONS = {
@@ -266,7 +348,14 @@ def build_router() -> Router:
     router.callback_query.register(room_button, Click.filter(F.action == Action.ROOM))
     router.callback_query.register(rules_button, Click.filter(F.action == Action.RULES))
     router.callback_query.register(
-        members, Click.filter(F.action.in_({Action.MEMBERS, Action.REMOVE_SELECT}))
+        members, Click.filter(F.action.in_({Action.MEMBERS, Action.REMOVE_SELECT, Action.ADMINS}))
+    )
+    router.callback_query.register(
+        confirm_role, Click.filter(F.action.in_({Action.ADMIN_PROMOTE, Action.ADMIN_DEMOTE}))
+    )
+    router.callback_query.register(
+        change_role,
+        Click.filter(F.action.in_({Action.ADMIN_PROMOTE_CONFIRM, Action.ADMIN_DEMOTE_CONFIRM})),
     )
     router.callback_query.register(
         ask_for_confirmation, Click.filter(F.action.in_(set(CONFIRMATIONS)))

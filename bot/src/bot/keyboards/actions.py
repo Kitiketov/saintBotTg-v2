@@ -20,6 +20,14 @@ class Action(StrEnum):
     ROOM = "r"
     RULES = "rules"
     MEMBERS = "members"
+    ADMINS = "adm"
+    ADMIN_PROMOTE = "ap"
+    ADMIN_DEMOTE = "ad"
+    ADMIN_PROMOTE_CONFIRM = "apc"
+    ADMIN_DEMOTE_CONFIRM = "adc"
+    SETTINGS = "set"
+    SETTING_EDIT = "se"
+    SETTING_EXCHANGE = "sx"
     REMOVE_SELECT = "rms"
     REMOVE = "rm"
     REMOVE_CONFIRM = "rmc"
@@ -74,6 +82,10 @@ ICONS = {
     Action.JOIN_CONFIRM: "✅",
     Action.RULES: "📜",
     Action.MEMBERS: "📄",
+    Action.ADMINS: "👥",
+    Action.SETTINGS: "⚙️",
+    Action.PARTICIPATE: "🎁",
+    Action.OBSERVE: "⏸",
     Action.WISHLIST: "✨",
     Action.INVITATION: "✉️",
     Action.DRAW: "🎲",

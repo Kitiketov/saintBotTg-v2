@@ -36,8 +36,16 @@ def rules(settings: RoomSettings) -> str:
 
 
 def room_text(room: RoomDetail) -> str:
+    participation = ""
+    if room.capabilities.set_participation is True:
+        participation = (
+            "Вы участвуете в обмене."
+            if room.my_membership.participates
+            else "Вы только управляете комнатой. Можно вернуться в обмен до жеребьёвки."
+        ) + "\n\n"
     return (
         f"{room.name}\n{STATUSES[room.status]}\n\n"
+        f"{participation}"
         f"Участвуют — {room.stats.participants}\n"
         f"Вишлисты заполнены — {room.stats.wishlists_filled}\n"
         f"Подарки готовы — {room.stats.gifts_ready}"

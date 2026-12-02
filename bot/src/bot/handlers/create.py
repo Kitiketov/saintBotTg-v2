@@ -1,6 +1,4 @@
-import re
-from datetime import date, datetime
-from math import isfinite
+from datetime import date
 from secrets import token_urlsafe
 
 from aiogram import F, Router
@@ -22,6 +20,13 @@ from bot.handlers.common import StaleAction, show_screen
 from bot.keyboards.actions import Action, Click, button, keyboard, stop
 from bot.keyboards.rooms import room_keyboard
 from bot.presenters.rooms import EXCHANGE_LABELS, room_text, rules
+from bot.room_inputs import (
+    parse_budget,
+    parse_currency,
+    parse_exchange_date,
+    parse_name,
+    validate_budget_range,
+)
 from bot.states.dialogs import CreateRoomDraft
 
 
@@ -63,9 +68,10 @@ async def new_button(query: CallbackQuery, state: FSMContext) -> None:
 
 
 async def room_name(message: Message, state: FSMContext) -> None:
-    name = (message.text or "").strip()
-    if not name or len(name) > 15 or "\x00" in name:
-        await message.answer("Введите название от 1 до 15 символов.", reply_markup=stop())
+    try:
+        name = parse_name(message.text or "")
+    except ValueError as error:
+        await message.answer(str(error), reply_markup=stop())
         return
     await state.update_data(name=name)
     await state.set_state(CreateRoomDraft.participation)
@@ -87,13 +93,10 @@ async def participation(query: CallbackQuery, callback_data: Click, state: FSMCo
 
 
 async def budget(message: Message, state: FSMContext) -> None:
-    raw = (message.text or "").strip().replace(",", ".")
     try:
-        value = None if raw in {"-", "—"} else float(raw)
-        if value is not None and (not isfinite(value) or value < 0):
-            raise ValueError
-    except ValueError:
-        await message.answer("Введите неотрицательное число или прочерк.", reply_markup=stop())
+        value = parse_budget(message.text or "")
+    except ValueError as error:
+        await message.answer(str(error), reply_markup=stop())
         return
     if await state.get_state() == CreateRoomDraft.budget_min.state:
         await state.update_data(budget_min=value)
@@ -101,10 +104,11 @@ async def budget(message: Message, state: FSMContext) -> None:
         await message.answer("Введите максимальный бюджет или прочерк.", reply_markup=stop())
     else:
         minimum = (await state.get_data()).get("budget_min")
-        if minimum is not None and value is not None and value < minimum:
+        try:
+            validate_budget_range(minimum, value)
+        except ValueError as error:
             await message.answer(
-                "Максимальный бюджет должен быть не меньше минимального. "
-                "Введите максимальный бюджет заново или отправьте прочерк.",
+                f"{error} Введите максимальный бюджет заново или отправьте прочерк.",
                 reply_markup=stop(),
             )
             return
@@ -114,9 +118,10 @@ async def budget(message: Message, state: FSMContext) -> None:
 
 
 async def currency(message: Message, state: FSMContext) -> None:
-    value = (message.text or "").strip().upper()
-    if not re.fullmatch(r"[A-Z]{3}", value):
-        await message.answer("Введите код из трёх латинских букв.", reply_markup=stop())
+    try:
+        value = parse_currency(message.text or "")
+    except ValueError as error:
+        await message.answer(str(error), reply_markup=stop())
         return
     await state.update_data(currency=value)
     await state.set_state(CreateRoomDraft.date)
@@ -126,13 +131,10 @@ async def currency(message: Message, state: FSMContext) -> None:
 
 
 async def exchange_date(message: Message, state: FSMContext) -> None:
-    raw = (message.text or "").strip()
     try:
-        value = None if raw in {"-", "—"} else datetime.strptime(raw, "%d.%m.%Y").date()
-    except ValueError:
-        await message.answer(
-            "Введите существующую дату в формате ДД.ММ.ГГГГ или прочерк.", reply_markup=stop()
-        )
+        value = parse_exchange_date(message.text or "")
+    except ValueError as error:
+        await message.answer(str(error), reply_markup=stop())
         return
     await state.update_data(exchange_date=value.isoformat() if value is not None else None)
     await state.set_state(CreateRoomDraft.exchange)

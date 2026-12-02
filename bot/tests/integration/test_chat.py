@@ -428,17 +428,157 @@ async def test_room_buttons_and_mini_app_links_follow_server_capabilities(can_ma
         assert isinstance(markup, InlineKeyboardMarkup)
         buttons = {button.text: button for row in markup.inline_keyboard for button in row}
         assert ("🎲 Провести жеребьёвку" in buttons) is can_manage
-        assert ("📱 Настройки в Mini App" in buttons) is can_manage
-        assert ("📱 Администраторы в Mini App" in buttons) is can_manage
+        assert ("⚙️ Настройки комнаты" in buttons) is can_manage
+        assert ("👥 Администраторы" in buttons) is can_manage
         assert "📄 Участники" in buttons
-        if can_manage:
-            for label, screen in (
-                ("Настройки в Mini App", "settings"),
-                ("Администраторы в Mini App", "admins"),
-            ):
-                link = buttons[f"📱 {label}"].web_app
-                assert link is not None
-                assert link.url == f"https://santa.test/?room_id={ROOM_ID}&screen={screen}"
+        link = buttons["📱 Открыть комнату в Mini App"].web_app
+        assert link is not None
+        assert link.url == f"https://santa.test/?room_id={ROOM_ID}"
+
+
+@pytest.mark.asyncio
+async def test_chat_edits_room_settings_without_the_mini_app() -> None:
+    details = room()
+    caps = details["capabilities"]
+    assert isinstance(caps, dict)
+    caps["edit_settings"] = True
+    details["settings"] = {**SETTINGS, "exchange_type": "together"}
+    writes: list[dict[str, Any]] = []
+
+    def api(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/internal/v1/auth/telegram":
+            return exchange(request)
+        assert request.url.path == f"/api/v1/rooms/{ROOM_ID}"
+        if request.method == "PATCH":
+            body = json.loads(request.content)
+            writes.append(body)
+            details.update(body)
+        return httpx.Response(200, json=details)
+
+    async with chat(httpx.MockTransport(api), web_origin=None) as bot:
+        await bot.click(1001, Click(action=Action.ROOM, key=compact(ROOM_ID)).pack())
+        await bot.click(1001, bot.button("Настройки комнаты"))
+        await bot.click(1001, bot.button("Название"))
+        await bot.message(1001, "Очень длинное название")
+        assert not writes
+        await bot.message(1001, "Моя комната")
+        assert writes == [{"name": "Моя комната"}]
+        assert "Настройки комнаты «Моя комната»" in bot.recorded.messages[-1].text
+
+        await bot.click(1001, bot.button("Бюджет"))
+        await bot.message(1001, "9 0")
+        assert len(writes) == 1
+        assert "не меньше минимального" in bot.recorded.messages[-1].text
+        details["settings"] = {**SETTINGS, "currency": "EUR"}
+        await bot.message(1001, "- 100,50")
+        assert writes[-1] == {
+            "settings": {**SETTINGS, "budget_min": None, "budget_max": 100.5, "currency": "EUR"}
+        }
+
+        await bot.click(1001, bot.button("Дата обмена"))
+        await bot.message(1001, "31.11.2026")
+        assert len(writes) == 2
+        await bot.message(1001, "31.12.2026")
+        assert writes[-1]["settings"]["exchange_date"] == "2026-12-31"
+
+        await bot.click(1001, bot.button("Валюта"))
+        await bot.message(1001, "rub")
+        assert writes[-1]["settings"]["currency"] == "RUB"
+
+        await bot.click(1001, bot.button("Способ вручения"))
+        previous_choice = bot.button("Вручить на встрече")
+        await bot.click(1001, bot.button("Подложить подарок"))
+        assert writes[-1]["settings"]["exchange_type"] == "secret"
+        assert "Изменения сохранены" in bot.recorded.messages[-1].text
+        await bot.click(1001, previous_choice)
+        assert len(writes) == 5
+
+        await bot.click(
+            1001, Click(action=Action.SETTING_EDIT, key=compact(ROOM_ID), extra="name").pack()
+        )
+        await bot.message(1001, "/cancel")
+        await bot.message(1001, "Случайный текст")
+        assert len(writes) == 5
+
+
+@pytest.mark.asyncio
+async def test_chat_changes_admin_roles_only_on_confirmation() -> None:
+    room_path = f"/api/v1/rooms/{ROOM_ID}"
+    target_id = uuid4()
+    details = room()
+    owner = details["my_membership"]
+    caps = details["capabilities"]
+    assert isinstance(owner, dict) and isinstance(caps, dict)
+    caps["manage_admins"] = True
+    member = {**owner, "id": str(target_id), "display_name": "Guest", "role": "member"}
+    changes: list[str] = []
+
+    def api(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/internal/v1/auth/telegram":
+            return exchange(request)
+        if request.url.path == room_path:
+            return httpx.Response(200, json=details)
+        if request.url.path == f"{room_path}/members":
+            return httpx.Response(200, json=[owner, member])
+        assert request.url.path == f"{room_path}/admins/{target_id}"
+        changes.append(request.method)
+        if not caps["manage_admins"]:
+            return httpx.Response(403, json={"code": "forbidden", "message": "protected"})
+        member["role"] = "admin" if request.method == "PUT" else "member"
+        return httpx.Response(200, json=member)
+
+    async with chat(httpx.MockTransport(api), web_origin=None) as bot:
+        await bot.click(1001, Click(action=Action.ROOM, key=compact(ROOM_ID)).pack())
+        await bot.click(1001, bot.button("Администраторы"))
+        await bot.click(1001, bot.button("Guest · участник"))
+        assert not changes
+        assert "Назначить «Guest»" in bot.recorded.messages[-1].text
+        await bot.click(1001, bot.button("Подтвердить"))
+        assert changes == ["PUT"]
+        await bot.click(1001, bot.button("Администраторы"))
+        await bot.click(1001, bot.button("Guest · админ"))
+        assert changes == ["PUT"]
+        remove_role = bot.button("Подтвердить")
+        await bot.click(1001, remove_role)
+        assert changes == ["PUT", "DELETE"]
+        assert "Права администратора сняты" in bot.recorded.messages[-1].text
+
+        caps["manage_admins"] = False
+        await bot.click(1001, remove_role)
+        assert member["role"] == "member"
+        assert "Права администратора сняты" not in bot.recorded.messages[-1].text
+
+
+@pytest.mark.asyncio
+async def test_chat_shows_organizers_their_participation_and_how_to_return() -> None:
+    room_path = f"/api/v1/rooms/{ROOM_ID}"
+    details = room()
+    owner = details["my_membership"]
+    caps = details["capabilities"]
+    assert isinstance(owner, dict) and isinstance(caps, dict)
+    caps["set_participation"] = True
+    owner["participates"] = True
+    changes: list[bool] = []
+
+    def api(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/internal/v1/auth/telegram":
+            return exchange(request)
+        if request.url.path == room_path:
+            return httpx.Response(200, json=details)
+        assert request.url.path == f"{room_path}/participation" and request.method == "PATCH"
+        participates = json.loads(request.content)["participates"]
+        changes.append(participates)
+        owner["participates"] = participates
+        return httpx.Response(200, json=owner)
+
+    async with chat(httpx.MockTransport(api)) as bot:
+        await bot.click(1001, Click(action=Action.ROOM, key=compact(ROOM_ID)).pack())
+        assert "Вы участвуете в обмене" in bot.recorded.messages[-1].text
+        await bot.click(1001, bot.button("Приостановить участие"))
+        assert "Можно вернуться в обмен до жеребьёвки" in bot.recorded.messages[-1].text
+        await bot.click(1001, bot.button("Участвовать в обмене"))
+        assert "Вы участвуете в обмене" in bot.recorded.messages[-1].text
+        assert changes == [False, True]
 
 
 @pytest.mark.asyncio

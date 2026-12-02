@@ -234,12 +234,13 @@ async def chat(
     service: str = SERVICE,
     grafana_url: str | None = None,
     owner_id: int | None = None,
+    web_origin: str | None = ORIGIN,
 ) -> AsyncIterator[Chat]:
     settings = Settings(
         telegram_bot_token=SecretStr(BOT_TOKEN),
         bot_service_token=SecretStr(service),
         bot_backend_url=backend_url,
-        web_origin=ORIGIN,
+        web_origin=web_origin,
         grafana_url=grafana_url,
         telegram_publication_owner_id=owner_id,
     )

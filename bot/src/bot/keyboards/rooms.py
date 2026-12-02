@@ -13,7 +13,10 @@ def mini_app(
     if room_id is None:
         url = f"{origin}/"
     else:
-        url = f"{origin}/?{urlencode({'room_id': str(room_id), 'screen': screen})}"
+        params = {"room_id": str(room_id)}
+        if screen:
+            params["screen"] = screen
+        url = f"{origin}/?{urlencode(params)}"
     return InlineKeyboardButton(text=f"📱 {text}", web_app=WebAppInfo(url=url))
 
 
@@ -60,21 +63,23 @@ def room_keyboard(room: RoomDetail, origin: str | None) -> InlineKeyboardMarkup:
         rows.append(
             [
                 button(
-                    "Отключить участие в обмене" if participates else "Участвовать в обмене",
+                    "Приостановить участие" if participates else "Участвовать в обмене",
                     Action.OBSERVE if participates else Action.PARTICIPATE,
                     room.id,
                 )
             ]
         )
-    if origin and caps.edit_settings:
-        rows.append([mini_app(origin, "Настройки в Mini App", room.id, "settings")])
-    if origin and caps.manage_admins:
-        rows.append([mini_app(origin, "Администраторы в Mini App", room.id, "admins")])
+    if caps.edit_settings:
+        rows.append([button("Настройки комнаты", Action.SETTINGS, room.id)])
+    if caps.manage_admins:
+        rows.append([button("Администраторы", Action.ADMINS, room.id)])
     if caps.leave_room:
         rows.append([button("Выйти", Action.LEAVE, room.id)])
     if caps.cancel_room is True:
         rows.append([button("Отменить комнату", Action.CANCEL, room.id)])
     if caps.complete_room:
         rows.append([button("Завершить комнату", Action.COMPLETE, room.id)])
+    if origin:
+        rows.append([mini_app(origin, "Открыть комнату в Mini App", room.id)])
     rows.append([button("В меню", Action.MENU)])
     return keyboard(*rows)

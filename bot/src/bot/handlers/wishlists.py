@@ -40,7 +40,7 @@ async def show_my_wishlist(
     photo: int = 0,
 ) -> None:
     editor = (
-        mini_app(settings.web_origin, "Редактировать в Mini App", room_id, "wishlist")
+        mini_app(settings.web_origin, "Открыть вишлист в Mini App", room_id, "wishlist")
         if settings.web_origin and editable
         else None
     )
