@@ -134,7 +134,7 @@ export function CreateRoomFlow({
     <ArtScreen hasUpperThread upperThreadArt={step === 1 ? undefined : upperThreads[step]}>
       <div className={styles.flow}>
         <StepNavigation step={step} onBack={back} backDisabled={pending} />
-        <DisplayTitle {...headings[step]} captionSize={step === 1 ? 'regular' : 'regularCompact'} />
+        <DisplayTitle key={step} {...headings[step]} animate captionSize={step === 1 ? 'regular' : 'regularCompact'} />
         <CreateRoomArtwork step={step} />
         {step === 1 && (
           <form className={styles.card} onSubmit={goToRules}>

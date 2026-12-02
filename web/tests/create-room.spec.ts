@@ -20,6 +20,7 @@ const frames = [
 
 for (const { query, heading, reference, icons, tolerance = 0.012 } of frames) {
   test(`matches the Figma room creation frame: ${heading}`, async ({ page }, testInfo) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/dev/create-room.html' + query);
     await expect(page.getByRole('heading', { name: heading })).toBeVisible();
     await compareWithFigma(page, testInfo, reference, tolerance, { icons });

@@ -80,6 +80,7 @@
 .countdownStarRight {
   --star-duration: 4.5s;
   --star-delay: 1240ms;
+  --star-drift: -9px;
   right: calc(7.1 / 394 * 100%);
   width: calc(21.896 / 394 * 100%);
 }

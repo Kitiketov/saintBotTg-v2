@@ -49,6 +49,7 @@ export function HomePage() {
         <h1 className={styles.hero}>
           <img className={`${styles.logo} ${motion.title}`} src={logo} alt="Тайный Санта. Обменивайтесь подарками легко и весело" />
           <img className={styles.garland} src={garland} alt="" />
+          {decorations && !staticMotion && <Snow className={styles.upperSnow} sparse />}
         </h1>
         <NewYearCountdown />
         <div className={styles.winter} aria-hidden="true">

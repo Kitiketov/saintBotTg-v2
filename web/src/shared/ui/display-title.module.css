@@ -16,7 +16,7 @@
   word-spacing: 0.11em;
 }
 
-.title h1 span {
+.title h1 > span {
   height: 1em;
 }
 

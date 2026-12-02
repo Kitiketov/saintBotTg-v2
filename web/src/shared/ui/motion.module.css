@@ -1,4 +1,5 @@
 .title,
+.letter,
 .card {
   animation: enter var(--motion-duration) var(--motion-ease-out) var(--motion-delay) backwards;
 }
@@ -6,6 +7,13 @@
 .title {
   --motion-duration: var(--motion-title-duration);
   --motion-delay: 40ms;
+  --motion-offset: var(--motion-title-offset);
+}
+
+.letter {
+  display: inline-block;
+  --motion-duration: var(--motion-title-duration);
+  --motion-delay: calc(40ms + var(--letter-index) * var(--motion-letter-step));
   --motion-offset: var(--motion-title-offset);
 }
 
@@ -48,7 +56,7 @@
   animation: snow var(--snow-duration) linear var(--snow-delay) infinite both;
 }
 
-:where([data-motion='off']) :is(.title, .card, .star, .thread path, .snow, .flake),
+:where([data-motion='off']) :is(.title, .letter, .card, .star, .thread path, .snow, .flake),
 :where([data-decorations='off']) :is(.star, .snow, .flake) {
   animation: none;
 }
@@ -59,6 +67,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .title,
+  .letter,
   .card,
   .star,
   .thread path,
@@ -78,17 +87,17 @@
 @keyframes twinkle {
   0%, 100% {
     opacity: 1;
-    transform: scale(1);
+    transform: translate(0, 0) scale(1);
   }
 
-  38% {
-    opacity: 0.65;
-    transform: scale(0.97);
+  32% {
+    opacity: 0.35;
+    transform: translate(0, 2px) scale(0.92);
   }
 
-  68% {
-    opacity: 0.95;
-    transform: scale(1.04);
+  65% {
+    opacity: 1;
+    transform: translate(var(--star-drift, 9px), var(--star-rise, -4px)) scale(1.13);
   }
 }
 
@@ -110,7 +119,7 @@
     transform: translate(0, -5px);
   }
 
-  15%, 78% {
+  8%, 93% {
     opacity: var(--snow-opacity);
   }
 

@@ -16,7 +16,6 @@
 
 .hero,
 .winter {
-  --snow-fall: calc(142 / 394 * 100cqw + 5px);
   position: relative;
   container-type: inline-size;
   flex: none;
@@ -25,6 +24,12 @@
 
 .hero {
   aspect-ratio: 394 / 284;
+}
+
+.hero .upperSnow {
+  inset: 0 0 auto 68%;
+  height: calc(125 / 394 * 100cqw);
+  --snow-fall: calc(125 / 394 * 100cqw + 5px);
 }
 
 .hero img,
@@ -50,6 +55,7 @@
 }
 
 .winter {
+  --snow-fall: calc(142 / 394 * 100cqw + 5px);
   aspect-ratio: 394 / 142;
   overflow: clip;
 }
@@ -72,6 +78,7 @@
 .winterStar {
   --star-duration: 3.8s;
   --star-delay: 690ms;
+  --star-rise: -2px;
   top: calc(5 / 394 * 100cqw);
   left: calc(35 / 394 * 100%);
   width: calc(21 / 394 * 100%);
@@ -80,6 +87,7 @@
 .goldStar {
   --star-duration: 4.1s;
   --star-delay: 980ms;
+  --star-drift: -8px;
   top: calc(12 / 394 * 100cqw);
   left: calc(343.88 / 394 * 100%);
   width: calc(15.12 / 394 * 100%);

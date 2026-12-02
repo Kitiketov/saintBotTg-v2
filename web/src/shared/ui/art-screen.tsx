@@ -13,7 +13,10 @@ type ArtScreenProps = PropsWithChildren<{
   staticMotion?: boolean;
 }>;
 
-export function ArtScreen({ children, hasUpperThread = false, upperThreadArt, animateThread, staticMotion }: ArtScreenProps) {
+export function ArtScreen({
+  children, hasUpperThread = false, upperThreadArt, animateThread,
+  staticMotion = new URLSearchParams(location.search).get('motion') === 'off',
+}: ArtScreenProps) {
   return (
     <main className={styles.screen} data-motion={staticMotion ? 'off' : undefined}>
       {(hasUpperThread || upperThreadArt) && (

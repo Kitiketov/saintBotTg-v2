@@ -32,6 +32,7 @@
 .gold {
   --star-duration: 4.2s;
   --star-delay: 1050ms;
+  --star-drift: -8px;
 }
 
 .banner {
