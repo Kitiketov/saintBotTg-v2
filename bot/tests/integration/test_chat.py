@@ -222,8 +222,14 @@ async def test_create_recovers_from_validation_error_and_rejects_old_confirmatio
         await bot.click(1001, bot.button("Участвовать"))
         await bot.message(1001, "NaN")
         assert "неотрицательное" in bot.recorded.messages[-1].text
-        for value in ("20", "10"):
-            await bot.message(1001, value)
+        await bot.message(1001, "9")
+        await bot.message(1001, "0")
+        assert "Максимальный бюджет должен быть не меньше минимального" in (
+            bot.recorded.messages[-1].text
+        )
+        assert not attempts
+        await bot.message(1001, "9")
+        assert "код валюты" in bot.recorded.messages[-1].text
         await bot.message(1001, "12")
         assert "трёх латинских" in bot.recorded.messages[-1].text
         await bot.message(1001, "rub")
@@ -234,6 +240,7 @@ async def test_create_recovers_from_validation_error_and_rejects_old_confirmatio
         old_button = bot.button("Подтвердить создание")
         await bot.click(1001, old_button)
         assert "минимальный бюджет заново" in bot.recorded.messages[-1].text
+        assert attempts[0]["budget_min"] == attempts[0]["budget_max"] == 9
         for value in ("10,5", "20", "rub", "20.01.2027"):
             await bot.message(1001, value)
         await bot.click(1001, bot.button("Тайно"))

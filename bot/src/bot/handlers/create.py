@@ -100,6 +100,14 @@ async def budget(message: Message, state: FSMContext) -> None:
         await state.set_state(CreateRoomDraft.budget_max)
         await message.answer("Введите максимальный бюджет или прочерк.", reply_markup=stop())
     else:
+        minimum = (await state.get_data()).get("budget_min")
+        if minimum is not None and value is not None and value < minimum:
+            await message.answer(
+                "Максимальный бюджет должен быть не меньше минимального. "
+                "Введите максимальный бюджет заново или отправьте прочерк.",
+                reply_markup=stop(),
+            )
+            return
         await state.update_data(budget_max=value)
         await state.set_state(CreateRoomDraft.currency)
         await message.answer("Введите трёхбуквенный код валюты, например RUB.", reply_markup=stop())
