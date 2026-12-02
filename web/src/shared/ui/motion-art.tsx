@@ -19,34 +19,29 @@ export function MotionThread({ className }: { className?: string }) {
 }
 
 const flakes = [
-  { x: 4, size: 4, seconds: 17, delay: -3, drift: 12, opacity: 0.63 },
-  { x: 10, size: 5, seconds: 20, delay: -15, drift: -6, opacity: 0.53 },
-  { x: 16, size: 6, seconds: 23, delay: -9, drift: -9, opacity: 0.68 },
-  { x: 23, size: 4, seconds: 15, delay: -10, drift: 7, opacity: 0.51 },
-  { x: 32, size: 5, seconds: 21, delay: -15, drift: -11, opacity: 0.55 },
-  { x: 39, size: 3, seconds: 18, delay: -4, drift: 10, opacity: 0.72 },
-  { x: 45, size: 4, seconds: 22, delay: -14, drift: 10, opacity: 0.58 },
-  { x: 52, size: 5, seconds: 14, delay: -12, drift: 8, opacity: 0.59 },
-  { x: 59, size: 3, seconds: 16, delay: -10, drift: -11, opacity: 0.56 },
-  { x: 65, size: 6, seconds: 19, delay: -6, drift: -9, opacity: 0.66 },
-  { x: 73, size: 4, seconds: 24, delay: -8, drift: 10, opacity: 0.54 },
-  { x: 81, size: 5, seconds: 20, delay: -13, drift: 6, opacity: 0.64 },
-  { x: 88, size: 3, seconds: 18, delay: -15, drift: -10, opacity: 0.59 },
-  { x: 94, size: 4, seconds: 16, delay: -2, drift: -12, opacity: 0.61 },
+  { x: 2, size: 4, seconds: 39, delay: -30, drift: 8, opacity: 0.34 },
+  { x: 4, size: 3, seconds: 35, delay: -9, drift: -4, opacity: 0.32 },
+  { x: 12, size: 4, seconds: 41, delay: -25, drift: 13, opacity: 0.38 },
+  { x: 21, size: 5, seconds: 34, delay: -10, drift: -11, opacity: 0.36 },
+  { x: 30, size: 3, seconds: 31, delay: -13, drift: 9, opacity: 0.35 },
+  { x: 42, size: 4, seconds: 43, delay: -36, drift: -10, opacity: 0.31 },
+  { x: 50, size: 3, seconds: 38, delay: -6, drift: 10, opacity: 0.36 },
+  { x: 64, size: 4, seconds: 36, delay: -8, drift: 9, opacity: 0.35 },
+  { x: 75, size: 5, seconds: 40, delay: -18, drift: -11, opacity: 0.39 },
+  { x: 87, size: 3, seconds: 33, delay: -10, drift: 6, opacity: 0.30 },
+  { x: 96, size: 4, seconds: 37, delay: -16, drift: 4, opacity: 0.36 },
+  { x: 98, size: 3, seconds: 42, delay: -32, drift: -6, opacity: 0.31 },
 ];
 
-const upperFlakes = flakes.filter((_, index) => index % 2 === 0);
-
-export function Snow({ className, sparse = false }: { className?: string; sparse?: boolean }) {
-  const particles = sparse ? upperFlakes : flakes;
+export function Snow({ className }: { className?: string }) {
   return (
     <div className={[styles.snow, className].filter(Boolean).join(' ')} aria-hidden="true" data-snow="">
-      {particles.map(({ x, size, seconds, delay, drift, opacity }) => (
+      {flakes.map(({ x, size, seconds, delay, drift, opacity }) => (
         <span key={x} className={styles.flake} style={{
           '--snow-x': `${x}%`,
           '--snow-size': `${size}px`,
           '--snow-duration': `${seconds}s`,
-          '--snow-delay': `${sparse ? delay - seconds / 4 : delay}s`,
+          '--snow-delay': `${delay}s`,
           '--snow-drift': `${drift}px`,
           '--snow-opacity': opacity,
         } as CSSProperties} />

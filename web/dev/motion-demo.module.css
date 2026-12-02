@@ -21,7 +21,6 @@
   width: min(394px, 100%);
   min-height: 160px;
   background: linear-gradient(90deg, var(--color-home-start), var(--color-home-end));
-  --snow-fall: 165px;
 }
 
 .preview img {

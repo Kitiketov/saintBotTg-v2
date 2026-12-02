@@ -5,7 +5,7 @@ import spruce from '../assets/home/spruce.svg';
 import thread from '../assets/home/thread.svg';
 import upperThread from '../assets/season/upper-thread.svg';
 import { bindAppActivity } from '../platform';
-import { MotionThread } from './motion-art';
+import { MotionThread, Snow } from './motion-art';
 import styles from './art-screen.module.css';
 
 type ArtScreenProps = PropsWithChildren<{
@@ -27,6 +27,7 @@ export function ArtScreen({
   return (
     <main className={styles.screen} data-motion={staticMotion ? 'off' : undefined}
       data-decorations={active ? undefined : 'paused'}>
+      {!staticMotion && <Snow className={styles.backgroundSnow} />}
       {(hasUpperThread || upperThreadArt) && (
         <div className={styles.upper} aria-hidden="true">
           <img

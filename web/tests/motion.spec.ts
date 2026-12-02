@@ -14,8 +14,8 @@ test('home decorations are staggered and pause while Telegram is inactive', asyn
   await page.goto('/');
   const snow = page.locator('[data-snow]');
   const flake = snow.locator('span').first();
-  await expect(snow).toHaveCount(2);
-  await expect(snow.locator('span')).toHaveCount(21);
+  await expect(snow).toHaveCount(1);
+  await expect(snow.locator('span')).toHaveCount(12);
   await expect(snow.first()).toHaveCSS('pointer-events', 'none');
   const stars = page.locator('[data-motion-star]');
   await expect(stars).toHaveCount(4);
@@ -59,7 +59,7 @@ test('create room reveals each letter in order and keeps the heading while editi
   await expect(letters.first()).toHaveCSS('animation-delay', '0.04s');
   await expect(letters.last()).toHaveCSS('animation-delay', '0.326s');
   const snow = page.locator('[data-snow]');
-  await expect(snow.locator('span')).toHaveCount(14);
+  await expect(snow.locator('span')).toHaveCount(12);
   const star = page.locator('[data-motion-star="light"]');
   await expect(star).not.toHaveCSS('animation-name', 'none');
   const keyframes = await star.evaluate((node) => (node.getAnimations()[0]?.effect as KeyframeEffect).getKeyframes());
@@ -72,9 +72,24 @@ test('create room reveals each letter in order and keeps the heading while editi
   await page.getByRole('textbox', { name: 'Название комнаты' }).fill('Семья');
   expect(await letters.first().evaluate((element, before) => element === before, original)).toBe(true);
   await page.getByRole('button', { name: /Далее/ }).click();
-  await expect(snow).toHaveCount(0);
+  await expect(snow.locator('span')).toHaveCount(12);
   await expect(page.getByRole('heading', { name: 'ПРАВИЛА ИГРЫ' }).locator('span > span').first())
     .toHaveCSS('animation-delay', '0.04s');
+});
+
+test('one background snow layer covers different screen sizes and stays behind content', async ({ page }) => {
+  for (const [url, width] of [['/dev/join.html', 320], ['/dev/room.html?settings', 390], ['/dev/rooms.html', 430]] as const) {
+    await page.setViewportSize({ width, height: 680 });
+    await page.goto(url);
+    const main = page.getByRole('main');
+    const snow = main.locator('[data-snow]');
+    await expect(snow).toHaveCount(1);
+    await expect(snow).toHaveCSS('z-index', '-1');
+    await expect(snow).toHaveAttribute('aria-hidden', 'true');
+    expect(await snow.boundingBox()).toEqual(await main.boundingBox());
+    await expect(snow.locator('span').first()).toHaveCSS('animation-duration', '39s');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
 });
 
 test('catalog previews every effect and replays one-shot motion', async ({ page }) => {

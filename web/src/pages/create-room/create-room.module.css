@@ -14,7 +14,6 @@
 
 .artwork {
   position: relative;
-  container-type: inline-size;
   align-self: center;
   flex: none;
   width: 100%;
@@ -24,10 +23,6 @@
 .artwork img {
   position: absolute;
   object-fit: contain;
-}
-
-.artworkSnow {
-  --snow-fall: calc(339 / 384.916 * 100cqw + 5px);
 }
 
 .card {

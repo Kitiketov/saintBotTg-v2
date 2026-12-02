@@ -52,14 +52,20 @@
 
 .flake {
   position: absolute;
-  inset-block-start: 0;
+  inset-block: 0;
   inset-inline-start: var(--snow-x);
   width: var(--snow-size);
+  opacity: 0;
+  animation: snow var(--snow-duration) linear var(--snow-delay) infinite both;
+}
+
+.flake::before {
+  position: absolute;
+  content: '';
+  width: 100%;
   height: var(--snow-size);
   border-radius: 50%;
   background: var(--color-paper);
-  opacity: 0;
-  animation: snow var(--snow-duration) linear var(--snow-delay) infinite both;
 }
 
 :where([data-motion='off']) :is(.title, .letter, .card, .star, .thread path, .snow, .flake) {
@@ -135,7 +141,7 @@
 
   100% {
     opacity: 0;
-    transform: translate(var(--snow-drift), var(--snow-fall, 145px));
+    transform: translate(var(--snow-drift), 100%);
   }
 }
 

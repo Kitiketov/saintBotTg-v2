@@ -11,7 +11,7 @@ import giftBerries from '../../shared/assets/create-room/rules-berries.svg';
 import giftGold from '../../shared/assets/create-room/rules-gold.svg';
 import giftLeaves from '../../shared/assets/create-room/rules-leaves.svg';
 import giftStar from '../../shared/assets/create-room/rules-star.svg';
-import { MotionStar, Snow } from '../../shared/ui';
+import { MotionStar } from '../../shared/ui';
 import styles from './create-room.module.css';
 
 type Layer = readonly [src: string, left: number, top: number, width: number, height?: number];
@@ -71,7 +71,6 @@ export function CreateRoomArtwork({ step }: { step: keyof typeof scenes }) {
           ? <MotionStar key={src} src={src} style={style} tone={tone} />
           : <img key={src} alt="" src={src} style={style} />;
       })}
-      {step === 1 && <Snow className={styles.artworkSnow} />}
     </div>
   );
 }

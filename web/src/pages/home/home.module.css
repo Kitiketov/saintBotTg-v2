@@ -26,12 +26,6 @@
   aspect-ratio: 394 / 284;
 }
 
-.hero .upperSnow {
-  inset: 0 0 auto 68%;
-  height: calc(125 / 394 * 100cqw);
-  --snow-fall: calc(125 / 394 * 100cqw + 5px);
-}
-
 .hero img,
 .winter img {
   display: block;
@@ -55,7 +49,6 @@
 }
 
 .winter {
-  --snow-fall: calc(142 / 394 * 100cqw + 5px);
   aspect-ratio: 394 / 142;
   overflow: clip;
 }
