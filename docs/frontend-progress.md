@@ -1,5 +1,6 @@
 # Frontend progress
 
-- F0 завершён в ветке `codex/kotanta-frontend`. Работает каркас React/Vite с React Router, TanStack Query, типизированным OpenAPI-клиентом и настройкой Playwright.
-- Проверки F0: ESLint, TypeScript, генерация OpenAPI и production-сборка прошли. Smoke-тест прошёл в Edge через Playwright. Vite выводит предупреждения о директивах `use client` в зависимостях.
-- Следующий этап F1: инвентаризация арт-версии Figma. Визуальная приёмка впереди.
+- F0 завершён. Работает каркас React/Vite с React Router, TanStack Query, типизированным OpenAPI-клиентом и настройкой Playwright.
+- Проверки F0 прошли: ESLint, TypeScript, генерация OpenAPI, production-сборка и smoke-тест в Edge через Playwright. Vite выводит предупреждения о директивах `use client` в зависимостях.
+- F1 завершён. Проверено дерево арт-версии, задокументированы группы и размеры. Сохранены дерево, design context и эталон главной `97:6757` размером 426 × 923. В библиотеке найдены 33 прописные кириллические буквы и 10 цифр.
+- Следующий этап F2: экспорт ресурсов, шрифт и токены. Визуальная приёмка впереди.
