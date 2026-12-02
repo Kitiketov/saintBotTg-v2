@@ -51,7 +51,7 @@ class Draft(BaseModel):
 async def begin(message: Message, state: FSMContext) -> None:
     await state.clear()
     await state.set_state(CreateRoomDraft.name)
-    await message.answer("Как назовём комнату? Введите до 30 символов.", reply_markup=stop())
+    await message.answer("Как назовём комнату? Введите до 15 символов.", reply_markup=stop())
 
 
 async def new_command(message: Message, state: FSMContext) -> None:
@@ -64,8 +64,8 @@ async def new_button(query: CallbackQuery, state: FSMContext) -> None:
 
 async def room_name(message: Message, state: FSMContext) -> None:
     name = (message.text or "").strip()
-    if not name or len(name) > 30 or "\x00" in name:
-        await message.answer("Введите название от 1 до 30 символов.", reply_markup=stop())
+    if not name or len(name) > 15 or "\x00" in name:
+        await message.answer("Введите название от 1 до 15 символов.", reply_markup=stop())
         return
     await state.update_data(name=name)
     await state.set_state(CreateRoomDraft.participation)

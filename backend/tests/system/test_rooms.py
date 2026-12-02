@@ -80,6 +80,8 @@ def test_create_update_and_cancel_room_visible_via_both_clients(client: TestClie
     invalid = {**request, "settings": {**RULES, "budget_max": 10}}
     assert client.post(ROOMS, headers=owner, json=invalid).status_code == 422
 
+    assert client.post(ROOMS, headers=owner, json={**request, "name": "a" * 16}).status_code == 422
+
     created = client.post(ROOMS, headers=owner, json=request)
     assert created.status_code == 201
     room = created.json()
@@ -100,9 +102,11 @@ def test_create_update_and_cancel_room_visible_via_both_clients(client: TestClie
     assert summary["id"] == room["id"]
     assert summary["my_membership"]["id"] == room["my_membership"]["id"]
     assert client.patch(room_url, json={"name": "Январь"}).status_code == 403
-    updated = client.patch(room_url, json={"name": "Январь"}, headers={"Origin": ORIGIN})
+    origin = {"Origin": ORIGIN}
+    assert client.patch(room_url, json={"name": "a" * 16}, headers=origin).status_code == 422
+    updated = client.patch(room_url, json={"name": "a" * 15}, headers=origin)
     assert updated.status_code == 200
-    assert client.get(room_url, headers=owner).json()["name"] == "Январь"
+    assert client.get(room_url, headers=owner).json()["name"] == "a" * 15
 
     cancelled = client.post(f"{room_url}/cancel", headers=owner)
     assert cancelled.status_code == 200

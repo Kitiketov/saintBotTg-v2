@@ -27,7 +27,8 @@ def invitation_code(raw: str) -> str | None:
             value = codes[0] if url.netloc == "t.me" and len(codes) == 1 else ""
     except ValueError:
         return None
-    if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", value):
+    value = value.upper()
+    if not re.fullmatch(r"[A-Z2-7]{8}", value):
         return None
     return value
 
@@ -35,7 +36,7 @@ def invitation_code(raw: str) -> str | None:
 async def show_invitation_preview(message: Message, api: UserAPI, raw: str) -> bool:
     code = invitation_code(raw)
     if code is None:
-        await message.answer("Вставьте код приглашения или ссылку t.me с этим кодом.")
+        await message.answer("Введите код из 8 символов или пришлите ссылку t.me с кодом.")
         return False
     preview = await api.model(
         lambda client: preview_invitation.asyncio_detailed(code, client=client),
@@ -57,7 +58,7 @@ async def show_invitation_preview(message: Message, api: UserAPI, raw: str) -> b
 async def ask_for_code(message: Message, state: FSMContext) -> None:
     await state.clear()
     await state.set_state(JoinDraft.code)
-    await message.answer("Введите код приглашения или пришлите ссылку.", reply_markup=stop())
+    await message.answer("Введите код из 8 символов или пришлите ссылку.", reply_markup=stop())
 
 
 async def join_command(

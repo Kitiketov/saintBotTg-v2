@@ -92,7 +92,7 @@ async def test_navigation_commands_do_not_get_consumed_as_create_or_join_input()
         await bot.message(1001, "/new")
         await bot.message(1001, "/rooms")
         assert "Активные комнаты" in bot.recorded.messages[-1].text
-        await bot.message(1001, "Настоящее название")
+        await bot.message(1001, "Другая комната")
         assert bot.button("Участвовать")
 
         await bot.message(1001, "/join")
@@ -119,9 +119,9 @@ async def test_create_recovers_from_validation_error_and_rejects_old_confirmatio
 
     async with chat(httpx.MockTransport(api)) as bot:
         await bot.message(1001, "/new")
-        await bot.message(1001, "x" * 31)
-        assert "от 1 до 30" in bot.recorded.messages[-1].text
-        await bot.message(1001, "Праздник")
+        await bot.message(1001, "x" * 16)
+        assert "от 1 до 15" in bot.recorded.messages[-1].text
+        await bot.message(1001, "П" * 15)
         await bot.click(1001, bot.button("Участвовать"))
         await bot.message(1001, "NaN")
         assert "неотрицательное" in bot.recorded.messages[-1].text
@@ -475,7 +475,7 @@ async def test_chat_real_backend_create_join_draw_and_reveal() -> None:
     owner, guest = (randbelow(2**51) + 2**51 for _ in range(2))
     async with chat(backend_url=url, service=service) as bot:
         await bot.message(owner, "/new")
-        await bot.message(owner, "Compose chat smoke")
+        await bot.message(owner, "Compose smoke")
         await bot.click(owner, bot.button("Участвовать"))
         for value in ("-", "-", "RUB", "-"):
             await bot.message(owner, value)
@@ -505,7 +505,7 @@ async def test_chat_real_backend_create_join_draw_and_reveal() -> None:
         await bot.click(owner, bot.button("Завершить комнату"))
         await bot.click(owner, bot.button("Подтвердить"))
         await bot.message(owner, "/history")
-        await bot.click(owner, bot.button("Compose chat smoke"))
+        await bot.click(owner, bot.button("Compose smoke"))
         await bot.click(owner, bot.button("Мой получатель"))
         assert f"User {guest}" in bot.recorded.messages[-1].text
         await bot.message(owner, "/status")

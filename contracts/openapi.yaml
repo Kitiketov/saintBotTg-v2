@@ -2300,7 +2300,7 @@ components:
         name:
           type: string
           minLength: 1
-          maxLength: 30
+          maxLength: 15
         participates:
           type: boolean
         settings:
@@ -2315,7 +2315,7 @@ components:
         name:
           type: string
           minLength: 1
-          maxLength: 30
+          maxLength: 15
         settings:
           $ref: '#/components/schemas/RoomSettings'
       required: []
