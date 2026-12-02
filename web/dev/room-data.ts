@@ -21,6 +21,7 @@ function fixture(id: string, name: string, status: RoomListEntry['room']['status
 }
 
 export const waitingRoom = { id: '98f1c617-9a5d-49ff-b223-27b0e03e0001' };
+export const demoJoinCode = 'A5EA';
 export const demoLeftRoomsKey = 'kotanta-demo-left-rooms';
 const demoRoomStatusKey = 'kotanta-demo-room-status';
 type Assignment = components['schemas']['RevealedAssignment'];
@@ -91,7 +92,8 @@ export function getDemoInvitation(id: string): Invitation | null {
     const legacyCode = /^.+-\s*([a-f0-9]{4})$/i.exec(saved.trim())?.[1];
     return invitationFor(id, legacyCode?.toUpperCase() ?? saved);
   }
-  const defaultCode = saved === null && demoRooms.find(({ room }) => room.id === id)?.invitationCode;
+  if (saved !== null) return null;
+  const defaultCode = id === joinedId ? demoJoinCode : demoRooms.find(({ room }) => room.id === id)?.invitationCode;
   return defaultCode ? invitationFor(id, defaultCode) : null;
 }
 

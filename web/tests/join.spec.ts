@@ -4,7 +4,7 @@ import { compareWithFigma } from './figma';
 
 test('matches the Figma invitation entry', async ({ page }, testInfo) => {
   await page.goto('/dev/join.html');
-  await expect(page.getByRole('textbox', { name: 'Код комнаты' })).toHaveValue('Друзья_2027:1234');
+  await expect(page.getByRole('textbox', { name: 'Код комнаты' })).toHaveValue('A5EA');
   await compareWithFigma(page, testInfo, 'join-code-97-7017.png', 0.012);
 });
 
@@ -25,7 +25,7 @@ test('can correct the code and confirm the invitation in the browser fixture', a
   await next.click();
   await expect(page.getByRole('alert')).toHaveText('Приглашение не найдено');
 
-  await code.fill('Друзья_2027:1234');
+  await code.fill('A5EA');
   await code.press('Enter');
   await expect(page.getByText('Шаг 2 из 3')).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Твоё имя' })).toHaveValue('Александр');
@@ -37,6 +37,8 @@ test('can correct the code and confirm the invitation in the browser fixture', a
   await expect(page.getByRole('heading', { name: 'Комната Друзья_2027' })).toBeVisible();
   await page.getByRole('button', { name: 'Мои пожелания' }).click();
   await expect(page.getByRole('textbox', { name: 'Комментарий для Санты' })).toHaveValue('Люблю настольные игры');
+  await page.goto('/dev/rooms.html');
+  await expect(page.getByRole('button', { name: /^Друзья_2027.*Код A5EA/ })).toBeVisible();
 });
 
 test('honors can_join and wraps a long room name at 320px', async ({ page }) => {

@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 
 import { JoinCodeScreen, JoinConfirmationScreen, JoinWishesScreen } from '../src/pages/join';
 import type { components } from '../src/shared/api';
-import { demoCommentKey, getDemoInvitation, getDemoRoomStatus, getDemoSettings, joinDemoRoom, listDemoRooms } from './room-data';
+import { demoCommentKey, demoJoinCode, getDemoInvitation, getDemoRoomStatus, getDemoSettings, joinDemoRoom, listDemoRooms } from './room-data';
 import '../src/shared/ui/fonts.css';
 import '../src/shared/ui/tokens.css';
 import '../src/app/layouts/base.css';
@@ -11,8 +11,7 @@ import '../src/app/layouts/base.css';
 
 const params = new URLSearchParams(location.search);
 const linkedRoom = params.get('room');
-const sampleCode = 'Друзья_2027:1234';
-const exampleCode = params.get('code') || sampleCode;
+const exampleCode = params.get('code') || demoJoinCode;
 const samplePreview: components['schemas']['InvitationPreview'] = {
   name: params.has('long')
     ? 'СамаяДлиннаяКомнатаДляПроверкиПереноса'
@@ -95,7 +94,7 @@ function JoinDemo() {
       onBack={() => location.assign('/')}
       onSubmit={(value) => {
         const found = findInvitation(value);
-        if (found || (!linkedRoom && value === sampleCode)) {
+        if (found || (!linkedRoom && !params.has('code') && value === demoJoinCode)) {
           setCode(value);
           setTarget(found);
           setStep(2);
