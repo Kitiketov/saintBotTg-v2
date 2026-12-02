@@ -13,6 +13,21 @@ from tests.support import SERVICE, chat
 
 
 @pytest.mark.asyncio
+async def test_grafana_button_is_available_only_to_the_owner_in_private_chat() -> None:
+    url = "https://dev.santa.test/grafana/"
+    async with chat(httpx.MockTransport(exchange), grafana_url=url, owner_id=1001) as bot:
+        await bot.message(1001, "/grafana", chat_type="group")
+        assert not bot.recorded.messages
+        await bot.message(1002, "/grafana")
+        assert "доступна владельцу" in bot.recorded.messages[-1].text
+        assert bot.recorded.messages[-1].reply_markup is None
+        await bot.message(1001, "/grafana")
+        markup = bot.recorded.messages[-1].reply_markup
+        assert isinstance(markup, InlineKeyboardMarkup)
+        assert markup.inline_keyboard[0][0].url == url
+
+
+@pytest.mark.asyncio
 async def test_admin_publications_keep_inline_private_and_guard_broadcast_confirmation() -> None:
     admin = 1001
     drafts: dict[str, dict[str, Any]] = {}

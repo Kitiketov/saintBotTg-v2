@@ -39,8 +39,9 @@ docker compose --env-file infra/.env -f infra/compose.yaml -f infra/compose.moni
 
 Set `SANTA_GRAFANA_ADMIN_PASSWORD` through the environment or the secret store.
 Grafana listens on loopback on port 3000 by default. Set `SANTA_GRAFANA_PORT` when needed.
-Use an SSH tunnel to reach a remote instance. Prometheus and both metrics endpoints
-stay on the private network. Start the optional worker with its existing
+The hosted environments expose each Grafana under `/grafana/` over HTTPS in Viewer mode.
+Prometheus and both metrics endpoints stay on the private network.
+Start the optional worker with its existing
 deployment profile to populate worker panels. The dashboard aggregates duplicated
 database-wide values with `max`. Activity counts cover participating memberships
 in open rooms. Alerts evaluate in Prometheus. Configure delivery after choosing

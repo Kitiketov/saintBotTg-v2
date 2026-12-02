@@ -175,12 +175,16 @@ async def chat(
     *,
     backend_url: str = "http://backend.test",
     service: str = SERVICE,
+    grafana_url: str | None = None,
+    owner_id: int | None = None,
 ) -> AsyncIterator[Chat]:
     settings = Settings(
         telegram_bot_token=SecretStr(BOT_TOKEN),
         bot_service_token=SecretStr(service),
         bot_backend_url=backend_url,
         web_origin=ORIGIN,
+        grafana_url=grafana_url,
+        telegram_publication_owner_id=owner_id,
     )
     backend = Backend(backend_url, service, 5, transport=transport)
     recorder = TelegramRecorder()

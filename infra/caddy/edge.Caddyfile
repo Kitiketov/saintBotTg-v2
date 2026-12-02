@@ -1,0 +1,17 @@
+(kotanta) {
+	redir /grafana /grafana/ 308
+	handle /grafana/* {
+		reverse_proxy {args[1]}
+	}
+	handle {
+		reverse_proxy {args[0]}
+	}
+}
+
+dev.kotanta.ru {
+	import kotanta 127.0.0.1:8080 127.0.0.1:3001
+}
+
+kotanta.ru {
+	import kotanta 127.0.0.1:8081 127.0.0.1:3002
+}

@@ -16,6 +16,8 @@ class Settings(BaseSettings):
     bot_service_token: SecretStr
     bot_backend_url: str = "http://api:8000"
     web_origin: str | None = None
+    grafana_url: str | None = None
+    telegram_publication_owner_id: Annotated[int, Field(gt=0)] | None = None
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
     bot_api_timeout: Annotated[float, Field(gt=0, le=60)] = 10
 
@@ -40,4 +42,13 @@ class Settings(BaseSettings):
     def mini_app_https_only(cls, value: str | None) -> str | None:
         if value is not None and not value.startswith("https://"):
             raise ValueError("Mini App origin must use HTTPS")
+        return value
+
+    @field_validator("grafana_url")
+    @classmethod
+    def grafana_https_only(cls, value: str | None) -> str | None:
+        if value is not None:
+            url = urlsplit(value)
+            if url.scheme != "https" or not url.hostname or "@" in url.netloc:
+                raise ValueError("Grafana URL must use HTTPS without credentials")
         return value

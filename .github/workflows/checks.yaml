@@ -104,6 +104,7 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm build
       - name: Deploy revision over SSH
+        id: deploy
         shell: bash
         env:
           DEPLOY_HOST: ${{ vars.DEV_DEPLOY_HOST }}
@@ -125,8 +126,12 @@ jobs:
           umask 022
           git archive "$GITHUB_SHA" | tar -xf - -C "$bundle"
           cp -a web/dist "$bundle/web/dist"
-          tar -czf - -C "$bundle" . | ssh -T -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15 -o ConnectionAttempts=3 -o ServerAliveInterval=20 -o "UserKnownHostsFile=$ssh_dir/known_hosts" -i "$ssh_dir/key" "kotanta-deploy@$DEPLOY_HOST" "deploy $GITHUB_SHA"
+          tar -czf - -C "$bundle" . | ssh -T -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15 -o ConnectionAttempts=3 -o ServerAliveInterval=20 -o "UserKnownHostsFile=$ssh_dir/known_hosts" -i "$ssh_dir/key" "kotanta-deploy@$DEPLOY_HOST" "deploy $GITHUB_SHA" | tee "$ssh_dir/deploy.log"
+          if grep -qx STAGED "$ssh_dir/deploy.log"; then
+            echo "staged=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Verify public HTTPS
+        if: steps.deploy.outputs.staged != 'true'
         shell: bash
         run: |
           base=https://dev.kotanta.ru

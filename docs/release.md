@@ -1,30 +1,55 @@
 # Проверки перед релизом
 
-## Dev-стенд
+## Dev и production
 
-Ветка `dev` после успешных проверок выкладывает Mini App, API и worker на
-`https://dev.kotanta.ru`. Для доставки сборки GitHub Actions использует
-репозиторные переменные `DEV_DEPLOY_HOST`, `DEV_DEPLOY_KNOWN_HOSTS` и секрет
-`DEV_DEPLOY_SSH_KEY`. SSH-ключ запускает только
-`/usr/local/sbin/kotanta-dev-deploy`. На сервере этот файл устанавливается
-администратором из `scripts/deploy_dev.sh` с правами `755`.
-Приложение берёт настройки из `/opt/kotanta-dev/.env`. PostgreSQL, файлы
-и сертификаты сохраняются в Docker volumes проекта `kotanta-dev`.
+| Окружение | URL | Compose-проект | Конфигурация на VPS |
+|---|---|---|---|
+| dev | https://dev.kotanta.ru | `kotanta-dev` | `/opt/kotanta-dev/.env` |
+| prod | https://kotanta.ru | `kotanta-prod` | `/opt/kotanta-prod/.env` |
 
-Для входа из Telegram добавь токен отдельного тестового бота в
-`SANTA_TELEGRAM_BOT_TOKEN` на VPS. Для публикаций задай один Telegram ID в
-`SANTA_TELEGRAM_PUBLICATION_OWNER_ID`. В BotFather у тестового бота установи
-`https://dev.kotanta.ru` как Main Mini App. Для проверки `/invite` включи
-Inline Mode командой `/setinline`. Чтобы применить новый токен на текущей
-версии стенда, передай его через SSH без вывода команды в журнал:
+Общий HTTPS-прокси работает в проекте `kotanta-edge`. Приложения и Grafana
+слушают отдельные порты на loopback, PostgreSQL и S3 используют отдельные
+тома и сети. `scripts/prepare_hosted.sh` устанавливает конфигурацию прокси
+и команды управления, создаёт конфигурацию окружений и генерирует отсутствующие
+секреты на сервере. Запускать от root с Telegram ID владельца. Для
+первого запуска прокси на новом сервере используй
+`docker compose -f /opt/kotanta-edge/compose.edge.yaml up -d`.
+
+Actions → **Manage environments** → **Run workflow** в ветке `main`.
+
+| Действие | Что происходит |
+|---|---|
+| `deploy` | Собирает указанную полным SHA ревизию и доставляет её на выбранный стенд. Если стенд остановлен, сборка ждёт запуска. |
+| `up` | Запускает последнюю доставленную сборку выбранного стенда. |
+| `down` | Останавливает выбранный стенд. PostgreSQL, медиа, история и тома сохраняются. |
+
+Push в `dev` автоматически доставляет сборку после проверок. Если dev
+остановлен, push обновляет подготовленную сборку, а запуск выполняется через
+`up`. Выкладка prod выполняется вручную.
+
+В GitHub Actions у каждого стенда отдельные переменные `{DEV,PROD}_DEPLOY_HOST`,
+`{DEV,PROD}_DEPLOY_KNOWN_HOSTS` и SSH-секрет `{DEV,PROD}_DEPLOY_SSH_KEY`.
+У пользователя `kotanta-deploy` ключ запускает `/usr/local/sbin/kotanta-dev-deploy`,
+у `kotanta-prod-deploy` ключ запускает `/usr/local/sbin/kotanta-stack prod`.
+В `authorized_keys` назначь ключам forced command и опцию `restrict`.
+
+Для prod нужен отдельный бот. В BotFather установи `https://kotanta.ru`
+как Main Mini App и включи Inline Mode через `/setinline`, если нужны
+кастомные приглашения. Токен передай напрямую на VPS:
 
 ```powershell
-[System.Net.NetworkCredential]::new('', (Read-Host 'Вставь токен тестового бота' -AsSecureString)).Password | ssh -T -i "$env:USERPROFILE\.ssh\kotanta_deploy" root@31.76.27.145 "runuser -u kotanta-deploy -- /usr/local/sbin/kotanta-dev-set-token"
+[System.Net.NetworkCredential]::new('', (Read-Host 'Вставь токен продового бота' -AsSecureString)).Password | ssh -T -i "$env:USERPROFILE\.ssh\kotanta_deploy" root@31.76.27.145 "/usr/local/sbin/kotanta-set-token prod"
 ```
 
-На VPS `/usr/local/sbin/kotanta-dev-set-token` устанавливается администратором
-из `scripts/set_dev_token.sh` с правами `755`. Скрипт проверяет токен через
-`getMe`, обновляет серверный `.env` и применяет конфигурацию API, worker и бота.
+Для dev используй аргумент `dev`. Скрипт проверяет токен через `getMe` и
+проверяет, что он принадлежит отдельному боту. На остановленном стенде
+токен вступает в силу при следующем запуске.
+
+Команда `/grafana` в личном чате доступна владельцу
+`SANTA_TELEGRAM_PUBLICATION_OWNER_ID` и открывает `/grafana/` своего окружения.
+Веб-панель доступна в режиме Viewer без пароля. Административный пароль
+остаётся в серверном `.env`. Чтобы потребовать вход для просмотра, задай
+`SANTA_GRAFANA_ANONYMOUS=false` и запусти окружение через `up`.
 
 ## Нагрузка
 

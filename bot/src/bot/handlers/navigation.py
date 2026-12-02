@@ -1,7 +1,7 @@
 from aiogram import F, Router
 from aiogram.filters import Command, CommandObject, CommandStart
 from aiogram.fsm.context import FSMContext
-from aiogram.types import CallbackQuery, Message
+from aiogram.types import CallbackQuery, InlineKeyboardButton, Message
 
 from bot.api_client.backend import UserAPI
 from bot.api_client.generated.api.internal import get_system_stats
@@ -10,7 +10,7 @@ from bot.api_client.generated.models import SystemStats, User
 from bot.config import Settings
 from bot.handlers.common import chat_message
 from bot.handlers.join import show_invitation_preview
-from bot.keyboards.actions import Action, Click
+from bot.keyboards.actions import Action, Click, keyboard
 from bot.keyboards.rooms import menu
 
 
@@ -73,6 +73,20 @@ async def delivery_test(message: Message, api: UserAPI) -> None:
     await message.answer(f"Тестовое сообщение доставлено в этот чат. Код запроса {api.request_id}.")
 
 
+async def grafana(message: Message, settings: Settings) -> None:
+    if not message.from_user or message.from_user.id != settings.telegram_publication_owner_id:
+        await message.answer("Команда доступна владельцу бота.")
+    elif settings.grafana_url:
+        await message.answer(
+            "Панель мониторинга Тайного Санты.",
+            reply_markup=keyboard(
+                [InlineKeyboardButton(text="Открыть Grafana", url=settings.grafana_url)]
+            ),
+        )
+    else:
+        await message.answer("Адрес Grafana пока не настроен.")
+
+
 def build_router() -> Router:
     router = Router(name="navigation")
     router.message.register(start, CommandStart())
@@ -84,4 +98,5 @@ def build_router() -> Router:
     router.callback_query.register(profile_button, Click.filter(F.action == Action.PROFILE))
     router.message.register(system_status, Command("status"))
     router.message.register(delivery_test, Command("test"))
+    router.message.register(grafana, Command("grafana"))
     return router
