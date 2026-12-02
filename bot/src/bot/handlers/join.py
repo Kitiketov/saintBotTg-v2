@@ -23,7 +23,8 @@ def invitation_code(raw: str) -> str | None:
     try:
         if value.startswith("https://"):
             url = urlsplit(value)
-            codes = parse_qs(url.query, max_num_fields=16).get("start", [])
+            params = parse_qs(url.query, keep_blank_values=True, max_num_fields=16)
+            codes = params.get("start", []) + params.get("startapp", [])
             value = codes[0] if url.netloc == "t.me" and len(codes) == 1 else ""
     except ValueError:
         return None

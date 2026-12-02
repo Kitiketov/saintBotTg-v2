@@ -39,7 +39,7 @@ async def test_links_use_current_token_and_refresh_after_ttl(
     )
     links = await dev.get()
     assert links.chat == "https://t.me/DevSantaBot"
-    assert links.room("A5EA7C2D") == "https://t.me/DevSantaBot?start=A5EA7C2D"
+    assert links.app("A5EA7C2D") == "https://t.me/DevSantaBot?startapp=A5EA7C2D"
     assert links.app() == "https://t.me/DevSantaBot?startapp"
     assert links.inline("abc") == "@DevSantaBot invite_abc"
     assert (await prod.get()).app("A5EA7C2D") == "https://t.me/ProdSantaBot/santa?startapp=A5EA7C2D"

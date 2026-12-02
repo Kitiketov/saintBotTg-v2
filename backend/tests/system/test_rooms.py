@@ -126,10 +126,12 @@ def test_invitation_rotation_and_revocation_and_admin_transfer(client: TestClien
     previous = client.get(invitation, headers=owner).json()
     code = previous["code"]
     assert re.fullmatch(r"[A-Z2-7]{8}", code)
-    assert urlsplit(previous["share_url"]).query == f"start={code}"
+    assert urlsplit(previous["share_url"]).query == f"startapp={code}"
     preview = client.get(f"/api/v1/invitations/{code.lower()}/preview", headers=guest)
     assert preview.json() == {"name": "Обмен", "settings": RULES, "can_join": True}
     assert preview.headers["Cache-Control"] == "no-store"
+    owner_preview = client.get(f"/api/v1/invitations/{code}/preview", headers=owner)
+    assert owner_preview.json() == {"name": "Обмен", "settings": RULES, "can_join": False}
     assert client.get(invitation, headers=outsider).status_code == 404
 
     rotated = client.post(f"{invitation}/rotate", headers=owner)

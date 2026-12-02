@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { useQueries, useQueryClient } from '@tanstack/react-query';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate, useOutletContext } from 'react-router';
 
 import { CreateRoomFlow } from '../../pages/create-room';
@@ -88,7 +88,20 @@ export function JoinRoute() {
   const client = useQueryClient();
   const initialCode: unknown = location.state?.code;
   const [code, setCode] = useState(typeof initialCode === 'string' ? initialCode : '');
-  const [details, setDetails] = useState<Schema['InvitationPreview']>();
+  const [previewCode, setPreviewCode] = useState(code);
+  const preview = useQuery({
+    queryKey: ['invitation-preview', previewCode],
+    enabled: Boolean(previewCode),
+    retry: false,
+    gcTime: 0,
+    queryFn: ({ signal }) => apiData(api.GET('/api/v1/invitations/{code}/preview', {
+      params: { path: { code: previewCode } }, signal,
+    })),
+  });
+  const details = previewCode ? preview.data : undefined;
+  const previewError = preview.isError ? apiMessage(preview.error,
+    preview.error instanceof ApiError && preview.error.status === 404
+      ? 'Приглашение не найдено.' : 'Не удалось проверить приглашение.') : '';
   const [joined, setJoined] = useState<Schema['RoomDetail']>();
   const [comment, setComment] = useState('');
   const [pending, setPending] = useState(false);
@@ -98,7 +111,7 @@ export function JoinRoute() {
     if (pending) return;
     setError('');
     if (joined) void navigate('/rooms/' + joined.id, { replace: true });
-    else if (details) setDetails(undefined);
+    else if (details || preview.isFetching) setPreviewCode('');
     else void navigate('/');
   }
   useTelegramBack(back);
@@ -139,15 +152,16 @@ export function JoinRoute() {
 
   if (details) return <JoinConfirmationScreen invitation={details} displayName={user.display_name}
     pending={pending} error={error} onBack={back} onSubmit={() => { void run(async () => {
-      const room = await apiData(api.POST('/api/v1/rooms/join', { body: { code } }));
+      const room = await apiData(api.POST('/api/v1/rooms/join', { body: { code: previewCode } }));
       client.setQueryData(['room', room.id], room);
       void client.invalidateQueries({ queryKey: ['rooms'] });
       setJoined(room);
     }, 'Не удалось вступить в комнату.'); }} />;
 
-  return <JoinCodeScreen code={code} codeLength={8} pending={pending} error={error} onBack={back}
-    onCodeChange={(value) => { setError(''); setCode(value); }}
-    onSubmit={(value) => { void run(async () => {
-      setDetails(await apiData(api.GET('/api/v1/invitations/{code}/preview', { params: { path: { code: value } } })));
-    }, 'Не удалось проверить приглашение.'); }} />;
+  return <JoinCodeScreen code={code} codeLength={8} pending={preview.isFetching} error={previewError} onBack={back}
+    onCodeChange={(value) => { setPreviewCode(''); setCode(value); }}
+    onSubmit={(value) => {
+      if (value === previewCode) void preview.refetch();
+      else setPreviewCode(value);
+    }} />;
 }

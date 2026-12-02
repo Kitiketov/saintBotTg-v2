@@ -60,7 +60,7 @@ test('corrects rejected room settings and copies the Telegram invitation link', 
     expect(body.settings.budget_max).toBe(10);
     await route.fulfill({ status: 201, json: room });
   });
-  const invitation = { code: 'A5EA7C2D', share_url: 'https://t.me/EnvironmentFixtureBot?start=A5EA7C2D', expires_at: null };
+  const invitation = { code: 'A5EA7C2D', share_url: 'https://t.me/EnvironmentFixtureBot?startapp=A5EA7C2D', expires_at: null };
   await page.route('**/api/v1/rooms/' + roomId + '/invitation', (route) => route.fulfill({ json: invitation }));
   await page.goto('/rooms/new');
   await page.getByRole('textbox', { name: 'Название комнаты' }).fill('Праздник');
@@ -99,9 +99,14 @@ test.describe('mobile Telegram launch without the bridge script', () => {
       expect(route.request().postDataJSON()).toEqual({ init_data: initData });
       return route.fulfill({ json: user });
     });
+    await page.route('**/api/v1/invitations/' + code + '/preview', (route) => route.fulfill({
+      json: { name: room.name, settings, can_join: false },
+    }));
 
     await page.goto('/#' + fragment);
-    await expect(page.getByRole('textbox', { name: 'Код комнаты' })).toHaveValue(code);
+    await expect(page.getByRole('heading', { name: room.name })).toBeVisible();
+    await expect(page.getByRole('status')).toHaveText('Вступление недоступно');
+    await expect(page.getByRole('button', { name: /Далее/ })).toBeDisabled();
   });
 });
 
@@ -123,8 +128,6 @@ test('joins with a Telegram launch code and saves wishes through the API', async
   });
 
   await page.goto('/');
-  await expect(page.getByRole('textbox', { name: 'Код комнаты' })).toHaveValue(code);
-  await page.getByRole('button', { name: /Далее/ }).click();
   await expect(page.getByRole('textbox', { name: 'Твоё имя' })).toHaveValue(user.display_name);
   await page.getByRole('button', { name: /Далее/ }).click();
   await page.getByRole('textbox', { name: 'Комментарий для Санты' }).fill('Люблю книги');

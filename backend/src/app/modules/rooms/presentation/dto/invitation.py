@@ -22,7 +22,7 @@ class Invitation(BaseModel):
     def from_domain(cls, invitation: DomainInvitation, links: TelegramLinks) -> Self:
         return cls(
             code=invitation.code,
-            share_url=AnyUrl(links.room(invitation.code)),
+            share_url=AnyUrl(links.app(invitation.code)),
             expires_at=invitation.expires_at,
         )
 

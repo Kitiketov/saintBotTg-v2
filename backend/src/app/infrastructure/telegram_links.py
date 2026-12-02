@@ -22,9 +22,6 @@ class TelegramLinks:
         base = f"{self.chat}/{self.short_name}" if self.short_name else self.chat
         return f"{base}?startapp={code}" if code else f"{base}?startapp"
 
-    def room(self, code: str) -> str:
-        return f"{self.chat}?start={code}"
-
     def inline(self, publication: str) -> str:
         return f"@{self.username} invite_{publication}"
 

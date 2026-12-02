@@ -553,6 +553,8 @@ async def test_deep_link_previews_before_join_and_photo_uses_authorized_api() ->
         await bot.message(1002, f"/start {CODE}", chat_type="group")
         assert not calls and not bot.recorded.messages
         await bot.message(1002, f"/start {CODE}")
+        await bot.message(1002, f"/join https://t.me/SantaTestBot?startapp={CODE}")
+        assert bot.button("Подтвердить вступление")
         assert ("POST", "/api/v1/rooms/join") not in calls
         await bot.click(1002, bot.button("Подтвердить вступление"))
         await bot.click(1002, bot.button("Открыть конверт"))
