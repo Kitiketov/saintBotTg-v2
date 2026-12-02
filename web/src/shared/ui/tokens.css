@@ -1,0 +1,17 @@
+:root {
+  --color-home-start: #00483a;
+  --color-home-end: #004c3b;
+  --color-pine: #004b3b;
+  --color-paper: #f6efda;
+  --color-cream: #faedc9;
+  --color-home-red: #d32219;
+  --color-action-red: #cc2921;
+  --color-share-red: #bc221c;
+  --font-body: Manrope, sans-serif;
+  --font-countdown-label: 'Dela Gothic One', sans-serif;
+  --font-display: 'Kotanta Display', var(--font-body);
+  --screen-width: 426px;
+  --screen-gutter: 16px;
+  --radius-pill: 30px;
+  --radius-input: 13px;
+}

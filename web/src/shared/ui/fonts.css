@@ -1,0 +1,13 @@
+@import '@fontsource/manrope/cyrillic-800.css';
+@import '@fontsource/manrope/latin-800.css';
+@import '@fontsource/dela-gothic-one/cyrillic-400.css';
+@import '@fontsource/dela-gothic-one/latin-400.css';
+
+@font-face {
+  font-family: 'Kotanta Display';
+  src: url('../assets/kotanta-display.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0401, U+0410-042F;
+}
