@@ -19,6 +19,17 @@ import roomStyles from './room.module.css';
 type Room = components['schemas']['RoomDetail'];
 type Recipient = components['schemas']['RevealedAssignment'];
 
+function RoomProgress({ value, total, registering }: { value: number; total: number; registering: boolean }) {
+  if (total === 0) return null;
+
+  return (
+    <>
+      <p>{value} из {total} {registering ? 'заполнили пожелания' : 'подготовили подарки'}</p>
+      <progress aria-label={registering ? 'Пожелания заполнены' : 'Подарки готовы'} value={value} max={total} />
+    </>
+  );
+}
+
 export function PlayRoomScreen({ room, onBack, onInvite, onSettings, onParticipationChange, pending, onStart, onWishes, onMembers, onLeave, onReveal, onReady, onReminder, onComplete }: {
   room: Room;
   onBack: () => void;
@@ -68,13 +79,13 @@ export function PlayRoomScreen({ room, onBack, onInvite, onSettings, onParticipa
             {registering && !capabilities.start_draw && stats.participants < 2 && (
               <p>Для жеребьёвки нужно хотя бы 2 игрока.</p>
             )}
-            {stats.participants > 0 && (
-              <>
-                <p>{progress} из {stats.participants} {registering ? 'заполнили пожелания' : 'подготовили подарки'}</p>
-                <progress aria-label={registering ? 'Пожелания заполнены' : 'Подарки готовы'} value={progress} max={stats.participants} />
-              </>
-            )}
+            <RoomProgress value={progress} total={stats.participants} registering={registering} />
             {!canChangeParticipation && !room.my_membership.participates && !ended && <p>Ты организатор и не участвуешь в обмене.</p>}
+          </div>
+        )}
+        {hasRecipient && status === 'active' && stats.participants > 0 && (
+          <div className={styles.progress}>
+            <RoomProgress value={stats.gifts_ready} total={stats.participants} registering={false} />
           </div>
         )}
         {canChangeParticipation && onParticipationChange && (
