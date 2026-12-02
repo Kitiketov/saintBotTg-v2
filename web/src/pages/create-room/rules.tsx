@@ -48,6 +48,16 @@ export function RuleHeading({ icon, title, caption, id }: { icon: string; title:
   );
 }
 
+export function ExchangeOptionArt({ value }: { value: Settings['exchange_type'] }) {
+  return (
+    <span className={styles.choiceArt} aria-hidden="true">
+      {value === 'together' ? (
+        <><img src={tree} alt="" /><img src={giftBox} alt="" /><img src={giftBow} alt="" /></>
+      ) : <img className={styles.letter} src={letter} alt="" />}
+    </span>
+  );
+}
+
 export function RulesForm({ draft, onChange, onNext, error, onError, pending }: {
   draft: RulesDraft;
   onChange: (draft: RulesDraft) => void;
@@ -102,11 +112,7 @@ export function RulesForm({ draft, onChange, onNext, error, onError, pending }: 
           return (
             <label key={value} className={styles.choice} data-selected={selected}>
               <input type="radio" name="exchange-type" value={value} checked={selected} onChange={() => update({ exchangeType: value })} aria-label={title} />
-              <span className={styles.choiceArt} aria-hidden="true">
-                {value === 'together' ? (
-                  <><img src={tree} alt="" /><img src={giftBox} alt="" /><img src={giftBow} alt="" /></>
-                ) : <img className={styles.letter} src={letter} alt="" />}
-              </span>
+              <ExchangeOptionArt value={value} />
               <span><strong>{title}</strong><small>{description}</small></span>
               <img src={selected ? checked : unchecked} alt="" />
             </label>

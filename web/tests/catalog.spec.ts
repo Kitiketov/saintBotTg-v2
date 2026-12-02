@@ -93,3 +93,18 @@ test('aligns Ё and Й with Е and И', async ({ page }) => {
     expect(accentHeight).toBeGreaterThan(15);
   }
 });
+
+test('previews the icon variants used on screens', async ({ page }) => {
+  await page.goto('/dev/ui.html#icons');
+
+  const gallery = page.getByRole('region', { name: 'Иконки' });
+  await expect(gallery.getByRole('heading', { name: 'Иконки' })).toBeInViewport();
+  await waitForArtwork(page);
+
+  const gifts = gallery.locator('figure').filter({ hasText: /^Подарок$/ }).locator('img');
+  const coins = gallery.locator('figure').filter({ hasText: /^Монеты$/ }).locator('img');
+  await expect(gifts).toHaveCount(3);
+  await expect(coins).toHaveCount(2);
+  expect(await gifts.evaluateAll((images) => images.map((image) => image.clientWidth))).toEqual([24, 28, 32]);
+  expect(await coins.evaluateAll((images) => images.map((image) => image.clientWidth))).toEqual([28, 32]);
+});

@@ -17,6 +17,11 @@ section h2 {
   margin: 0;
 }
 
+section[id],
+section h2[id] {
+  scroll-margin-top: 20px;
+}
+
 .examples {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
@@ -79,4 +84,53 @@ section h2 {
 
 .button-preview-status:empty {
   background: transparent;
+}
+
+.icon-examples {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 134px), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.icon-examples li {
+  display: grid;
+}
+
+.icon-examples figure {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 6px;
+  border-radius: var(--radius-input);
+  background: var(--color-paper);
+  text-align: center;
+  font-size: 14px;
+}
+
+.icon-samples {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.icon-sample {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 8px;
+}
+
+.icon-sample[data-tone='pine'] {
+  background: var(--color-pine);
+}
+
+.icon-sample[data-tone='red'] {
+  background: var(--color-share-red);
 }

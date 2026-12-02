@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { ActionButton, CountdownBanner, CountdownDigit, Field, NextButton, Switch, TextArea } from '../src/shared/ui';
 import type { ActionVariant } from '../src/shared/ui';
+import { IconGallery } from './icon-gallery';
 
 import '../src/shared/ui/fonts.css';
 import '../src/shared/ui/tokens.css';
@@ -24,6 +25,11 @@ function Catalog() {
   const [participates, setParticipates] = useState(false);
   const [includedInDraw, setIncludedInDraw] = useState(true);
   const [press, setPress] = useState<{ label: string; count: number }>();
+
+  useEffect(() => {
+    const sectionId = window.location.hash.slice(1);
+    document.getElementById(sectionId)?.scrollIntoView();
+  }, []);
 
   function previewPress(label: string) {
     setPress((last) => ({ label, count: last?.label === label ? last.count + 1 : 1 }));
@@ -84,6 +90,7 @@ function Catalog() {
         <label>Комментарий <TextArea placeholder="Напиши пожелание…" /></label>
         <label>Недоступное поле <Field defaultValue="Друзья_2027" disabled /></label>
       </section>
+      <IconGallery />
       <section>
         <h2>Авторская кириллица</h2>
         <p className="display">АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ</p>
