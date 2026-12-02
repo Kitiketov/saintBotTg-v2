@@ -1,19 +1,27 @@
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import UUID
 
 from app.modules.notifications.application.ports.publications import PublicationsUnitOfWork
 from app.modules.notifications.domain.publication import Publication
-from app.modules.rooms.application.use_cases.get_system_stats import SystemAdmins
 from app.modules.rooms.domain.errors import RoomForbidden
 
 
+@dataclass(frozen=True, slots=True)
+class PublicationOwner:
+    telegram_id: int | None
+
+
 class ManagePublication:
-    def __init__(self, uow: PublicationsUnitOfWork, admins: SystemAdmins) -> None:
+    def __init__(self, uow: PublicationsUnitOfWork, owner: PublicationOwner) -> None:
         self.uow = uow
-        self.admins = admins
+        self.owner = owner
 
     async def _authorize(self, actor: UUID) -> None:
-        if not await self.uow.publications.is_admin(actor, self.admins.subjects):
+        telegram_id = self.owner.telegram_id
+        if telegram_id is None or not await self.uow.publications.belongs_to_telegram_user(
+            actor, str(telegram_id)
+        ):
             raise RoomForbidden
 
     async def authorize(self, actor: UUID) -> None:

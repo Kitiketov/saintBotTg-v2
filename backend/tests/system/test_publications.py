@@ -8,15 +8,19 @@ from uuid import UUID, uuid4
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncEngine
+from sqlalchemy import delete, select
+from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine, async_sessionmaker
 
 from app.core.config import Settings
 from app.main import create_app
 from app.modules.notifications.application.ports.jobs import JobsUnitOfWork
+from app.modules.notifications.bootstrap import SqlAlchemyJobsUnitOfWork
 from app.modules.notifications.domain.job import Delivery, Event
 from app.modules.notifications.infrastructure.channels.telegram import telegram_payload
-from app.modules.notifications.infrastructure.persistence.models import NotificationJobModel
+from app.modules.notifications.infrastructure.persistence.models import (
+    NotificationJobModel,
+    PublicationModel,
+)
 
 ADMIN = "/internal/v1/admin"
 SERVICE = "synthetic-bot-service-token-for-publication-tests"
@@ -43,7 +47,8 @@ def test_publication_privacy_concurrent_confirmation_and_delivery_report() -> No
             telegram_bot_token=SecretStr("12345:synthetic-only-get-me"),
             bot_service_token=SecretStr(SERVICE),
             web_origin="https://santa.test",
-            system_admin_telegram_ids=f"{first},{second}",
+            system_admin_telegram_ids=str(second),
+            telegram_publication_owner_id=first,
         )
     )
     campaign_id = uuid4()
@@ -54,22 +59,41 @@ def test_publication_privacy_concurrent_confirmation_and_delivery_report() -> No
     }
 
     async def simulate(total: int) -> None:
-        engine = app.state.container.get(AsyncEngine)
+        engine: AsyncEngine = app.state.container.get(AsyncEngine)
         async with engine.connect() as conn:
-            ids = set(
-                (
-                    await conn.scalars(
-                        select(NotificationJobModel.id).where(
+            transaction = await conn.begin()
+            try:
+                await verify_worker(conn, total)
+            finally:
+                # The synthetic clock and delivery adapter must leave existing jobs untouched.
+                await transaction.rollback()
+                async with conn.begin():
+                    await conn.execute(
+                        delete(NotificationJobModel).where(
                             NotificationJobModel.publication_id == campaign_id
                         )
                     )
-                ).all()
+                    await conn.execute(
+                        delete(PublicationModel).where(PublicationModel.id == campaign_id)
+                    )
+
+    async def verify_worker(conn: AsyncConnection, total: int) -> None:
+        ids = set(
+            await conn.scalars(
+                select(NotificationJobModel.id).where(
+                    NotificationJobModel.publication_id == campaign_id
+                )
             )
+        )
         assert len(ids) == total
         now = datetime.now(UTC) + timedelta(seconds=2)
         observed: set[UUID] = set()
         retries = 0
-        uow: JobsUnitOfWork = app.state.container.get(JobsUnitOfWork)
+        uow: JobsUnitOfWork = SqlAlchemyJobsUnitOfWork(
+            async_sessionmaker(
+                conn, expire_on_commit=False, join_transaction_mode="create_savepoint"
+            )
+        )
         for _ in range(total * 3 + 100):
             now += timedelta(seconds=10)
             async with uow:
@@ -116,12 +140,15 @@ def test_publication_privacy_concurrent_confirmation_and_delivery_report() -> No
         invite = f"{ADMIN}/publications/{uuid4()}"
         body = {"kind": "invite", "revision": 0, "content": photo}
         assert client.put(invite, headers=unauthorized, json=body).status_code == 403
+        assert client.put(invite, headers=other_admin, json=body).status_code == 403
         result = client.put(invite, headers=owner_headers, json=body)
         assert result.status_code == 200, result.text
         preview = result.json()
         assert preview["content"]["button_url"] == "https://t.me/SantaTestBot?startapp"
         assert preview["content"]["entities"] == photo["entities"]
-        assert client.get(invite, headers=other_admin).status_code == 404
+        assert client.get("/internal/v1/stats", headers=other_admin).status_code == 200
+        assert client.get(invite, headers=other_admin).status_code == 403
+        assert client.get(f"{ADMIN}/broadcast-audience", headers=other_admin).status_code == 403
         assert client.get(invite, headers=unauthorized).status_code == 403
         room = client.post(
             "/api/v1/rooms",
@@ -176,7 +203,7 @@ def test_publication_privacy_concurrent_confirmation_and_delivery_report() -> No
             == 409
         )
         assert (
-            client.post(confirm_path, headers=other_admin, json={"revision": 2}).status_code == 404
+            client.post(confirm_path, headers=other_admin, json={"revision": 2}).status_code == 403
         )
 
         def confirm(_: int) -> dict[str, Any]:
@@ -193,3 +220,15 @@ def test_publication_privacy_concurrent_confirmation_and_delivery_report() -> No
         )
         assert client.portal is not None
         client.portal.call(simulate, count)
+
+    disabled = create_app(
+        Settings(
+            database_url=SecretStr(db),
+            bot_service_token=SecretStr(SERVICE),
+            system_admin_telegram_ids=str(first),
+        )
+    )
+    with TestClient(disabled) as client:
+        headers = bearer(client, first)
+        assert client.get("/internal/v1/stats", headers=headers).status_code == 200
+        assert client.get(f"{ADMIN}/broadcast-audience", headers=headers).status_code == 403

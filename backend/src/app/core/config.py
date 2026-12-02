@@ -37,6 +37,9 @@ class Settings(BaseSettings):
     media_max_bytes: Annotated[int, Field(ge=1024, le=33_554_432)] = 8_388_608
     media_upload_requests_per_minute: Annotated[int, Field(gt=0)] = 12
     system_admin_telegram_ids: str = Field(default="", repr=False)
+    telegram_publication_owner_id: Annotated[int, Field(gt=0, lt=2**52)] | None = Field(
+        default=None, repr=False
+    )
 
     @field_validator("system_admin_telegram_ids")
     @classmethod

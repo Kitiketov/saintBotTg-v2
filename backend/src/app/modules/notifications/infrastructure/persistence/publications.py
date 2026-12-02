@@ -90,15 +90,13 @@ class SqlAlchemyPublications(Publications):
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
-    async def is_admin(self, actor: UUID, subjects: tuple[str, ...]) -> bool:
-        if not subjects:
-            return False
+    async def belongs_to_telegram_user(self, actor: UUID, subject: str) -> bool:
         return (
             await self.session.scalar(
                 select(UserIdentityModel.user_id).where(
                     UserIdentityModel.user_id == actor,
                     UserIdentityModel.provider == "telegram",
-                    UserIdentityModel.provider_subject.in_(subjects),
+                    UserIdentityModel.provider_subject == subject,
                 )
             )
         ) is not None

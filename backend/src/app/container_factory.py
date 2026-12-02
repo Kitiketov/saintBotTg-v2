@@ -22,6 +22,6 @@ def create_container(settings: Settings) -> AppContainer:
     attach_auth(container, settings)
     attach_rooms(container, settings)
     attach_media(container, settings, metrics)
-    attach_notifications(container)
+    attach_notifications(container, settings)
     attach_wishlists(container)
     return container

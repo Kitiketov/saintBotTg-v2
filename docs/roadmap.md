@@ -6,7 +6,7 @@
 - [x] B3 Wishlists/media — подарки, фото, S3, доступ, cleanup, тесты (FR-05).
 - [x] B4 Draw + jobs — атомарные assignments и jobs, reveal, ready, statistics, retries/leases, Telegram limits (FR-06/07).
 - [x] B5 Chat bot — новый aiogram, generated API, handlers/presenters, кнопки, deep links, FSM, диагностика (FR-08 и FR-01–07).
-- [x] Административные публикации (FR-09) — `/invite` через персональный Inline Mode и `/post` с подтверждением, очередью и отчётом.
+- [x] Публикации владельца (FR-09) — `/invite` через персональный Inline Mode и `/post` с подтверждением, очередью и отчётом.
 - [ ] B6 Release — API drift, интеграция с Mini App, CI, metrics dashboards, backup/restore, security и load tests (NFR-01–05).
   - [x] Согласован восьмисимвольный формат кодов приглашений для API и клиентов.
   - [x] Создание и переименование комнаты принимают до 15 символов. Вступление выполняется по коду.
