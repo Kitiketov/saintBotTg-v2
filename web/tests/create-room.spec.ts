@@ -4,15 +4,23 @@ import { compareWithFigma } from './figma';
 
 const frames = [
   { query: '', heading: 'СОЗДАТЬ КОМНАТУ', reference: 'create-name-97-6771.png' },
-  { query: '?rules', heading: 'ПРАВИЛА ИГРЫ', reference: 'create-rules-97-6816.png' },
+  {
+    query: '?rules',
+    heading: 'ПРАВИЛА ИГРЫ',
+    reference: 'create-rules-97-6816.png',
+    icons: [
+      { label: 'Стоимость подарка', x: 36, y: 366, size: 28 },
+      { label: 'Способ вручения', x: 36, y: 586, size: 28 },
+    ],
+  },
   { query: '?invite', heading: 'ПРИГЛАСИ УЧАСТНИКОВ', reference: 'create-invite-97-6879.png' },
 ];
 
-for (const { query, heading, reference } of frames) {
+for (const { query, heading, reference, icons } of frames) {
   test(`matches the Figma room creation frame: ${heading}`, async ({ page }, testInfo) => {
     await page.goto('/dev/create-room.html' + query);
     await expect(page.getByRole('heading', { name: heading })).toBeVisible();
-    await compareWithFigma(page, testInfo, reference, 0.012);
+    await compareWithFigma(page, testInfo, reference, 0.012, icons);
   });
 }
 

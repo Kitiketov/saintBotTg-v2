@@ -5,7 +5,11 @@ import { compareWithFigma } from './figma';
 test('matches the Figma waiting room', async ({ page }, testInfo) => {
   await page.goto('/dev/room.html');
   await expect(page.getByRole('heading', { name: 'Ждём жеребьёвку' })).toBeVisible();
-  await compareWithFigma(page, testInfo, 'room-97-7118.png', 0.012);
+  await compareWithFigma(page, testInfo, 'room-97-7118.png', 0.012, [
+    { label: 'Стоимость подарка', x: 36, y: 522, size: 32 },
+    { label: 'Способ вручения', x: 36, y: 634, size: 32 },
+    { label: 'Мои пожелания', x: 36, y: 698, size: 24 },
+  ]);
 });
 
 test('matches the Figma wishlist editor', async ({ page }, testInfo) => {

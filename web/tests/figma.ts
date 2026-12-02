@@ -12,7 +12,11 @@ export async function waitForArtwork(page: Page) {
   });
 }
 
-export async function compareWithFigma(page: Page, testInfo: TestInfo, file: string, tolerance: number) {
+type IconRegion = { label: string; x: number; y: number; size: number };
+
+export async function compareWithFigma(
+  page: Page, testInfo: TestInfo, file: string, tolerance: number, icons: IconRegion[] = [],
+) {
   await waitForArtwork(page);
 
   const actualImage = await page.screenshot({ scale: 'css' });
@@ -35,4 +39,13 @@ export async function compareWithFigma(page: Page, testInfo: TestInfo, file: str
   ]);
 
   expect(count / (width * height), `${count} pixels differ from the original Figma render`).toBeLessThanOrEqual(tolerance);
+
+  for (const { label, x, y, size } of icons) {
+    const expectedIcon = new PNG({ width: size, height: size });
+    const actualIcon = new PNG({ width: size, height: size });
+    PNG.bitblt(expected, expectedIcon, x, y, size, size, 0, 0);
+    PNG.bitblt(actual, actualIcon, x, y, size, size, 0, 0);
+    const iconDiff = pixelmatch(expectedIcon.data, actualIcon.data, null, size, size, { threshold: 0.1 });
+    expect(iconDiff / (size * size), `${label}: ${iconDiff} pixels differ from Figma`).toBeLessThanOrEqual(0.045);
+  }
 }
