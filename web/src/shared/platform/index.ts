@@ -7,6 +7,9 @@ type BackButton = {
 
 type WebApp = {
   initData?: string;
+  isActive?: boolean;
+  onEvent?(event: 'activated' | 'deactivated', handler: () => void): void;
+  offEvent?(event: 'activated' | 'deactivated', handler: () => void): void;
   ready?(): void;
   expand?(): void;
   openTelegramLink?(url: string): void;
@@ -77,6 +80,29 @@ export function bindTelegramBack(handler?: () => void) {
   return () => {
     button.offClick(handler);
     button.hide();
+  };
+}
+
+export function bindAppActivity(handler: (active: boolean) => void) {
+  const app = webApp();
+  let telegramActive = app?.isActive !== false;
+  const refresh = () => handler(!document.hidden && telegramActive);
+  const activate = () => {
+    telegramActive = true;
+    refresh();
+  };
+  const deactivate = () => {
+    telegramActive = false;
+    refresh();
+  };
+  refresh();
+  document.addEventListener('visibilitychange', refresh);
+  app?.onEvent?.('activated', activate);
+  app?.onEvent?.('deactivated', deactivate);
+  return () => {
+    document.removeEventListener('visibilitychange', refresh);
+    app?.offEvent?.('activated', activate);
+    app?.offEvent?.('deactivated', deactivate);
   };
 }
 

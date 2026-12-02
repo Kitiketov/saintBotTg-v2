@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { ActionButton, CodeInput, CountdownBanner, CountdownDigit, Field, NextButton, Switch, TextArea } from '../src/shared/ui';
 import type { ActionVariant } from '../src/shared/ui';
 import { IconGallery } from './icon-gallery';
+import { MotionDemo } from './motion-demo';
 import { demoInvitationCodeLength, demoJoinCode } from './room-data';
 
 import '../src/shared/ui/fonts.css';
@@ -97,6 +98,7 @@ function Catalog() {
         </div>
       </section>
       <IconGallery />
+      <MotionDemo />
       <section>
         <h2>Авторская кириллица</h2>
         <p className="display">АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ</p>

@@ -4,6 +4,8 @@ export { Field, TextArea } from './field';
 export { CodeInput } from './code-input';
 export { ArtScreen } from './art-screen';
 export { DisplayTitle } from './display-title';
+export { MotionThread, Snow } from './motion-art';
+export { default as motionStyles } from './motion.module.css';
 export { StepNavigation } from './step-navigation';
 export { CountdownBanner, CountdownDigit } from './countdown-banner';
 export { Switch } from './switch';

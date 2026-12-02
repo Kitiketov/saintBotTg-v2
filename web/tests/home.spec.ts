@@ -4,7 +4,7 @@ import { compareWithFigma, waitForArtwork } from './figma';
 
 test('matches the Figma home at 426 × 923', async ({ page }, testInfo) => {
   await page.clock.setFixedTime(new Date('2026-09-23T12:00:00+05:00'));
-  await page.goto('/');
+  await page.goto('/?motion=off');
   await expect(page.getByRole('img', { name: 'До Нового года 100 дней' })).toBeVisible();
   await compareWithFigma(page, testInfo, 'home-97-6757.png', 0.005);
 });

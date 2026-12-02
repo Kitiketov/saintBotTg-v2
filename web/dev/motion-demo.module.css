@@ -1,0 +1,45 @@
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.controls select,
+.controls button {
+  font: inherit;
+}
+
+.preview {
+  position: relative;
+  container-type: inline-size;
+  overflow: clip;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 54px;
+  width: min(394px, 100%);
+  min-height: 160px;
+  background: linear-gradient(90deg, var(--color-home-start), var(--color-home-end));
+  --snow-fall: 165px;
+}
+
+.preview img {
+  display: block;
+  max-width: 100%;
+}
+
+.gold {
+  --star-duration: 4.2s;
+  --star-delay: 1050ms;
+}
+
+.banner {
+  width: 100%;
+}
+
+.thread {
+  position: absolute;
+  width: 110%;
+  inset: auto auto 4px -5%;
+}

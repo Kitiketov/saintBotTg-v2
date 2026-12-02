@@ -1,0 +1,127 @@
+.title,
+.card {
+  animation: enter var(--motion-duration) var(--motion-ease-out) var(--motion-delay) backwards;
+}
+
+.title {
+  --motion-duration: var(--motion-title-duration);
+  --motion-delay: 40ms;
+  --motion-offset: var(--motion-title-offset);
+}
+
+.card {
+  --motion-duration: var(--motion-card-duration);
+  --motion-delay: 100ms;
+  --motion-offset: var(--motion-card-offset);
+}
+
+.star {
+  animation: twinkle var(--star-duration, 3.8s) ease-in-out var(--star-delay, 650ms) infinite;
+}
+
+.thread svg {
+  width: 100%;
+  height: auto;
+}
+
+.thread path {
+  animation: draw var(--motion-thread-duration) var(--motion-ease-out);
+}
+
+.snow {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+  animation: snow-in 400ms ease-out 650ms backwards;
+}
+
+.flake {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: var(--snow-x);
+  width: var(--snow-size);
+  height: var(--snow-size);
+  border-radius: 50%;
+  background: var(--color-paper);
+  opacity: 0;
+  animation: snow var(--snow-duration) linear var(--snow-delay) infinite both;
+}
+
+:where([data-motion='off']) :is(.title, .card, .star, .thread path, .snow, .flake),
+:where([data-decorations='off']) :is(.star, .snow, .flake) {
+  animation: none;
+}
+
+:where([data-decorations='paused']) :is(.star, .snow, .flake) {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .title,
+  .card,
+  .star,
+  .thread path,
+  .snow,
+  .flake {
+    animation: none;
+  }
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(var(--motion-offset));
+  }
+}
+
+@keyframes twinkle {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  38% {
+    opacity: 0.65;
+    transform: scale(0.97);
+  }
+
+  68% {
+    opacity: 0.95;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: 1;
+  }
+
+  to {
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes snow {
+  0% {
+    opacity: 0;
+    transform: translate(0, -5px);
+  }
+
+  15%, 78% {
+    opacity: var(--snow-opacity);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(var(--snow-drift), var(--snow-fall, 145px));
+  }
+}
+
+@keyframes snow-in {
+  from {
+    opacity: 0;
+  }
+}

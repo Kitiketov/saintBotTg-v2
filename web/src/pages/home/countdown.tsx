@@ -24,5 +24,5 @@ export function NewYearCountdown() {
     };
   }, []);
 
-  return <CountdownBanner days={days} />;
+  return <CountdownBanner days={days} animate />;
 }

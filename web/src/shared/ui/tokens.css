@@ -15,4 +15,10 @@
   --screen-gutter: 16px;
   --radius-pill: 30px;
   --radius-input: 13px;
+  --motion-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-title-duration: 340ms;
+  --motion-title-offset: 5px;
+  --motion-card-duration: 260ms;
+  --motion-card-offset: 8px;
+  --motion-thread-duration: 850ms;
 }
