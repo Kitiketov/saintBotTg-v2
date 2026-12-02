@@ -38,3 +38,26 @@ test('respects safe area insets and displays the dynamic countdown', async ({ pa
   await expect(page.getByRole('img', { name: 'До Нового года 2 дня' })).toBeVisible();
   await waitForArtwork(page);
 });
+
+test('scales the home artwork to the available Telegram height without cropping the garland', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto('/');
+  await waitForArtwork(page);
+  const heading = page.getByRole('heading', { name: /Тайный Санта/ });
+  const garland = heading.locator('img[alt=""]');
+  const full = await garland.boundingBox();
+  await page.addStyleTag({ content: `
+    :root {
+      --tg-viewport-stable-height: 640px;
+      --tg-content-safe-area-inset-top: 40px;
+      --tg-content-safe-area-inset-bottom: 20px;
+    }
+  ` });
+  const compact = await garland.boundingBox();
+  const nav = await page.getByRole('navigation', { name: 'Комнаты' }).boundingBox();
+  if (!full || !compact || !nav) throw new Error('Expected the garland and the navigation to be visible');
+  expect(compact.width).toBeLessThan(full.width);
+  expect(compact.width / compact.height).toBeCloseTo(full.width / full.height, 2);
+  expect(nav.y + nav.height).toBeLessThanOrEqual(620);
+  await expect(heading).toHaveCSS('overflow', 'visible');
+});

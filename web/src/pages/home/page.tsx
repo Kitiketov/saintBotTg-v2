@@ -16,7 +16,7 @@ export function HomePage() {
           <img className={styles.logo} src={logo} alt="Тайный Санта. Обменивайтесь подарками легко и весело" />
           <img className={styles.garland} src={garland} alt="" />
         </h1>
-        <NewYearCountdown />
+        <div className={styles.countdown}><NewYearCountdown /></div>
         <div className={styles.winter} aria-hidden="true">
           <img className={styles.gifts} src={winterGifts} alt="" />
           <img className={styles.winterStar} src={winterStar} alt="" />
