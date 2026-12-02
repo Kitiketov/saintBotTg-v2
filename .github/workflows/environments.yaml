@@ -14,8 +14,9 @@ on:
         options: [up, down, deploy]
         required: true
       revision:
-        description: Full commit SHA for deploy
+        description: Full commit SHA for deploy (blank uses the selected branch)
         type: string
+        required: false
 
 permissions:
   contents: read
@@ -30,20 +31,26 @@ jobs:
     env:
       STACK: ${{ inputs.stack }}
       OPERATION: ${{ inputs.operation }}
-      REVISION: ${{ inputs.revision }}
+      REVISION: ${{ inputs.revision || github.sha }}
     steps:
       - name: Validate operation
         shell: bash
         run: |
           case "$STACK:$OPERATION" in
             dev:up|dev:down|prod:up|prod:down) ;;
-            dev:deploy|prod:deploy) [[ "$REVISION" =~ ^[0-9a-f]{40}$ ]] ;;
+            dev:deploy|prod:deploy)
+              if [[ ! "$REVISION" =~ ^[0-9a-f]{40}$ ]]; then
+                echo "::error::Enter a full 40-character commit SHA or leave revision blank."
+                exit 2
+              fi
+              echo "Deploying revision $REVISION"
+              ;;
             *) exit 2 ;;
           esac
       - uses: actions/checkout@v4
         if: inputs.operation == 'deploy'
         with:
-          ref: ${{ inputs.revision }}
+          ref: ${{ env.REVISION }}
           persist-credentials: false
       - uses: actions/setup-node@v4
         if: inputs.operation == 'deploy'
