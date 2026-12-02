@@ -32,8 +32,14 @@ test('previews reusable controls without a backend', async ({ page }) => {
   await page.keyboard.press('Enter');
   const status = page.getByRole('status');
   await expect(status).toHaveText('«СОЗДАТЬ КОМНАТУ» · нажатий: 1');
-  await enabled.click();
+  await enabled.hover();
+  await expect(enabled).toHaveCSS('background-image', /0\.12/);
+  await page.mouse.down();
+  await expect(enabled).toHaveCSS('background-image', /0\.2/);
+  await page.mouse.up();
   await expect(status).toHaveText('«СОЗДАТЬ КОМНАТУ» · нажатий: 2');
+  await disabled.hover();
+  await expect(disabled).toHaveCSS('background-image', 'none');
   await disabled.evaluate((button: HTMLButtonElement) => button.click());
   await expect(status).toHaveText('«СОЗДАТЬ КОМНАТУ» · нажатий: 2');
 

@@ -16,6 +16,16 @@
   cursor: pointer;
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .action:hover:not(:disabled) {
+    background-image: linear-gradient(rgb(0 75 59 / 12%), rgb(0 75 59 / 12%));
+  }
+}
+
+.action:active:not(:disabled) {
+  background-image: linear-gradient(rgb(0 75 59 / 20%), rgb(0 75 59 / 20%));
+}
+
 .action:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: -5px;

@@ -49,7 +49,7 @@ function Catalog() {
       </section>
       <section>
         <h2 id="buttons">Кнопки</h2>
-        <p className="button-guide">Приглушённые кнопки недоступны. Обычная кнопка показывает подтверждение нажатия.</p>
+        <p className="button-guide">Приглушённые кнопки недоступны. Наведи мышь на обычную кнопку, затем нажми её, чтобы увидеть подтверждение.</p>
         {(Object.entries(actions) as [ActionVariant, string][]).map(([variant, label]) => (
           <div className="examples" key={variant}>
             <ActionButton variant={variant} onClick={() => previewPress(label)}>{label}</ActionButton>
