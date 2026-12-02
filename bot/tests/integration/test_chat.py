@@ -12,7 +12,7 @@ from tests.support import SERVICE, chat
 
 ROOM_ID = uuid4()
 MEDIA_ID = uuid4()
-CODE = "ABCDEFGHIJKLMNOP"
+CODE = "A5EA7C2D"
 SETTINGS = {
     "budget_min": None,
     "budget_max": None,

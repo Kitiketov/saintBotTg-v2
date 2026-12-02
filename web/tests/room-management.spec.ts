@@ -26,7 +26,7 @@ test('copies, rotates and revokes an organizer invitation after confirmation', a
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'share', { value: undefined });
     const key = 'kotanta-demo-invitation-98f1c617-9a5d-49ff-b223-27b0e03e0001';
-    if (sessionStorage.getItem(key) === null) sessionStorage.setItem(key, 'ДРУЗЬЯ_2027-A5EA');
+    if (sessionStorage.getItem(key) === null) sessionStorage.setItem(key, 'A5EA7C2F');
   });
   await page.goto('/dev/room.html?organizer');
   await page.getByRole('button', { name: 'Приглашение', exact: true }).click();
@@ -35,10 +35,10 @@ test('copies, rotates and revokes an organizer invitation after confirmation', a
   await page.getByRole('button', { name: 'Назад' }).click();
   await expect(page.getByRole('heading', { name: 'Подготовка к игре' })).toBeVisible();
   await page.getByRole('button', { name: 'Приглашение', exact: true }).click();
-  await expect(code).toHaveText('A5EA');
+  await expect(code).toHaveText('A5EA7C2F');
   await page.getByRole('button', { name: 'Скопировать код' }).click();
   await expect(page.getByRole('status')).toHaveText('Код скопирован.');
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('A5EA');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('A5EA7C2F');
   await page.evaluate(() => navigator.clipboard.writeText(''));
   await page.getByRole('button', { name: 'Поделиться приглашением' }).click();
   await expect(page.getByRole('status')).toHaveText('Код скопирован.');
@@ -51,14 +51,18 @@ test('copies, rotates and revokes an organizer invitation after confirmation', a
   await page.goto('/dev/room.html?invite');
   await page.getByRole('button', { name: 'Обновить код приглашения' }).click();
   await page.getByRole('dialog', { name: 'Обновить приглашение?' }).getByRole('button', { name: 'Обновить код' }).click();
-  await expect(code).toHaveText(/^[A-F0-9]{8}$/);
+  await expect(code).toHaveText(/^[A-Z2-7]{8}$/);
+  const rotatedCode = await code.innerText();
   await page.getByRole('button', { name: 'Отозвать приглашение' }).click();
   await page.getByRole('dialog', { name: 'Отозвать приглашение?' }).getByRole('button', { name: 'Отозвать приглашение' }).click();
   await expect(page.getByRole('heading', { name: 'Приглашение отозвано' })).toBeVisible();
   await page.getByRole('button', { name: 'Создать приглашение' }).click();
   await page.getByRole('dialog', { name: 'Создать приглашение?' }).getByRole('button', { name: 'Создать приглашение' }).click();
-  await expect(code).toHaveText(/^[A-F0-9]{8}$/);
+  await expect(code).toHaveText(/^[A-Z2-7]{8}$/);
   await page.goto(joinPath);
+  await page.getByRole('button', { name: /Далее/ }).click();
+  await expect(page.getByRole('alert')).toHaveText('Приглашение не найдено');
+  await page.getByRole('textbox', { name: 'Код комнаты' }).fill(rotatedCode);
   await page.getByRole('button', { name: /Далее/ }).click();
   await expect(page.getByRole('alert')).toHaveText('Приглашение не найдено');
 });

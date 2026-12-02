@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 
 import { JoinCodeScreen, JoinConfirmationScreen, JoinWishesScreen } from '../src/pages/join';
 import type { components } from '../src/shared/api';
-import { demoCommentKey, demoJoinCode, getDemoInvitation, getDemoRoomStatus, getDemoSettings, joinDemoRoom, listDemoRooms } from './room-data';
+import { demoCommentKey, demoInvitationCodeLength, demoJoinCode, getDemoInvitation, getDemoRoomStatus, getDemoSettings, joinDemoRoom, listDemoRooms } from './room-data';
 import '../src/shared/ui/fonts.css';
 import '../src/shared/ui/tokens.css';
 import '../src/app/layouts/base.css';
@@ -11,7 +11,7 @@ import '../src/app/layouts/base.css';
 
 const params = new URLSearchParams(location.search);
 const linkedRoom = params.get('room');
-const exampleCode = params.get('code') || demoJoinCode;
+const exampleCode = params.get('code')?.trim().toUpperCase() || demoJoinCode;
 const samplePreview: components['schemas']['InvitationPreview'] = {
   name: params.has('long')
     ? 'СамаяДлиннаяКомнатаДляПроверкиПереноса'
@@ -86,6 +86,7 @@ function JoinDemo() {
   return (
     <JoinCodeScreen
       code={code}
+      codeLength={demoInvitationCodeLength}
       error={error}
       onCodeChange={(value) => {
         setError(undefined);

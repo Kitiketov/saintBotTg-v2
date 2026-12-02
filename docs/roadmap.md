@@ -7,6 +7,7 @@
 - [x] B4 Draw + jobs — атомарные assignments и jobs, reveal, ready, statistics, retries/leases, Telegram limits (FR-06/07).
 - [x] B5 Chat bot — новый aiogram, generated API, handlers/presenters, кнопки, deep links, FSM, диагностика (FR-08 и FR-01–07).
 - [ ] B6 Release — API drift, интеграция с Mini App, CI, metrics dashboards, backup/restore, security и load tests (NFR-01–05).
+  - [x] Согласован восьмисимвольный формат кодов приглашений для API и клиентов.
 - [ ] B7 Legacy migration — только после согласования необходимости; не пересчитывать существующие пары (NFR-02).
 
 Этапы завершать по критериям requirements, а не по наличию папок. Неотложные открытые вопросы фиксировать в progress; зависимые сценарии не считать принятыми без решения.

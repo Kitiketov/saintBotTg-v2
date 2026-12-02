@@ -6,7 +6,7 @@ import calendar from '../../shared/assets/controls/date.svg';
 import coins from '../../shared/assets/controls/coins.svg';
 import ticket from '../../shared/assets/join/ticket.png';
 import envelope from '../../shared/assets/join/envelope.png';
-import { ActionButton, ArtScreen, DisplayTitle, Field, NextButton, StepNavigation, TextArea } from '../../shared/ui';
+import { ActionButton, ArtScreen, CodeInput, DisplayTitle, Field, NextButton, StepNavigation, TextArea } from '../../shared/ui';
 import styles from './join.module.css';
 import { WishesArtwork } from './wishes-art';
 
@@ -18,6 +18,7 @@ type StepProps = {
 
 type JoinCodeProps = StepProps & {
   code: string;
+  codeLength: number;
   onCodeChange: (code: string) => void;
   onSubmit: (code: string) => void;
 };
@@ -39,10 +40,12 @@ function StepScreen({ step, onBack, children }: { step: 1 | 2 | 3; onBack: () =>
   );
 }
 
-export function JoinCodeScreen({ code, onCodeChange, onSubmit, onBack, pending, error }: JoinCodeProps) {
+export function JoinCodeScreen({ code, codeLength, onCodeChange, onSubmit, onBack, pending, error }: JoinCodeProps) {
+  const canSubmit = code.length === codeLength;
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (code.trim() && !pending) onSubmit(code.trim());
+    if (canSubmit && !pending) onSubmit(code);
   }
 
   return (
@@ -52,21 +55,20 @@ export function JoinCodeScreen({ code, onCodeChange, onSubmit, onBack, pending, 
       <form className={styles.card} onSubmit={submit} aria-busy={pending}>
         <div className={styles.fieldGroup}>
           <label className={styles.codeLabel} htmlFor="invitation-code">Код комнаты</label>
-          <Field
+          <CodeInput
             id="invitation-code"
+            length={codeLength}
             value={code}
-            onChange={(event) => onCodeChange(event.target.value)}
+            onValueChange={onCodeChange}
             aria-describedby="code-hint"
-            autoCapitalize="off"
-            autoCorrect="off"
-            autoComplete="off"
-            spellCheck={false}
+            aria-invalid={Boolean(error)}
+            disabled={pending}
             required
           />
-          <p className={styles.hint} id="code-hint">Код можно получить у организатора</p>
+          <p className={styles.hint} id="code-hint">В коде {codeLength} символов. Его можно получить у организатора.</p>
         </div>
         {error && <p className={styles.error} role="alert">{error}</p>}
-        <NextButton disabled={!code.trim()} pendingLabel={pending ? 'Проверяем…' : undefined} />
+        <NextButton disabled={!canSubmit} pendingLabel={pending ? 'Проверяем…' : undefined} />
       </form>
     </StepScreen>
   );

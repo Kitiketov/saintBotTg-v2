@@ -39,6 +39,8 @@ from app.modules.rooms.infrastructure.persistence.models import (
 from app.modules.users.infrastructure.persistence.models import UserModel
 from app.modules.wishlists.infrastructure.persistence.repository import wishlist_filled
 
+INVITATION_CODE_PATTERN = r"[A-Z2-7]{8}"
+
 
 class SqlAlchemyRoomsRepository(RoomsRepository):
     def __init__(self, session: AsyncSession) -> None:
@@ -227,7 +229,7 @@ class SqlAlchemyRoomsRepository(RoomsRepository):
 
     async def invitation_for_code(self, code: str, now: datetime) -> Invitation:
         normalized = code.strip().upper()
-        if not re.fullmatch(r"[A-Z2-7]{16}", normalized):
+        if not re.fullmatch(INVITATION_CODE_PATTERN, normalized):
             raise InvitationNotFound
         invitation = await self._session.scalar(
             select(InvitationModel).where(
@@ -244,6 +246,7 @@ class SqlAlchemyRoomsRepository(RoomsRepository):
         invitation = await self._session.scalar(
             select(InvitationModel).where(
                 InvitationModel.room_id == room_id,
+                InvitationModel.code.regexp_match(f"^{INVITATION_CODE_PATTERN}$"),
                 InvitationModel.revoked_at.is_(None),
                 or_(InvitationModel.expires_at.is_(None), InvitationModel.expires_at > now),
             )
@@ -256,7 +259,7 @@ class SqlAlchemyRoomsRepository(RoomsRepository):
         self, room_id: UUID, now: datetime, expires_at: datetime | None
     ) -> Invitation:
         for _ in range(5):
-            code = b32encode(token_bytes(10)).decode("ascii")
+            code = b32encode(token_bytes(5)).decode("ascii")
             issued = await self._session.scalar(
                 insert(InvitationModel)
                 .values(

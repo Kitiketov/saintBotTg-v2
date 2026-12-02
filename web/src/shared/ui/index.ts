@@ -1,6 +1,7 @@
 export { ActionButton, ActionLink, NextButton } from './action';
 export type { ActionVariant } from './action';
 export { Field, TextArea } from './field';
+export { CodeInput } from './code-input';
 export { ArtScreen } from './art-screen';
 export { DisplayTitle } from './display-title';
 export { StepNavigation } from './step-navigation';

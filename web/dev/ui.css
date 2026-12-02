@@ -28,6 +28,12 @@ section h2[id] {
   gap: 12px;
 }
 
+.code-example {
+  display: grid;
+  width: min(100%, 380px);
+  gap: 8px;
+}
+
 .display {
   font: 30px/1.5 var(--font-display);
   overflow-wrap: anywhere;

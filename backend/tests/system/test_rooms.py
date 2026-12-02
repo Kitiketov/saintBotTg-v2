@@ -1,6 +1,7 @@
 import hmac
 import json
 import os
+import re
 from collections.abc import Iterator
 from secrets import randbelow
 from time import time
@@ -120,6 +121,7 @@ def test_invitation_rotation_and_revocation_and_admin_transfer(client: TestClien
     invitation = f"{url}/invitation"
     previous = client.get(invitation, headers=owner).json()
     code = previous["code"]
+    assert re.fullmatch(r"[A-Z2-7]{8}", code)
     assert urlsplit(previous["share_url"]).query == f"start={code}"
     preview = client.get(f"/api/v1/invitations/{code.lower()}/preview", headers=guest)
     assert preview.json() == {"name": "Обмен", "settings": RULES, "can_join": True}
@@ -129,6 +131,7 @@ def test_invitation_rotation_and_revocation_and_admin_transfer(client: TestClien
     rotated = client.post(f"{invitation}/rotate", headers=owner)
     assert rotated.status_code == 200
     new_code = rotated.json()["code"]
+    assert re.fullmatch(r"[A-Z2-7]{8}", new_code)
     assert new_code != code
     assert client.get(f"/api/v1/invitations/{code}/preview", headers=guest).status_code == 404
     assert client.post(f"{ROOMS}/join", headers=guest, json={"code": code}).status_code == 404

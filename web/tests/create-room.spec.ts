@@ -65,7 +65,7 @@ test('creates an invitation after correcting the budget and preserving the draft
   await next.click();
 
   const code = page.locator('code');
-  await expect(code).toHaveText(/^[A-F0-9]{8}$/);
+  await expect(code).toHaveText(/^[A-Z2-7]{8}$/);
   const invitationCode = await code.innerText();
   await page.getByRole('button', { name: 'Поделиться приглашением' }).click();
   await expect.poll(() => page.evaluate(() => sessionStorage.getItem('test-shared-invitation')))
@@ -84,7 +84,7 @@ test('creates an invitation after correcting the budget and preserving the draft
 
   await page.goto('/dev/rooms.html');
   await expect(page.getByRole('button', { name: /^Друзья 2027/ })).toHaveCount(2);
-  await expect(page.getByRole('button', { name: /^Друзья 2027.*Код 7F2C9B41/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Друзья 2027.*Код 7F2C6B42/ })).toBeVisible();
   await page.getByRole('button', { name: new RegExp('^Друзья 2027.*Код ' + invitationCode) }).click();
   await expect(page.getByRole('button', { name: 'Участники · 1' })).toBeVisible();
 });

@@ -21,7 +21,9 @@ function fixture(id: string, name: string, status: RoomListEntry['room']['status
 }
 
 export const waitingRoom = { id: '98f1c617-9a5d-49ff-b223-27b0e03e0001' };
-export const demoJoinCode = 'A5EA';
+export const demoInvitationCodeLength = 8;
+export const demoJoinCode = 'A5EA7C2D';
+const codeAlphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 export const demoLeftRoomsKey = 'kotanta-demo-left-rooms';
 const demoRoomStatusKey = 'kotanta-demo-room-status';
 type Assignment = components['schemas']['RevealedAssignment'];
@@ -31,9 +33,9 @@ type CreateRoom = components['schemas']['CreateRoomRequest'];
 const customRoomsKey = 'kotanta-demo-custom-rooms';
 const joinedId = '98f1c617-9a5d-49ff-b223-27b0e03e0006';
 export const demoRooms = [
-  { ...fixture(waitingRoom.id, 'Друзья 2027', 'registration', 'admin', 8), invitationCode: '7F2C9B41' },
-  { ...fixture('98f1c617-9a5d-49ff-b223-27b0e03e0002', 'Коллеги', 'active', 'member', 12), invitationCode: 'E5B2' },
-  { ...fixture('98f1c617-9a5d-49ff-b223-27b0e03e0003', 'Семейный Новый год', 'completed', 'member', 6), invitationCode: 'C7D4' },
+  { ...fixture(waitingRoom.id, 'Друзья 2027', 'registration', 'admin', 8), invitationCode: '7F2C6B42' },
+  { ...fixture('98f1c617-9a5d-49ff-b223-27b0e03e0002', 'Коллеги', 'active', 'member', 12), invitationCode: 'E5B2A624' },
+  { ...fixture('98f1c617-9a5d-49ff-b223-27b0e03e0003', 'Семейный Новый год', 'completed', 'member', 6), invitationCode: 'C7D4F635' },
 ];
 
 export function getDemoMembers(room: RoomListEntry, extra = 0): components['schemas']['Membership'][] {
@@ -87,18 +89,19 @@ function invitationFor(id: string, code: string): Invitation {
 
 export function getDemoInvitation(id: string): Invitation | null {
   const saved = sessionStorage.getItem(`kotanta-demo-invitation-${id}`);
-  if (saved) {
-    // Older demo sessions stored the room name together with the four-character code.
-    const legacyCode = /^.+-\s*([a-f0-9]{4})$/i.exec(saved.trim())?.[1];
-    return invitationFor(id, legacyCode?.toUpperCase() ?? saved);
-  }
-  if (saved !== null) return null;
+  if (saved === '') return null;
+  if (saved && /^[A-Z0-9]{8}$/.test(saved)) return invitationFor(id, saved);
   const defaultCode = id === joinedId ? demoJoinCode : demoRooms.find(({ room }) => room.id === id)?.invitationCode;
   return defaultCode ? invitationFor(id, defaultCode) : null;
 }
 
+function makeInvitationCode() {
+  const bytes = crypto.getRandomValues(new Uint8Array(demoInvitationCodeLength));
+  return Array.from(bytes, (byte) => codeAlphabet.charAt(byte % codeAlphabet.length)).join('');
+}
+
 export function rotateDemoInvitation(id: string): Invitation {
-  const code = crypto.randomUUID().slice(0, 8).toUpperCase();
+  const code = makeInvitationCode();
   sessionStorage.setItem(`kotanta-demo-invitation-${id}`, code);
   return invitationFor(id, code);
 }
@@ -118,7 +121,7 @@ export function listDemoRooms() {
 
 export function createDemoRoom(request: CreateRoom) {
   const id = crypto.randomUUID();
-  const code = crypto.randomUUID().slice(0, 8).toUpperCase();
+  const code = makeInvitationCode();
   const entry = fixture(id, request.name, 'registration', 'admin', Number(request.participates));
   entry.room.settings = request.settings;
   entry.room.my_membership.participates = request.participates;

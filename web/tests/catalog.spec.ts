@@ -6,6 +6,7 @@ test('previews reusable controls without a backend', async ({ page }) => {
   await page.goto('/dev/ui.html');
 
   await expect(page.getByRole('heading', { name: 'Компоненты Kotanta' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Код комнаты' }).locator('..').locator('[data-code-cell]')).toHaveCount(8);
 
   await expect(page.getByRole('img', { name: 'До Нового года 100 дней' })).toBeVisible();
   const digits = page.getByRole('list', { name: 'Авторские цифры' });

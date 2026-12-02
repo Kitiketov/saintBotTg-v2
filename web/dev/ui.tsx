@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { ActionButton, CountdownBanner, CountdownDigit, Field, NextButton, Switch, TextArea } from '../src/shared/ui';
+import { ActionButton, CodeInput, CountdownBanner, CountdownDigit, Field, NextButton, Switch, TextArea } from '../src/shared/ui';
 import type { ActionVariant } from '../src/shared/ui';
 import { IconGallery } from './icon-gallery';
+import { demoInvitationCodeLength, demoJoinCode } from './room-data';
 
 import '../src/shared/ui/fonts.css';
 import '../src/shared/ui/tokens.css';
@@ -24,6 +25,7 @@ const actions: Record<ActionVariant, string> = {
 function Catalog() {
   const [participates, setParticipates] = useState(false);
   const [includedInDraw, setIncludedInDraw] = useState(true);
+  const [roomCode, setRoomCode] = useState(demoJoinCode);
   const [press, setPress] = useState<{ label: string; count: number }>();
 
   useEffect(() => {
@@ -89,6 +91,10 @@ function Catalog() {
         <label>Дата <Field variant="date" defaultValue="2027-12-31" /></label>
         <label>Комментарий <TextArea placeholder="Напиши пожелание…" /></label>
         <label>Недоступное поле <Field defaultValue="Друзья_2027" disabled /></label>
+        <div className="code-example">
+          <label htmlFor="example-room-code">Код комнаты</label>
+          <CodeInput id="example-room-code" length={demoInvitationCodeLength} value={roomCode} onValueChange={setRoomCode} />
+        </div>
       </section>
       <IconGallery />
       <section>
