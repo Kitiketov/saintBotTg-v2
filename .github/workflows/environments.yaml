@@ -1,0 +1,109 @@
+name: Manage environments
+
+on:
+  workflow_dispatch:
+    inputs:
+      stack:
+        description: Environment
+        type: choice
+        options: [dev, prod]
+        required: true
+      operation:
+        description: Deploy a revision, start the staged release, or stop services
+        type: choice
+        options: [up, down, deploy]
+        required: true
+      revision:
+        description: Full commit SHA for deploy
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  manage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    concurrency:
+      group: kotanta-${{ inputs.stack }}-deploy
+      cancel-in-progress: false
+    env:
+      STACK: ${{ inputs.stack }}
+      OPERATION: ${{ inputs.operation }}
+      REVISION: ${{ inputs.revision }}
+    steps:
+      - name: Validate operation
+        shell: bash
+        run: |
+          case "$STACK:$OPERATION" in
+            dev:up|dev:down|prod:up|prod:down) ;;
+            dev:deploy|prod:deploy) [[ "$REVISION" =~ ^[0-9a-f]{40}$ ]] ;;
+            *) exit 2 ;;
+          esac
+      - uses: actions/checkout@v4
+        if: inputs.operation == 'deploy'
+        with:
+          ref: ${{ inputs.revision }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        if: inputs.operation == 'deploy'
+        with:
+          node-version: '24'
+      - name: Build Mini App
+        if: inputs.operation == 'deploy'
+        working-directory: web
+        run: |
+          npm install --global pnpm@11.25.0
+          pnpm install --frozen-lockfile
+          pnpm build
+      - name: Manage services over SSH
+        id: operation
+        shell: bash
+        env:
+          DEV_HOST: ${{ vars.DEV_DEPLOY_HOST }}
+          DEV_KNOWN_HOSTS: ${{ vars.DEV_DEPLOY_KNOWN_HOSTS }}
+          DEV_SSH_KEY: ${{ secrets.DEV_DEPLOY_SSH_KEY }}
+          PROD_HOST: ${{ vars.PROD_DEPLOY_HOST }}
+          PROD_KNOWN_HOSTS: ${{ vars.PROD_DEPLOY_KNOWN_HOSTS }}
+          PROD_SSH_KEY: ${{ secrets.PROD_DEPLOY_SSH_KEY }}
+        run: |
+          login=kotanta-deploy
+          if [[ "$STACK" == prod ]]; then
+            login=kotanta-prod-deploy
+            DEPLOY_HOST=$PROD_HOST DEPLOY_KNOWN_HOSTS=$PROD_KNOWN_HOSTS DEPLOY_SSH_KEY=$PROD_SSH_KEY
+          else
+            DEPLOY_HOST=$DEV_HOST DEPLOY_KNOWN_HOSTS=$DEV_KNOWN_HOSTS DEPLOY_SSH_KEY=$DEV_SSH_KEY
+          fi
+          : "${DEPLOY_HOST:?}" "${DEPLOY_KNOWN_HOSTS:?}" "${DEPLOY_SSH_KEY:?}"
+          umask 077
+          work="$(mktemp -d)"
+          trap 'rm -rf -- "$work"' EXIT
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$work/key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$work/known_hosts"
+          umask 022
+          ssh_args=(-T -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes
+            -o ConnectTimeout=15 -o ServerAliveInterval=20 -o "UserKnownHostsFile=$work/known_hosts"
+            -i "$work/key" "$login@$DEPLOY_HOST")
+          if [[ "$OPERATION" == deploy ]]; then
+            [[ "$(git rev-parse HEAD)" == "$REVISION" ]]
+            mkdir "$work/bundle"
+            git archive "$REVISION" | tar -xf - -C "$work/bundle"
+            cp -a web/dist "$work/bundle/web/dist"
+            # Expand the validated revision on the runner before sending the command.
+            # shellcheck disable=SC2029
+            tar -czf - -C "$work/bundle" . | ssh "${ssh_args[@]}" "deploy $REVISION" | tee "$work/output"
+            if grep -qx STAGED "$work/output"; then
+              echo "staged=true" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            # shellcheck disable=SC2029
+            ssh "${ssh_args[@]}" "$OPERATION" < /dev/null
+          fi
+      - name: Verify public HTTPS
+        if: inputs.operation != 'down' && steps.operation.outputs.staged != 'true'
+        shell: bash
+        run: |
+          url=https://dev.kotanta.ru
+          if [[ "$STACK" == prod ]]; then url=https://kotanta.ru; fi
+          curl --retry 8 --retry-all-errors --retry-delay 5 --max-time 10 --fail --silent --show-error "$url/" | grep -q '<div id="root"'
+          test "$(curl --max-time 10 --silent --show-error --output /dev/null --write-out '%{http_code}' "$url/api/v1/users/me")" = 401
