@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import type { components } from '../src/shared/api';
+import { copyUrl, shareUrl } from '../src/shared/platform';
 import { ActionButton } from '../src/shared/ui';
 import { DrawCelebration, GiftEditor, MembersScreen, PlayRoomScreen, RecipientScreen, RoomConfirmation, RoomInvitationScreen, RoomSettingsScreen, WaitingRoomScreen, WishlistScreen } from '../src/pages/room';
 import { demoCommentKey, demoLeftRoomsKey, getDemoAssignment, getDemoInvitation, getDemoMembers, getDemoRoomStatus, getDemoSettings, listDemoRooms, revokeDemoInvitation, rotateDemoInvitation, setDemoAssignment, setDemoRoomStatus, setDemoSettings, waitingRoom } from './room-data';
@@ -217,8 +218,8 @@ function RoomDemo() {
           }} />
       ) : view === 'invitation' && (room.capabilities.rotate_invitation || room.capabilities.revoke_invitation) ? (
         <RoomInvitationScreen invitation={invitation} onBack={() => show('waiting')}
-          onCopy={(code) => navigator.clipboard.writeText(code)}
-          onShare={navigator.share ? (code) => navigator.share({ text: code }) : undefined}
+          onCopy={copyUrl}
+          onShare={shareUrl}
           onRotate={room.capabilities.rotate_invitation ? () => setAction('rotate') : undefined}
           onRevoke={room.capabilities.revoke_invitation ? () => setAction('revoke') : undefined}
         />

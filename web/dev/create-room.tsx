@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client';
 
 import { CreateRoomFlow } from '../src/pages/create-room';
 import type { CreateRoomDraft } from '../src/pages/create-room';
+import { copyUrl, shareUrl } from '../src/shared/platform';
 import { createDemoRoom, getDemoInvitation, waitingRoom } from './room-data';
 import '../src/shared/ui/fonts.css';
 import '../src/shared/ui/tokens.css';
@@ -27,7 +28,7 @@ if (root) createRoot(root).render(
       return invitation;
     }}
     onExit={() => location.assign(createdId ? '/rooms/' + encodeURIComponent(createdId) : '/')}
-    onCopy={(code) => navigator.clipboard.writeText(code)}
-    onShare={navigator.share ? (code) => navigator.share({ text: code }) : undefined}
+    onCopy={copyUrl}
+    onShare={shareUrl}
   />,
 );

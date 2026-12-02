@@ -66,8 +66,8 @@ export function RoomSettingsScreen({ room, onBack, onSave, onCancel }: {
 export function RoomInvitationScreen({ invitation, onBack, onCopy, onShare, onRotate, onRevoke }: {
   invitation: Invitation | null;
   onBack: () => void;
-  onCopy: (code: string) => Promise<void>;
-  onShare?: (code: string) => Promise<void>;
+  onCopy: (url: string) => Promise<void>;
+  onShare?: (url: string) => Promise<void>;
   onRotate?: () => void;
   onRevoke?: () => void;
 }) {

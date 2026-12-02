@@ -82,7 +82,7 @@ export function bindTelegramBack(handler?: () => void) {
   };
 }
 
-export const shareCode = navigator.share
-  ? (text: string) => navigator.share({ text })
+export const shareUrl = navigator.share
+  ? (url: string) => navigator.share({ url })
   : undefined;
-export const copyCode = (code: string) => navigator.clipboard.writeText(code);
+export const copyUrl = (url: string) => navigator.clipboard.writeText(url);

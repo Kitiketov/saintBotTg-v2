@@ -34,8 +34,8 @@ const upperThreads = {
 
 export function InvitationCard({ invitation, onShare, onCopy, onDone, doneLabel = 'Готово', hasSeparator = true }: {
   invitation: Invitation;
-  onShare?: (code: string) => Promise<void>;
-  onCopy: (code: string) => Promise<void>;
+  onShare?: (url: string) => Promise<void>;
+  onCopy: (url: string) => Promise<void>;
   onDone: () => void;
   doneLabel?: string;
   hasSeparator?: boolean;
@@ -43,7 +43,7 @@ export function InvitationCard({ invitation, onShare, onCopy, onDone, doneLabel 
   const [message, setMessage] = useState('');
   async function share() {
     try {
-      if (onShare) await onShare(invitation.code);
+      if (onShare) await onShare(invitation.share_url);
       else await copy();
     } catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError')) setMessage('Не удалось поделиться приглашением.');
@@ -51,10 +51,10 @@ export function InvitationCard({ invitation, onShare, onCopy, onDone, doneLabel 
   }
   async function copy() {
     try {
-      await onCopy(invitation.code);
-      setMessage('Код скопирован.');
+      await onCopy(invitation.share_url);
+      setMessage('Ссылка скопирована.');
     } catch {
-      setMessage('Не удалось скопировать код.');
+      setMessage('Не удалось скопировать ссылку.');
     }
   }
   return (
@@ -70,7 +70,7 @@ export function InvitationCard({ invitation, onShare, onCopy, onDone, doneLabel 
       </div>
       <ActionButton variant="shareCompact" onClick={share}>Поделиться приглашением</ActionButton>
       {hasSeparator && <div className={styles.separator}>или</div>}
-      <ActionButton variant="copy" onClick={copy}>Скопировать код</ActionButton>
+      <ActionButton variant="copy" onClick={copy}>Скопировать ссылку</ActionButton>
       <ActionButton onClick={onDone}>{doneLabel}</ActionButton>
       {message && <p className={styles.hint} role="status">{message}</p>}
     </section>
@@ -85,8 +85,8 @@ export function CreateRoomFlow({
   initialInvitation?: Invitation;
   createRoom: (request: Request) => Promise<Invitation | null>;
   onExit: () => void;
-  onShare?: (code: string) => Promise<void>;
-  onCopy: (code: string) => Promise<void>;
+  onShare?: (url: string) => Promise<void>;
+  onCopy: (url: string) => Promise<void>;
 }) {
   const [draft, setDraft] = useState(initialDraft);
   const [step, setStep] = useState<1 | 2 | 3>(initialInvitation ? 3 : initialStep);

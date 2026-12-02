@@ -13,7 +13,8 @@ const frames = [
       { label: 'Способ вручения', x: 36, y: 586, size: 28 },
     ],
   },
-  { query: '?invite', heading: 'ПРИГЛАСИ УЧАСТНИКОВ', reference: 'create-invite-97-6879.png', tolerance: 0.016 },
+  // The reference still labels the copy action "Скопировать код".
+  { query: '?invite', heading: 'ПРИГЛАСИ УЧАСТНИКОВ', reference: 'create-invite-97-6879.png', tolerance: 0.0165 },
 ];
 
 for (const { query, heading, reference, icons, tolerance = 0.012 } of frames) {
@@ -76,14 +77,16 @@ test('creates an invitation after correcting the budget and preserving the draft
   await expect(code).toHaveText(/^[A-Z2-7]{8}$/);
   const invitationCode = await code.innerText();
   await page.getByRole('button', { name: 'Поделиться приглашением' }).click();
-  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('test-shared-invitation')))
-    .toBe(JSON.stringify({ text: invitationCode }));
-  const copy = page.getByRole('button', { name: 'Скопировать код' });
+  const shared = await page.evaluate(() => sessionStorage.getItem('test-shared-invitation'));
+  const inviteUrl = new URL(JSON.parse(shared ?? '{}').url);
+  expect(inviteUrl.pathname).toBe('/dev/join.html');
+  expect(inviteUrl.searchParams.get('code')).toBe(invitationCode);
+  const copy = page.getByRole('button', { name: 'Скопировать ссылку' });
   await copy.scrollIntoViewIfNeeded();
   await expect(copy).toBeInViewport();
   await copy.click();
-  await expect(page.getByRole('status')).toHaveText('Код скопирован.');
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(invitationCode);
+  await expect(page.getByRole('status')).toHaveText('Ссылка скопирована.');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(inviteUrl.href);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await page.getByRole('button', { name: 'Готово' }).click();
   await expect(page.getByRole('heading', { name: 'Комната Друзья 2027' })).toHaveText('КОМНАТА#ДРУЗЬЯ_2027');

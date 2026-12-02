@@ -8,7 +8,7 @@ import {
 } from '../../pages/room';
 import { api, ApiError, apiData, apiMessage } from '../../shared/api';
 import type { components } from '../../shared/api';
-import { copyCode, shareCode } from '../../shared/platform';
+import { copyUrl, shareUrl } from '../../shared/platform';
 import { ActionButton } from '../../shared/ui';
 import { Status, useTelegramBack } from './session';
 
@@ -280,7 +280,7 @@ function RoomController({ id }: { id: string }) {
         show('main');
       })} />;
   } else if (view === 'invitation') {
-    content = <RoomInvitationScreen invitation={invitation.data ?? null} onBack={back} onCopy={copyCode} onShare={shareCode}
+    content = <RoomInvitationScreen invitation={invitation.data ?? null} onBack={back} onCopy={copyUrl} onShare={shareUrl}
       onRotate={caps.rotate_invitation ? () => ask('rotate') : undefined}
       onRevoke={caps.revoke_invitation ? () => ask('revoke') : undefined} />;
   } else if (view === 'draw') {

@@ -50,8 +50,9 @@ for (const { platform, version, expected } of [
   });
 }
 
-test('corrects rejected room settings without losing the draft', async ({ page }) => {
+test('corrects rejected room settings and copies the Telegram invitation link', async ({ page, context }) => {
   await telegram(page);
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   let submissions = 0;
   await page.route('**/api/v1/rooms', async (route) => {
     expect(route.request().method()).toBe('POST');
@@ -66,7 +67,8 @@ test('corrects rejected room settings without losing the draft', async ({ page }
     expect(body.settings.budget_max).toBe(10);
     await route.fulfill({ status: 201, json: room });
   });
-  await page.route('**/api/v1/rooms/' + roomId + '/invitation', (route) => route.fulfill({ json: { code: 'A5EA7C2D' } }));
+  const invitation = { code: 'A5EA7C2D', share_url: 'https://t.me/EnvironmentFixtureBot?start=A5EA7C2D', expires_at: null };
+  await page.route('**/api/v1/rooms/' + roomId + '/invitation', (route) => route.fulfill({ json: invitation }));
   await page.goto('/rooms/new');
   await page.getByRole('textbox', { name: 'Название комнаты' }).fill('Праздник');
   const next = page.getByRole('button', { name: /Далее/ });
@@ -85,7 +87,10 @@ test('corrects rejected room settings without losing the draft', async ({ page }
   await expect(max).toHaveValue('5');
   await max.fill('10');
   await next.click();
-  await expect(page.locator('code')).toHaveText('A5EA7C2D');
+  await expect(page.locator('code')).toHaveText(invitation.code);
+  await page.getByRole('button', { name: 'Скопировать ссылку' }).click();
+  await expect(page.getByRole('status')).toHaveText('Ссылка скопирована.');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(invitation.share_url);
 });
 
 test.describe('mobile Telegram launch without the bridge script', () => {

@@ -7,7 +7,7 @@ import { JoinCodeScreen, JoinConfirmationScreen, JoinWishesScreen } from '../../
 import { RoomsScreen } from '../../pages/rooms';
 import { api, ApiError, apiData, apiMessage } from '../../shared/api';
 import type { components } from '../../shared/api';
-import { copyCode, shareCode } from '../../shared/platform';
+import { copyUrl, shareUrl } from '../../shared/platform';
 import { Status, useTelegramBack } from './session';
 
 type Schema = components['schemas'];
@@ -78,7 +78,7 @@ export function CreateRoute() {
         throw error;
       }
     }}
-    onExit={back} onCopy={copyCode} onShare={shareCode} />;
+    onExit={back} onCopy={copyUrl} onShare={shareUrl} />;
 }
 
 export function JoinRoute() {
