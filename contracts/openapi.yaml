@@ -59,7 +59,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ValidationError'
-      description: Validate signed and fresh initData; issue HttpOnly session cookie.
+        '503':
+          description: Authentication is not configured
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      description: Validate signed and fresh initData and issue a Secure, HttpOnly session cookie.
+        The browser must send the configured HTTPS Origin.
       requestBody:
         required: true
         content:
@@ -116,6 +123,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ValidationError'
+        '503':
+          description: Authentication is not configured
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
       description: Trusted bot only. Resolve verified Telegram update identity and issue short-lived user
         bearer.
       requestBody:
@@ -132,6 +145,8 @@ paths:
       tags:
       - Auth
       summary: Logout
+      description: Revoke the current session. Cookie-authenticated requests must send the configured
+        HTTPS Origin.
       responses:
         '204':
           description: Success
@@ -171,6 +186,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ValidationError'
+        '503':
+          description: Cookie authentication is not configured
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /api/v1/users/me:
     get:
       operationId: get_me

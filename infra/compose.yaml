@@ -21,10 +21,18 @@ services:
       context: ../backend
       dockerfile: ../infra/docker/backend.Dockerfile
       target: runtime
-    environment: &backend_environment
+    environment:
       SANTA_DATABASE_URL: ${SANTA_DATABASE_URL:?Set SANTA_DATABASE_URL}
       SANTA_LOG_LEVEL: ${SANTA_LOG_LEVEL:-INFO}
       SANTA_READINESS_TIMEOUT_SECONDS: ${SANTA_READINESS_TIMEOUT_SECONDS:-2}
+      SANTA_TELEGRAM_BOT_TOKEN: ${SANTA_TELEGRAM_BOT_TOKEN:-}
+      SANTA_BOT_SERVICE_TOKEN: ${SANTA_BOT_SERVICE_TOKEN:-}
+      SANTA_WEB_ORIGIN: ${SANTA_WEB_ORIGIN:-}
+      SANTA_TELEGRAM_INIT_DATA_MAX_AGE_SECONDS: ${SANTA_TELEGRAM_INIT_DATA_MAX_AGE_SECONDS:-300}
+      SANTA_WEB_SESSION_TTL_SECONDS: ${SANTA_WEB_SESSION_TTL_SECONDS:-86400}
+      SANTA_BOT_SESSION_TTL_SECONDS: ${SANTA_BOT_SESSION_TTL_SECONDS:-300}
+      SANTA_AUTH_REQUESTS_PER_MINUTE: ${SANTA_AUTH_REQUESTS_PER_MINUTE:-120}
+      SANTA_TRUSTED_PROXIES: ${SANTA_TRUSTED_PROXIES:-127.0.0.1}
     depends_on:
       db:
         condition: service_healthy
@@ -45,7 +53,8 @@ services:
       context: ../backend
       dockerfile: ../infra/docker/backend.Dockerfile
       target: runtime
-    environment: *backend_environment
+    environment:
+      SANTA_DATABASE_URL: ${SANTA_DATABASE_URL:?Set SANTA_DATABASE_URL}
     depends_on:
       db:
         condition: service_healthy
@@ -59,12 +68,12 @@ services:
       dockerfile: ../infra/docker/backend.Dockerfile
       target: checks
     environment:
-      <<: *backend_environment
+      SANTA_DATABASE_URL: ${SANTA_DATABASE_URL:?Set SANTA_DATABASE_URL}
       SANTA_TEST_DATABASE_URL: ${SANTA_DATABASE_URL:?Set SANTA_DATABASE_URL}
     depends_on:
       db:
         condition: service_healthy
-    command: ["uv", "run", "--locked", "pytest"]
+    command: ["sh", "-c", "uv run --locked alembic upgrade head && exec uv run --locked pytest"]
     networks: [private]
 
   caddy:

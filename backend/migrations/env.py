@@ -7,10 +7,17 @@ from sqlalchemy.pool import NullPool
 
 from app.core.config import Settings
 from app.infrastructure.db.base import Base
+from app.modules.auth.infrastructure.persistence.models import SessionModel, UserIdentityModel
+from app.modules.users.infrastructure.persistence.models import UserModel
+
+target_metadata = Base.metadata
+assert all(
+    model.metadata is target_metadata for model in (SessionModel, UserIdentityModel, UserModel)
+)
 
 
 def run_migrations(connection: Connection) -> None:
-    context.configure(connection=connection, target_metadata=Base.metadata)
+    context.configure(connection=connection, target_metadata=target_metadata)
     with context.begin_transaction():
         context.run_migrations()
 
@@ -27,7 +34,7 @@ async def run_online(url: str) -> None:
 def main() -> None:
     url = Settings().database_url.get_secret_value()
     if context.is_offline_mode():
-        context.configure(url=url, target_metadata=Base.metadata, literal_binds=True)
+        context.configure(url=url, target_metadata=target_metadata, literal_binds=True)
         with context.begin_transaction():
             context.run_migrations()
     else:

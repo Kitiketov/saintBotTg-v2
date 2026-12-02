@@ -1,17 +1,28 @@
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
+from urllib.parse import urlsplit
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ArgumentError
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="SANTA_", hide_input_in_errors=True)
+    model_config = SettingsConfigDict(
+        env_prefix="SANTA_", hide_input_in_errors=True, env_ignore_empty=True
+    )
 
     database_url: SecretStr
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
     readiness_timeout_seconds: Annotated[float, Field(gt=0, le=10)] = 2.0
+    telegram_bot_token: SecretStr | None = None
+    bot_service_token: SecretStr | None = None
+    web_origin: str | None = None
+    telegram_init_data_max_age_seconds: Annotated[int, Field(gt=0, le=3600)] = 300
+    web_session_ttl_seconds: Annotated[int, Field(gt=0, le=604800)] = 86400
+    bot_session_ttl_seconds: Annotated[int, Field(gt=0, le=3600)] = 300
+    auth_requests_per_minute: Annotated[int, Field(gt=0)] = 120
+    trusted_proxies: str = "127.0.0.1"
 
     @field_validator("database_url")
     @classmethod
@@ -23,3 +34,35 @@ class Settings(BaseSettings):
         if url.drivername != "postgresql+asyncpg" or not url.database:
             raise ValueError("Expected postgresql+asyncpg and a database name")
         return value
+
+    @field_validator("web_origin")
+    @classmethod
+    def validate_web_origin(cls, value: str | None) -> str | None:
+        if value is not None:
+            parts = urlsplit(value)
+            if (
+                parts.scheme != "https"
+                or not parts.hostname
+                or parts.username is not None
+                or value != f"https://{parts.netloc}"
+            ):
+                raise ValueError("Expected an HTTPS origin without a path")
+            _ = parts.port
+        return value
+
+    @field_validator("bot_service_token")
+    @classmethod
+    def validate_bot_service_token(cls, value: SecretStr | None) -> SecretStr | None:
+        if value is not None:
+            token = value.get_secret_value()
+            if len(token) < 32 or not token.isascii() or not token.isprintable() or " " in token:
+                raise ValueError("Expected a service credential of at least 32 ASCII characters")
+        return value
+
+    @model_validator(mode="after")
+    def validate_auth_configuration(self) -> Self:
+        if self.telegram_bot_token is not None and not self.web_origin:
+            raise ValueError("SANTA_WEB_ORIGIN is required for Telegram Mini App login")
+        if self.bot_service_token is not None and self.bot_service_token == self.telegram_bot_token:
+            raise ValueError("Bot service and Telegram API credentials must be distinct")
+        return self

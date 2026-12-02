@@ -37,11 +37,32 @@ uv run --locked mypy
 uv run --locked pytest
 ```
 
-Тесты с реальным PostgreSQL требуют `SANTA_TEST_DATABASE_URL`. Сервис
-`checks` передаёт этот URL автоматически. Запускайте его из корня проекта
+Тесты с реальным PostgreSQL требуют `SANTA_TEST_DATABASE_URL` и применённых
+миграций. Сервис `checks` передаёт URL и применяет миграции автоматически.
+Запускайте его из корня проекта
 с отдельным именем Compose-проекта, чтобы поднять собственную тестовую БД:
 
 ```sh
 docker compose -p santa-checks --env-file infra/.env -f infra/compose.yaml run --build --rm checks
 docker compose -p santa-checks --env-file infra/.env -f infra/compose.yaml down
 ```
+
+## Telegram Auth
+
+Для входа Mini App задайте `SANTA_TELEGRAM_BOT_TOKEN` и
+`SANTA_WEB_ORIGIN` (точный HTTPS origin Mini App и публичного API без пути).
+Backend проверяет [подпись Telegram initData](https://core.telegram.org/bots/webapps#validating-data-received-via-the-mini-app)
+и выдаёт защищённую HttpOnly cookie. Вход и запросы с cookie, меняющие
+состояние, требуют совпадающего заголовка `Origin`.
+
+Для обмена учётных данных из проверенного ботом update задайте отдельный
+случайный `SANTA_BOT_SERVICE_TOKEN` длиной от 32 символов. Бот отправляет его
+как bearer только во внутренний API. Полученный пользовательский bearer
+передаётся в API от имени пользователя. Токены сессий хранятся в PostgreSQL
+в виде хешей. Logout отзывает только текущую сессию.
+
+Временные значения для разработки указаны в `infra/.env.example`.
+Лимит входов и обменов действует на один процесс API и учитывает адрес клиента
+от доверенного прокси. По умолчанию за Caddy применяется общий лимит на его
+адрес. Чтобы лимитировать клиентов раздельно, укажите адрес доверенного
+прокси в `SANTA_TRUSTED_PROXIES`. Для нескольких процессов нужен общий лимит.

@@ -1,0 +1,97 @@
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Response
+
+from app.api.errors import Error
+from app.di import inject
+from app.modules.auth.application.use_cases.issue_session import IssueSession
+from app.modules.auth.application.use_cases.login_telegram import LoginTelegram
+from app.modules.auth.application.use_cases.revoke_session import RevokeSession
+from app.modules.auth.domain.entities.session import AuthenticatedSession, SessionKind
+from app.modules.auth.domain.entities.telegram_identity import TelegramIdentity, clean_profile_text
+from app.modules.auth.presentation.dependencies import (
+    SESSION_COOKIE,
+    current_session,
+    rate_limit_login,
+    require_bot_service,
+    require_cookie_origin,
+)
+from app.modules.auth.presentation.dto.session import (
+    BotSessionRequest,
+    BotSessionResponse,
+    TelegramLoginRequest,
+)
+from app.modules.users.presentation.dto.user import User
+
+router = APIRouter()
+
+
+@router.post(
+    "/api/v1/auth/telegram",
+    operation_id="login_telegram",
+    tags=["Auth"],
+    dependencies=[Depends(rate_limit_login), Depends(require_cookie_origin)],
+    responses={
+        401: {"model": Error},
+        403: {"model": Error},
+        429: {"model": Error},
+        503: {"model": Error},
+    },
+)
+async def login_telegram(
+    body: TelegramLoginRequest,
+    response: Response,
+    login: Annotated[LoginTelegram, Depends(inject(LoginTelegram))],
+) -> User:
+    session = await login.execute(body.init_data)
+    response.set_cookie(
+        SESSION_COOKIE,
+        session.token,
+        max_age=session.expires_in,
+        secure=True,
+        httponly=True,
+        samesite="lax",
+    )
+    response.headers["Cache-Control"] = "no-store"
+    return User.model_validate(session.user)
+
+
+@router.post(
+    "/internal/v1/auth/telegram",
+    operation_id="exchange_bot_session",
+    tags=["Internal"],
+    dependencies=[Depends(rate_limit_login), Depends(require_bot_service)],
+    responses={401: {"model": Error}, 429: {"model": Error}, 503: {"model": Error}},
+)
+async def exchange_bot_session(
+    body: BotSessionRequest,
+    response: Response,
+    issuer: Annotated[IssueSession, Depends(inject(IssueSession))],
+) -> BotSessionResponse:
+    identity = TelegramIdentity(body.telegram_user_id, clean_profile_text(body.display_name))
+    session = await issuer.execute(identity, SessionKind.BEARER)
+    response.headers["Cache-Control"] = "no-store"
+    return BotSessionResponse(
+        access_token=session.token,
+        token_type="bearer",
+        expires_in=session.expires_in,
+        user=User.model_validate(session.user),
+    )
+
+
+@router.post(
+    "/api/v1/auth/logout",
+    operation_id="logout",
+    tags=["Auth"],
+    status_code=204,
+    responses={401: {"model": Error}, 403: {"model": Error}, 503: {"model": Error}},
+)
+async def logout(
+    session: Annotated[AuthenticatedSession, Depends(current_session)],
+    revoke: Annotated[RevokeSession, Depends(inject(RevokeSession))],
+) -> Response:
+    await revoke.execute(session.id)
+    response = Response(status_code=204, headers={"Cache-Control": "no-store"})
+    if session.kind is SessionKind.COOKIE:
+        response.delete_cookie(SESSION_COOKIE, secure=True, httponly=True, samesite="lax")
+    return response

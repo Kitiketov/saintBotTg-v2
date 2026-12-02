@@ -6,7 +6,7 @@ PostgreSQL, SQLAlchemy async ORM, Alembic. UUID для доменных иден
 | --- | --- |
 | users | id, display_name, created_at, updated_at |
 | user_identities | id, user_id, provider, provider_subject, profile_data |
-| sessions | id, user_id, token_hash, expires_at, revoked_at |
+| sessions | id, user_id, kind (cookie/bearer), token_hash, expires_at, revoked_at |
 | rooms | id, created_by, name, status, budget_min, budget_max, currency, exchange_date, exchange_type, started_at, completed_at |
 | room_memberships | id, room_id, user_id, role, participates, status, joined_at, left_at |
 | room_invitations | id, room_id, code, token_hash, created_at, revoked_at, expires_at |
