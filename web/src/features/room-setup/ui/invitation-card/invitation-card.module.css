@@ -1,0 +1,45 @@
+.inviteCard {
+  gap: 16px;
+  padding: 20px;
+}
+
+.ticketSlot {
+  display: grid;
+  min-height: 82px;
+  justify-items: center;
+}
+
+.ticket {
+  position: relative;
+  container-type: inline-size;
+  display: grid;
+  width: min(282.36px, 100%);
+  aspect-ratio: 282.36 / 74.88;
+  align-self: start;
+  align-items: center;
+  text-align: center;
+}
+
+.ticketArt {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+}
+
+.ticketStarLeft,
+.ticketStarRight {
+  position: absolute;
+  top: 32.37%;
+  width: 9.07%;
+}
+
+.ticketStarLeft { left: 6.91%; }
+
+.ticketStarRight { right: 6.91%; }
+
+.ticket code {
+  position: relative;
+  margin-inline: 18%;
+  font: 800 min(24.18px, 8.56cqw)/1.2 var(--font-body);
+  overflow-wrap: anywhere;
+}

@@ -1,0 +1,29 @@
+.ticket {
+  position: relative;
+  container-type: inline-size;
+  align-self: center;
+  flex: none;
+  overflow: clip;
+}
+
+.ticket {
+  width: min(100%, 386.386px);
+  aspect-ratio: 386.386 / 406;
+}
+
+.ticket img {
+  position: absolute;
+  object-fit: contain;
+}
+
+.ticket img {
+  left: calc(16.67 / 386.386 * 100%);
+  top: calc(28 / 386.386 * 100cqw);
+  width: calc(365.217 / 386.386 * 100%);
+  height: calc(347.592 / 386.386 * 100cqw);
+}
+
+.codeLabel {
+  font-size: 23px;
+  line-height: 29px;
+}

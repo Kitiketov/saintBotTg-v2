@@ -1,4 +1,4 @@
-import { api, ApiError, apiData } from '../../../shared/api';
+import { api,apiData,ApiError } from '../../../shared/api';
 import type { RoomScope } from '../model/types';
 
 const params = (id: string) => ({ path: { room_id: id } });

@@ -1,0 +1,74 @@
+.recipientCard {
+  display: grid;
+  padding: 20px;
+  gap: 10px;
+}
+
+.recipientCard > dl {
+  padding: 0;
+}
+
+.recipientCard p {
+  color: var(--color-muted-pine);
+}
+
+.recipientTitle {
+  display: grid;
+  gap: 8px;
+  color: var(--color-paper);
+  overflow-wrap: anywhere;
+}
+
+.recipientTitle h1 {
+  margin: 0;
+}
+
+.recipientTitle h1 {
+  display: grid;
+  gap: 9px;
+}
+
+.recipientTitle h1 span {
+  height: 1em;
+  font: 400 min(39px, calc((100cqw - 32px) / 8.7))/1.24 var(--font-display);
+  word-spacing: .12em;
+}
+
+.recipientTitle h1 {
+  gap: 6px;
+}
+
+.recipientTitle h1 span {
+  font-size: min(32px, calc((100cqw - 32px) / 9.5));
+  letter-spacing: .012em;
+  word-spacing: .23em;
+}
+
+.recipientTitle h1 strong {
+  font: 700 min(38px, 11cqw)/46px var(--font-body);
+}
+
+.recipientProfile {
+  justify-self: start;
+  color: inherit;
+  font: 600 17px/22px var(--font-body);
+  text-underline-offset: 3px;
+}
+
+.recipientCard > div > h2 {
+  margin-bottom: 4px;
+  font-size: 18px;
+}
+
+.recipientCard article {
+  padding-block: 14px;
+  gap: 6px;
+}
+
+.recipientCard article a {
+  text-decoration: none;
+}
+
+.recipientCard article a:hover {
+  text-decoration: underline;
+}

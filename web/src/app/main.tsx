@@ -1,13 +1,11 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router/dom';
-
-import '../shared/ui/fonts.css';
-import '../shared/ui/tokens.css';
+import { initializeTelegram,showTelegramApp } from '../shared/platform';
+import '../shared/styles/fonts.css';
+import '../shared/styles/tokens.css';
 import './layouts/base.css';
-
 import { AppProviders } from './providers';
-import { initializeTelegram, showTelegramApp } from '../shared/platform';
 
 const root = document.getElementById('root');
 

@@ -1,4 +1,5 @@
 import type { components } from '../../../shared/api';
+
 type Schema = components['schemas'];
 export type RoomDetail = Schema['RoomDetail'];
 export type RoomScope = 'active' | 'history';

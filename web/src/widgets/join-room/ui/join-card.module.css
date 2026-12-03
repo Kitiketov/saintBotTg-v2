@@ -1,0 +1,42 @@
+.card {
+  display: grid;
+  gap: 20px;
+  padding: 24px 20px;
+  border-radius: 28px;
+  background: var(--color-paper);
+  color: var(--color-pine);
+  font: 700 20px/1.25 var(--font-body);
+  overflow-wrap: anywhere;
+}
+
+.fieldGroup {
+  display: grid;
+  gap: 8px;
+}
+
+.hint,
+.error {
+  margin: 0;
+  font: 500 14px/18px var(--font-body);
+}
+
+.hint {
+  color: var(--color-muted-pine);
+}
+
+.error {
+  color: var(--color-action-red);
+}
+
+.confirmation {
+  gap: 18px;
+}
+
+.confirmation .fieldGroup {
+  gap: 7px;
+  line-height: 24px;
+}
+
+.confirmation .hint {
+  line-height: 17px;
+}

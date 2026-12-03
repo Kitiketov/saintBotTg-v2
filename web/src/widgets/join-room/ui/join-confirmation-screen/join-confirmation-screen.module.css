@@ -1,0 +1,64 @@
+.envelope {
+  position: relative;
+  container-type: inline-size;
+  align-self: center;
+  flex: none;
+  overflow: clip;
+}
+
+.envelope {
+  width: min(100%, 380.296px);
+  aspect-ratio: 380.296 / 222;
+}
+
+.envelope img {
+  position: absolute;
+  object-fit: contain;
+}
+
+.envelope img {
+  left: calc(2.89 / 380.296 * 100%);
+  top: calc(-55.62 / 380.296 * 100cqw);
+  width: calc(366.87 / 380.296 * 100%);
+  height: calc(345.937 / 380.296 * 100cqw);
+}
+
+.roomHeader {
+  display: grid;
+  gap: 4px;
+}
+
+.roomHeader h2 {
+  margin: 0;
+  font-size: 26px;
+  line-height: 31px;
+}
+
+.details {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+}
+
+.details > div {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.details > div > div {
+  display: grid;
+  gap: 3px;
+}
+
+.details dt {
+  color: var(--color-muted-pine);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 19px;
+}
+
+.details dd {
+  margin: 0;
+  line-height: 24px;
+}

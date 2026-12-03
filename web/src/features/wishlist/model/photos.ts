@@ -1,4 +1,4 @@
-import { deletePhoto, uploadPhoto } from '../api/media';
+import { deletePhoto,uploadPhoto } from '../api/media';
 
 export async function uploadPhotos(
   ids: readonly string[], files: ReadonlyMap<string, File>, uploaded: string[], signal: AbortSignal,

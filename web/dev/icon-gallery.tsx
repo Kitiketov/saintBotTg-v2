@@ -1,3 +1,5 @@
+import { exchangeTypeLabels } from '../src/entities/room';
+import { ExchangeOptionArt } from '../src/features/room-setup';
 import back from '../src/shared/assets/controls/back.svg';
 import calendar from '../src/shared/assets/controls/calendar.svg';
 import coins from '../src/shared/assets/controls/coins.svg';
@@ -18,8 +20,6 @@ import help from '../src/shared/assets/room/help.svg';
 import memberActions from '../src/shared/assets/room/member-actions.svg';
 import people from '../src/shared/assets/room/people-24.svg';
 import rowArrow from '../src/shared/assets/rooms/row-arrow.svg';
-import { ExchangeOptionArt } from '../src/features/room-setup';
-import { exchangeTypeLabels } from '../src/shared/lib/room-format';
 
 const icons: {
   label: string;

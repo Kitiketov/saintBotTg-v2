@@ -1,5 +1,4 @@
 import type { QueryClient } from '@tanstack/react-query';
-
 import { roomKeys } from './queries';
 import type { RoomDetail } from './types';
 

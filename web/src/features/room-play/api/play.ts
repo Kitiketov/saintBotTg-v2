@@ -1,4 +1,4 @@
-import { api, apiData } from '../../../shared/api';
+import { api,apiData } from '../../../shared/api';
 
 export function drawRoom(id: string) {
   const params = { path: { room_id: id } };

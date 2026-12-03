@@ -1,4 +1,4 @@
-import { api, apiData } from '../../../shared/api';
+import { api,apiData } from '../../../shared/api';
 
 export function uploadPhoto(file: File, signal: AbortSignal) {
   return apiData(api.POST('/api/v1/media', {

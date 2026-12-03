@@ -1,12 +1,11 @@
 import { createRoot } from 'react-dom/client';
-
-import { CreateRoomFlow } from '../src/pages/create-room';
-import type { CreateRoomDraft } from '../src/pages/create-room';
-import { copyUrl, shareUrl } from '../src/shared/platform';
-import { createDemoRoom, getDemoInvitation, waitingRoom } from './room-data';
-import '../src/shared/ui/fonts.css';
-import '../src/shared/ui/tokens.css';
 import '../src/app/layouts/base.css';
+import type { CreateRoomDraft } from '../src/features/room-setup';
+import { CreateRoomFlow } from '../src/features/room-setup';
+import { copyUrl,shareUrl } from '../src/shared/platform';
+import '../src/shared/styles/fonts.css';
+import '../src/shared/styles/tokens.css';
+import { createDemoRoom,getDemoInvitation,waitingRoom } from './room-data';
 
 const draft: CreateRoomDraft = {
   name: 'Друзья_2027',

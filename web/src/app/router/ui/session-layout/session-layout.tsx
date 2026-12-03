@@ -1,0 +1,45 @@
+import { useEffect } from 'react';
+
+
+import { Navigate,useLocation } from 'react-router';
+
+import { useTelegramSession } from '../../../../features/telegram-auth';
+
+import { apiMessage,retrySession } from '../../../../shared/api';
+
+
+import { bindTelegramBack,telegramStartCode } from '../../../../shared/platform';
+
+import { Status } from '../../../../shared/ui';
+
+import { SessionScope } from '../session-scope/session-scope';
+
+
+
+export function SessionLayout() {
+  const { hasInitData, version, paused, session } = useTelegramSession();
+  const location = useLocation();
+  const startCode = telegramStartCode();
+  const initialLaunch = location.pathname === '/' && location.key === 'default';
+  const params = new URLSearchParams(location.search);
+  const roomId = params.get('room_id');
+  const screen = params.get('screen');
+
+  useEffect(() => {
+    if (location.pathname === '/') return bindTelegramBack();
+  }, [location.pathname]);
+
+  if (!hasInitData) return <Status message="Открой Тайного Санту из Telegram." />;
+  if (paused) return <Status message="Сессия истекла. Открой приложение снова в Telegram." retry={retrySession} />;
+  if (session.isPending) return <Status message="Входим в Тайного Санту…" busy />;
+  if (session.isError) {
+    return <Status message={apiMessage(session.error, 'Не удалось войти в приложение.')}
+      retry={() => { void session.refetch(); }} />;
+  }
+  if (initialLaunch && roomId && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(roomId)) {
+    const wanted = screen === 'settings' || screen === 'wishlist' || screen === 'admins' ? '?screen=' + screen : '';
+    return <Navigate to={'/rooms/' + roomId + wanted} replace />;
+  }
+  if (initialLaunch && startCode) return <Navigate to="/rooms/join" state={{ code: startCode }} replace />;
+  return <SessionScope key={version} user={session.data} />;
+}

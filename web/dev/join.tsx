@@ -1,13 +1,11 @@
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
-
-import { JoinCodeScreen, JoinConfirmationScreen, JoinWishesScreen } from '../src/pages/join';
-import type { components } from '../src/shared/api';
-import { demoCommentKey, demoInvitationCodeLength, demoJoinCode, getDemoInvitation, getDemoRoomStatus, getDemoSettings, joinDemoRoom, listDemoRooms } from './room-data';
-import '../src/shared/ui/fonts.css';
-import '../src/shared/ui/tokens.css';
 import '../src/app/layouts/base.css';
-
+import type { components } from '../src/shared/api';
+import '../src/shared/styles/fonts.css';
+import '../src/shared/styles/tokens.css';
+import { JoinCodeScreen,JoinConfirmationScreen,JoinWishesScreen } from '../src/widgets/join-room';
+import { demoCommentKey,demoInvitationCodeLength,demoJoinCode,getDemoInvitation,getDemoRoomStatus,getDemoSettings,joinDemoRoom,listDemoRooms } from './room-data';
 
 const params = new URLSearchParams(location.search);
 const linkedRoom = params.get('room');

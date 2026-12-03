@@ -1,5 +1,5 @@
-import type { WishlistItemRequest, WishlistPatch } from '../../../entities/room';
-import { api, apiData } from '../../../shared/api';
+import type { WishlistItemRequest,WishlistPatch } from '../../../entities/room';
+import { api,apiData } from '../../../shared/api';
 
 export async function saveWishlistComment(id: string, body: WishlistPatch) {
   return apiData(api.PATCH('/api/v1/rooms/{room_id}/wishlist/me', { params: { path: { room_id: id } }, body }));

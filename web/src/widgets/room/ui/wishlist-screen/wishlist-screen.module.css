@@ -1,0 +1,62 @@
+.wishesArt {
+  position: relative;
+  flex: none;
+  overflow: clip;
+}
+
+.wishesArt img {
+  position: absolute;
+}
+
+.wishesArt {
+  width: 100%;
+  max-width: 260.189px;
+  aspect-ratio: 260.189 / 70;
+  align-self: center;
+}
+
+.gifts {
+  top: -38.686%;
+  left: 15.085%;
+  width: 69.828%;
+  height: 175.899%;
+  object-fit: contain;
+}
+
+.wishesStar {
+  top: 4.714%;
+  left: 8.882%;
+  width: 5.330%;
+}
+
+.wishesGold {
+  top: 11.314%;
+  left: 87.279%;
+  width: 3.838%;
+}
+
+.wishlist {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+}
+
+.comment {
+  display: grid;
+}
+
+.comment {
+  gap: 5px;
+  font: 700 16px/19px var(--font-body);
+}
+
+.comment textarea {
+  min-height: 104px;
+  padding-block-start: 11px;
+  resize: none;
+}
+
+.comment label,
+.addGift > span {
+  translate: 0 1px;
+}

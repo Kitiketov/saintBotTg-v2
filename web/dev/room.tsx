@@ -1,15 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect,useRef,useState } from 'react';
 import { createRoot } from 'react-dom/client';
-
-import type { components } from '../src/shared/api';
-import { copyUrl, shareUrl } from '../src/shared/platform';
-import { ActionButton } from '../src/shared/ui';
-import { DrawCelebration, GiftEditor, MembersScreen, PlayRoomScreen, RecipientScreen, RoomConfirmation, RoomInvitationScreen, RoomSettingsScreen, WaitingRoomScreen, WishlistScreen } from '../src/pages/room';
-import { demoCommentKey, demoLeftRoomsKey, getDemoAssignment, getDemoInvitation, getDemoMembers, getDemoRoomStatus, getDemoSettings, listDemoRooms, revokeDemoInvitation, rotateDemoInvitation, setDemoAssignment, setDemoRoomStatus, setDemoSettings, waitingRoom } from './room-data';
-
-import '../src/shared/ui/fonts.css';
-import '../src/shared/ui/tokens.css';
 import '../src/app/layouts/base.css';
+import { GiftEditor } from '../src/features/wishlist';
+import type { components } from '../src/shared/api';
+import { copyUrl,shareUrl } from '../src/shared/platform';
+import { ActionButton } from '../src/shared/ui';
+import '../src/shared/styles/fonts.css';
+import '../src/shared/styles/tokens.css';
+import { DrawCelebration,MembersScreen,PlayRoomScreen,RecipientScreen,RoomConfirmation,RoomInvitationScreen,RoomSettingsScreen,WaitingRoomScreen,WishlistScreen } from '../src/widgets/room';
+import { demoCommentKey,demoLeftRoomsKey,getDemoAssignment,getDemoInvitation,getDemoMembers,getDemoRoomStatus,getDemoSettings,listDemoRooms,revokeDemoInvitation,rotateDemoInvitation,setDemoAssignment,setDemoRoomStatus,setDemoSettings,waitingRoom } from './room-data';
 import './rooms.css';
 
 const params = new URLSearchParams(location.search);

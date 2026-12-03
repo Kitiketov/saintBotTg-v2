@@ -1,0 +1,56 @@
+.wishesCard {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  border-radius: 28px;
+  background: var(--color-paper);
+  color: var(--color-pine);
+  font: 700 16px/19px var(--font-body);
+}
+
+.wishesCard h2,
+.wishesCard h3,
+.wishesCard p {
+  margin: 0;
+}
+
+.wishesCard h2 {
+  font-size: 19px;
+  line-height: 23px;
+}
+
+.comment,
+.giftList {
+  display: grid;
+}
+
+.comment {
+  gap: 5px;
+}
+
+.comment textarea {
+  min-height: 104px;
+  padding-block-start: 11px;
+  resize: none;
+}
+
+.giftList {
+  gap: 8px;
+}
+
+.giftList h3 {
+  font-size: 20px;
+  line-height: 24px;
+}
+
+.giftList p {
+  color: var(--color-muted-pine);
+  font: 500 14px/17px var(--font-body);
+}
+
+.wishesCard h2,
+.comment label,
+.giftList h3,
+.secondaryWishesAction span {
+  translate: 0 1px;
+}

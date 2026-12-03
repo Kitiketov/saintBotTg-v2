@@ -1,0 +1,24 @@
+.field {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--color-pine);
+  border-radius: var(--radius-input);
+  background: var(--color-paper);
+  color: var(--color-pine);
+  font: 700 18px/normal var(--font-body);
+}
+
+.field:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.field:disabled {
+  opacity: 0.55;
+}
+
+.field::placeholder {
+  color: var(--color-muted-pine);
+  opacity: 1;
+}

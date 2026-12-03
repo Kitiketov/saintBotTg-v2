@@ -1,0 +1,7 @@
+.digit {
+  color: #c8241c;
+  font: 400 1em/1 'Kotanta Digits', monospace;
+  font-synthesis: none;
+  /* Align the browser's font ink with the 1 em Figma numeral slot. */
+  translate: 0 0.24em;
+}

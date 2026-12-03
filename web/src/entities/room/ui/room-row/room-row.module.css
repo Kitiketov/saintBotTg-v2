@@ -1,0 +1,73 @@
+.row {
+  display: flex;
+  width: 100%;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rowText {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+.rowText strong {
+  font: 700 21px/25px var(--font-body);
+}
+
+.rowText > span {
+  font: 500 15px/18px var(--font-body);
+}
+
+.rowText small {
+  color: var(--color-muted-pine);
+  font: 500 13px/16px var(--font-body);
+}
+
+.rowStatus {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+
+.rowText .invitationCode {
+  padding: 0 5px;
+  border-radius: 4px;
+  background: rgb(0 75 59 / 8%);
+  font-weight: 700;
+}
+
+.codeLabel {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+.row img {
+  flex: none;
+}
+
+.row:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+
+  .row:hover {
+    background: rgb(0 75 59 / 5%);
+  }
+}
+
+.rowText strong,
+.rowText > span {
+  translate: 0 1px;
+}

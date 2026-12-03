@@ -1,0 +1,27 @@
+.text {
+  min-height: 52px;
+  padding-inline: 20px;
+  font-size: 23px;
+}
+
+.amount,
+.date {
+  min-height: 45px;
+}
+
+.amount {
+  padding-inline: 17px;
+  border-radius: 12px;
+}
+
+.date {
+  padding-inline: 20px 16px;
+}
+
+.date::-webkit-calendar-picker-indicator {
+  width: 21px;
+  height: 21px;
+  padding: 0;
+  background: url('../../assets/controls/calendar.svg') center no-repeat;
+  cursor: pointer;
+}

@@ -1,0 +1,35 @@
+.rules {
+  display: grid;
+  gap: 10px;
+  padding: 12px 20px;
+  margin: 0;
+}
+
+.rule {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.rule img {
+  flex: none;
+}
+
+.rule > div {
+  display: grid;
+  gap: 3px;
+}
+
+.rule dt {
+  color: var(--color-muted-pine);
+  font: 500 16px/19px var(--font-body);
+}
+
+.rule dd {
+  margin: 0;
+  font: 700 20px/24px var(--font-body);
+}
+
+.rule > div {
+  translate: 0 1px;
+}

@@ -1,12 +1,11 @@
-import { useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-
-import { refreshRoomCache, roomKeys } from '../../../entities/room';
-import { ApiError, sessionSignal } from '../../../shared/api';
-import type { Wishlist, WishlistItem, WishlistItemRequest } from '../../../entities/room';
-import { createGift, deleteGift, patchGift } from '../api/wishlist';
+import { useRef } from 'react';
+import type { Wishlist,WishlistItem,WishlistItemRequest } from '../../../entities/room';
+import { refreshRoomCache,roomKeys } from '../../../entities/room';
+import { ApiError,sessionSignal } from '../../../shared/api';
+import { createGift,deleteGift,patchGift } from '../api/wishlist';
+import { discardPhotos,uploadPhotos } from './photos';
 import type { GiftAttempt } from './types';
-import { uploadPhotos, discardPhotos } from './photos';
 
 export function useGiftActions(roomId: string) {
   const client = useQueryClient();

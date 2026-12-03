@@ -1,13 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect,useState } from 'react';
 import { createRoot } from 'react-dom/client';
-
-import { ActionButton, CodeInput, CountdownBanner, CountdownDigit, Field, NextButton, Switch, TextArea } from '../src/shared/ui';
 import type { ActionVariant } from '../src/shared/ui';
+import { ActionButton,CodeInput,CountdownBanner,CountdownDigit,Field,NextButton,Switch,TextArea } from '../src/shared/ui';
+import '../src/shared/styles/fonts.css';
+import '../src/shared/styles/tokens.css';
 import { IconGallery } from './icon-gallery';
-import { demoInvitationCodeLength, demoJoinCode } from './room-data';
-
-import '../src/shared/ui/fonts.css';
-import '../src/shared/ui/tokens.css';
+import { demoInvitationCodeLength,demoJoinCode } from './room-data';
 import './ui.css';
 
 const actions: Record<ActionVariant, string> = {

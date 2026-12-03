@@ -1,12 +1,10 @@
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
-
-import { RoomsScreen } from '../src/pages/rooms';
-import { demoLeftRoomsKey, getDemoInvitation, getDemoRoomStatus, getDemoSettings, listDemoRooms } from './room-data';
-
-import '../src/shared/ui/fonts.css';
-import '../src/shared/ui/tokens.css';
 import '../src/app/layouts/base.css';
+import '../src/shared/styles/fonts.css';
+import '../src/shared/styles/tokens.css';
+import { RoomsScreen } from '../src/widgets/room-list';
+import { demoLeftRoomsKey,getDemoInvitation,getDemoRoomStatus,getDemoSettings,listDemoRooms } from './room-data';
 import './rooms.css';
 
 const params = new URLSearchParams(location.search);

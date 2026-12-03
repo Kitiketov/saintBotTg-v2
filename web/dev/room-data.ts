@@ -1,4 +1,4 @@
-import type { RoomListEntry } from '../src/pages/rooms';
+import type { RoomListEntry } from '../src/entities/room';
 import type { components } from '../src/shared/api';
 
 function fixture(id: string, name: string, status: RoomListEntry['room']['status'], role: 'admin' | 'member', participantCount: number): RoomListEntry {
