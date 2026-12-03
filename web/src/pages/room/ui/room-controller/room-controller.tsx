@@ -1,13 +1,12 @@
 import { GiftEditor, useWishlistEditor } from '../../../../features/wishlist';
 import { apiMessage } from '../../../../shared/api';
 import { copyUrl, shareUrl, useTelegramBack } from '../../../../shared/platform';
-import { ActionButton, Status } from '../../../../shared/ui';
+import { ActionButton, ConfirmationSheet, Status } from '../../../../shared/ui';
 import {
   DrawCelebration,
   MembersScreen,
   PlayRoomScreen,
   RecipientScreen,
-  RoomConfirmation,
   RoomInvitationScreen,
   RoomSettingsScreen,
   WaitingRoomScreen,
@@ -114,10 +113,9 @@ export function RoomController({ id }: RoomControllerProps) {
         onEdit={editor.openGift}
         onSave={(body) =>
           run(async () => {
-            await editor.comment.mutateAsync(body);
+            await editor.saveComment(body);
             show('main');
             setNotice('Пожелания сохранены.');
-            await editor.refresh();
           })
         }
       />
@@ -192,11 +190,7 @@ export function RoomController({ id }: RoomControllerProps) {
             !room.my_membership.participates && caps.set_participation ? 'participation' : 'start',
           )
         }
-        onReady={(ready) =>
-          run(async () => {
-            await game.markReady(ready);
-          })
-        }
+        onReady={(ready) => run(() => game.markReady(ready))}
         onReminder={() =>
           run(async () => {
             setNotice(await game.remind());
@@ -227,7 +221,7 @@ export function RoomController({ id }: RoomControllerProps) {
       )}
       {content}
       {action && confirmation && (
-        <RoomConfirmation
+        <ConfirmationSheet
           title={confirmation[0]}
           lead={confirmation[1]}
           action={confirmation[2]}
@@ -241,7 +235,7 @@ export function RoomController({ id }: RoomControllerProps) {
               Продолжить без участия
             </ActionButton>
           )}
-        </RoomConfirmation>
+        </ConfirmationSheet>
       )}
       {view === 'wishlist' && wishlist.data && editingGift && (
         <GiftEditor

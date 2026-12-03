@@ -1,4 +1,5 @@
-import { GiftCard, RoomLayout, RoomRules } from '../../../../entities/room';
+import { RoomLayout, RoomRules } from '../../../../entities/room';
+import { GiftCard } from '../../../../entities/wishlist';
 import { TelegramProfileLink } from '../../../../shared/ui/telegram-profile-link';
 import { RoomArt } from '../room-art/room-art';
 import roomStyles from '../room-surface.module.css';

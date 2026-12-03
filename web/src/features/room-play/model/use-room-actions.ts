@@ -14,23 +14,26 @@ import {
 
 export function useRoomActions(id: string) {
   const client = useQueryClient();
-  const refresh = (members = false) => refreshRoomCache(client, id, members);
 
   return {
     async start() {
       const room = await drawRoom(id);
-      updateRoomCache(client, room);
+      await updateRoomCache(client, room);
       return room;
     },
     async complete() {
-      updateRoomCache(client, await completeRoom(id));
+      await updateRoomCache(client, await completeRoom(id));
     },
     async setParticipation(participates: boolean) {
       await patchParticipation(id, participates);
-      await refresh(true);
+      await refreshRoomCache(client, id, { members: true, lists: true });
     },
     async reveal() {
       const recipient = await revealRecipient(id);
+      await Promise.all([
+        client.cancelQueries({ queryKey: roomKeys.recipient(id), exact: true }),
+        client.cancelQueries({ queryKey: roomKeys.detail(id), exact: true }),
+      ]);
       client.setQueryData(roomKeys.recipient(id), recipient);
       client.setQueryData<RoomDetail>(roomKeys.detail(id), (room) =>
         room?.assignment ? { ...room, assignment: { ...room.assignment, revealed: true } } : room,
@@ -38,7 +41,10 @@ export function useRoomActions(id: string) {
     },
     async markReady(ready: boolean) {
       await updateGiftReady(id, ready);
-      await refresh();
+      await Promise.all([
+        refreshRoomCache(client, id),
+        client.invalidateQueries({ queryKey: roomKeys.recipient(id), exact: true }),
+      ]);
     },
     async remind() {
       try {

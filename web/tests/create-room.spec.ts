@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 
+import { prepareClipboard } from './clipboard';
+
 import { compareWithFigma } from './figma';
 
 const frames = [
@@ -33,9 +35,10 @@ for (const { query, heading, reference, icons, region, tolerance = 0.012 } of fr
 test('creates an invitation after correcting the budget and preserving the draft', async ({
   page,
   context,
+  browserName,
 }) => {
   await page.setViewportSize({ width: 320, height: 680 });
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await prepareClipboard(context, browserName);
   await page.addInitScript(() =>
     Object.defineProperty(navigator, 'share', {
       value: async (data: ShareData) =>

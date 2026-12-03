@@ -1,4 +1,4 @@
-import type { WishlistPatch } from '../../../../../entities/room';
+import type { WishlistPatch } from '../../../../../entities/wishlist';
 import type { StepProps } from '../../../model/types';
 
 export type JoinWishesProps = StepProps & {

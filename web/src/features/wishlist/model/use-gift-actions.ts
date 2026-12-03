@@ -1,8 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
 
-import type { Wishlist, WishlistItem, WishlistItemRequest } from '../../../entities/room';
-import { refreshRoomCache, roomKeys } from '../../../entities/room';
+import type { Wishlist, WishlistItem, WishlistItemRequest } from '../../../entities/wishlist';
+import { refreshRoomCache } from '../../../entities/room';
+import { wishlistKey } from '../../../entities/wishlist';
 import { ApiError, sessionSignal } from '../../../shared/api';
 import { createGift, deleteGift, patchGift } from '../api/wishlist';
 import { discardPhotos, uploadPhotos } from './photos';
@@ -11,7 +12,11 @@ import type { GiftAttempt } from './types';
 export function useGiftActions(roomId: string) {
   const client = useQueryClient();
   const attempts = useRef(new Map<string, GiftAttempt>());
-  const key = roomKeys.wishlist(roomId);
+  const key = wishlistKey(roomId);
+
+  function refreshRoom() {
+    void refreshRoomCache(client, roomId, { members: true, lists: true });
+  }
 
   return {
     reset() {
@@ -63,6 +68,7 @@ export function useGiftActions(roomId: string) {
         throw error;
       }
       attempts.current.delete(draft);
+      await client.cancelQueries({ queryKey: key, exact: true });
       client.setQueryData<Wishlist>(
         key,
         (current) =>
@@ -73,10 +79,11 @@ export function useGiftActions(roomId: string) {
               : [...current.items, item],
           },
       );
-      void refreshRoomCache(client, roomId);
+      refreshRoom();
     },
     async remove(itemId: string) {
       await deleteGift(itemId);
+      await client.cancelQueries({ queryKey: key, exact: true });
       client.setQueryData<Wishlist>(
         key,
         (current) =>
@@ -85,7 +92,7 @@ export function useGiftActions(roomId: string) {
             items: current.items.filter(({ id }) => id !== itemId),
           },
       );
-      void refreshRoomCache(client, roomId);
+      refreshRoom();
     },
   };
 }

@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 
-import type { Membership, UpdateRoomRequest } from '../../../entities/room';
+import type { Invitation, Membership, UpdateRoomRequest } from '../../../entities/room';
 import { refreshRoomCache, roomKeys, updateRoomCache } from '../../../entities/room';
 import {
   cancelRoom,
@@ -14,17 +14,22 @@ import {
 
 export function useRoomManagement(id: string) {
   const client = useQueryClient();
+  async function cacheInvitation(invitation: Invitation | null) {
+    const queryKey = roomKeys.invitation(id);
+    await client.cancelQueries({ queryKey, exact: true });
+    client.setQueryData(queryKey, invitation);
+  }
   return {
     async cancel() {
-      updateRoomCache(client, await cancelRoom(id));
+      await updateRoomCache(client, await cancelRoom(id));
     },
     async rotate() {
       const invitation = await rotateInvitation(id);
-      client.setQueryData(roomKeys.invitation(id), invitation);
+      await cacheInvitation(invitation);
     },
     async revoke() {
       await revokeInvitation(id);
-      client.setQueryData(roomKeys.invitation(id), null);
+      await cacheInvitation(null);
     },
     async leave() {
       await leaveRoom(id);
@@ -32,14 +37,14 @@ export function useRoomManagement(id: string) {
     },
     async removeMember(member_id: string) {
       await deleteMember(id, member_id);
-      await refreshRoomCache(client, id, true);
+      await refreshRoomCache(client, id, { members: true });
     },
     async changeRole(member_id: string, role: Membership['role']) {
       await setAdminRole(id, member_id, role);
-      await refreshRoomCache(client, id, true);
+      await refreshRoomCache(client, id, { members: true });
     },
     async saveSettings(body: UpdateRoomRequest) {
-      updateRoomCache(client, await updateSettings(id, body));
+      await updateRoomCache(client, await updateSettings(id, body));
     },
   };
 }

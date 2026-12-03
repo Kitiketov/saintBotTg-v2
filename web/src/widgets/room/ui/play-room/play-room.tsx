@@ -1,7 +1,6 @@
 import { useState } from 'react';
 
 import {
-  MenuItem,
   RoomLayout,
   RoomProgress,
   RoomRules,
@@ -12,7 +11,7 @@ import gift from '../../../../shared/assets/room/gift-24.svg';
 import people from '../../../../shared/assets/room/people-24.svg';
 import ready from '../../../../shared/assets/room/ready.svg';
 import reminder from '../../../../shared/assets/room/reminder.svg';
-import { ActionButton, Switch, dialogTrigger } from '../../../../shared/ui';
+import { MenuItem, ActionButton, Switch, dialogTrigger } from '../../../../shared/ui';
 import { GameRulesSheet } from '../game-rules-sheet/game-rules-sheet';
 import { RoomArt } from '../room-art/room-art';
 import roomStyles from '../room-surface.module.css';

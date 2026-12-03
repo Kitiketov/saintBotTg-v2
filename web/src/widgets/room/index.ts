@@ -4,7 +4,6 @@ export { MembersScreen } from './ui/members-screen/members-screen';
 export { PlayRoomScreen } from './ui/play-room/play-room';
 export { RecipientScreen } from './ui/recipient-screen/recipient-screen';
 export { RoomArt } from './ui/room-art/room-art';
-export { RoomConfirmation } from './ui/room-confirmation/room-confirmation';
 export { RoomInvitationScreen } from './ui/room-invitation-screen/room-invitation-screen';
 export { RoomSettingsScreen } from './ui/room-settings-screen/room-settings-screen';
 export { WaitingRoomScreen } from './ui/waiting-room/waiting-room';

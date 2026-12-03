@@ -1,6 +1,8 @@
 import { devices, expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
+import { prepareClipboard } from './clipboard';
+
 const roomId = 'c5690444-43c5-45a9-a550-533d8503fd10';
 const uuid = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
 const user = { id: 'b6f852be-e054-4e8d-a304-e3d56697c674', display_name: 'Мария' };
@@ -178,9 +180,10 @@ test('lets the organizer leave and rejoin the exchange before the draw', async (
 test('corrects rejected room settings and copies the Telegram invitation code', async ({
   page,
   context,
+  browserName,
 }) => {
   await telegram(page);
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await prepareClipboard(context, browserName);
   let submissions = 0;
   const keys: string[] = [];
   await page.route('**/api/v1/rooms', async (route) => {
@@ -776,4 +779,59 @@ test('refreshes current room data on return and retains an unsaved wish within t
   await expect(page.getByRole('heading', { name: 'Комната ' + name })).toBeVisible();
   await page.getByRole('button', { name: /Пожелания/i }).click();
   await expect(comment).toHaveValue('Незавершённый черновик');
+});
+
+test('keeps the rotated invitation when an earlier read finishes afterwards', async ({ page }) => {
+  await telegram(page);
+  const invitation = (code: string) => ({
+    code,
+    share_url: 'https://t.me/EnvironmentFixtureBot?startapp=' + code,
+    expires_at: null,
+  });
+  const old = invitation('A5EA7C2D');
+  const next = invitation('A5EA7C2F');
+  const finishRead = deferred();
+  const readFinished = deferred();
+  let reads = 0;
+  await page.route('**/api/v1/rooms/' + roomId, (route) =>
+    route.fulfill({ json: { ...room, capabilities: { rotate_invitation: true } } }),
+  );
+  await page.route('**/api/v1/rooms/' + roomId + '/invitation', async (route) => {
+    reads++;
+    if (reads === 1) {
+      await route.fulfill({ json: old });
+      return;
+    }
+    await finishRead.promise;
+    try {
+      await route.fulfill({ json: old });
+    } finally {
+      readFinished.resolve();
+    }
+  });
+  await page.route('**/api/v1/rooms/' + roomId + '/invitation/rotate', (route) =>
+    route.fulfill({ json: next }),
+  );
+  await page.goto('/rooms/' + roomId + '?screen=invitation');
+  await expect(page.locator('code')).toHaveText(old.code);
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+    window.dispatchEvent(new Event('visibilitychange'));
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
+    window.dispatchEvent(new Event('visibilitychange'));
+  });
+  try {
+    await expect.poll(() => reads).toBe(2);
+    await page.getByRole('button', { name: 'Обновить код приглашения' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Обновить код' }).click();
+    await expect(page.locator('code')).toHaveText(next.code);
+  } finally {
+    finishRead.resolve();
+  }
+  await readFinished.promise;
+  await page.evaluate(
+    () =>
+      new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))),
+  );
+  await expect(page.locator('code')).toHaveText(next.code);
 });

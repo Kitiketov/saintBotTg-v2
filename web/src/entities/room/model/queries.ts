@@ -6,7 +6,6 @@ import {
   fetchMembers,
   fetchRecipient,
   fetchRoom,
-  fetchWishlist,
 } from '../api/room';
 import type { RoomScope } from './types';
 
@@ -16,7 +15,6 @@ export const roomKeys = {
   detail: (id: string) => ['room', id] as const,
   invitation: (id: string) => ['invitation', id] as const,
   preview: (code: string) => ['invitation-preview', code] as const,
-  wishlist: (id: string) => ['wishlist', id] as const,
   members: (id: string) => ['members', id] as const,
   recipient: (id: string) => ['recipient', id] as const,
 };
@@ -40,11 +38,6 @@ export const roomQueries = {
       retry: false,
       gcTime: 0,
       queryFn: ({ signal }) => fetchInvitationPreview(code, signal),
-    }),
-  wishlist: (id: string) =>
-    queryOptions({
-      queryKey: roomKeys.wishlist(id),
-      queryFn: ({ signal }) => fetchWishlist(id, signal),
     }),
   members: (id: string) =>
     queryOptions({

@@ -1,7 +1,7 @@
+import type { InvitationPreview } from '../src/entities/room';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../src/app/layouts/base.css';
-import type { components } from '../src/shared/api';
 import '../src/shared/styles/fonts.css';
 import '../src/shared/styles/tokens.css';
 import { JoinCodeScreen, JoinConfirmationScreen, JoinWishesScreen } from '../src/widgets/join-room';
@@ -19,7 +19,7 @@ import {
 const params = new URLSearchParams(location.search);
 const linkedRoom = params.get('room');
 const exampleCode = params.get('code')?.trim().toUpperCase() || demoJoinCode;
-const samplePreview: components['schemas']['InvitationPreview'] = {
+const samplePreview: InvitationPreview = {
   name: params.has('long') ? 'СамаяДлиннаяКомнатаДляПроверкиПереноса' : 'Друзья_2027',
   can_join: !params.has('closed'),
   settings: {

@@ -1,6 +1,7 @@
 import type { FormEvent } from 'react';
 
-import { GiftCard, RoomLayout } from '../../../../entities/room';
+import { RoomLayout } from '../../../../entities/room';
+import { GiftCard } from '../../../../entities/wishlist';
 import { MAX_WISHLIST_COMMENT, wishlistCommentTooLong } from '../../../../features/wishlist';
 import gifts from '../../../../shared/assets/home/winter-gifts.png';
 import goldStar from '../../../../shared/assets/room/wishes-gold.svg';

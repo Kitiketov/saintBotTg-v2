@@ -1,12 +1,11 @@
 import inviteThread from '../../../../shared/assets/season/invitation-thread.svg';
 import rulesThread from '../../../../shared/assets/season/rules-thread.svg';
-import { ArtScreen, DisplayTitle, StepNavigation } from '../../../../shared/ui';
+import { ArtScreen, DisplayTitle, ScreenFlow, StepNavigation } from '../../../../shared/ui';
 import { useCreateRoomFlow } from '../../model/use-create-room-flow';
 import { CreateRoomArtwork } from '../create-room-artwork/create-room-artwork';
 import { InvitationCard } from '../invitation-card/invitation-card';
 import { RoomNameForm } from '../room-name-form/room-name-form';
 import { RulesForm } from '../rules-form/rules-form';
-import styles from './create-room-flow.module.css';
 import type { CreateRoomFlowProps } from './model/types';
 
 const headings = {
@@ -45,7 +44,7 @@ export function CreateRoomFlow({
 
   return (
     <ArtScreen hasUpperThread upperThreadArt={step === 1 ? undefined : upperThreads[step]}>
-      <div className={styles.flow}>
+      <ScreenFlow>
         <StepNavigation step={step} onBack={back} backDisabled={pending} />
         <DisplayTitle {...headings[step]} captionSize={step === 1 ? 'regular' : 'regularCompact'} />
         <CreateRoomArtwork step={step} />
@@ -77,7 +76,7 @@ export function CreateRoomFlow({
             onDone={onExit}
           />
         )}
-      </div>
+      </ScreenFlow>
     </ArtScreen>
   );
 }

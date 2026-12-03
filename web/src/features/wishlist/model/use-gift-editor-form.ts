@@ -1,7 +1,7 @@
 import type { ChangeEvent, FormEvent } from 'react';
 import { useEffect, useRef, useState } from 'react';
 
-import type { Media } from '../../../entities/room';
+import type { Media } from '../../../entities/wishlist';
 import { apiMessage } from '../../../shared/api';
 import { config } from '../../../shared/config';
 import type { GiftEditorModelProps } from './gift-editor-types';

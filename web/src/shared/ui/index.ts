@@ -15,3 +15,8 @@ export { Switch } from './switch';
 export { TextArea } from './text-area';
 
 export { TelegramProfileLink } from './telegram-profile-link';
+
+export { MenuItem } from './menu-item';
+export { ScreenFlow } from './screen-flow';
+export { ConfirmationSheet } from './confirmation-sheet';
+export { IconHeading } from './icon-heading';

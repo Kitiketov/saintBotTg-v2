@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 
+import { prepareClipboard } from './clipboard';
+
 test('changes organizer settings and retains them on returning to the room', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 680 });
   await page.goto('/dev/room.html?organizer');
@@ -24,8 +26,9 @@ test('changes organizer settings and retains them on returning to the room', asy
 test('copies, rotates and revokes an organizer invitation after confirmation', async ({
   page,
   context,
+  browserName,
 }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await prepareClipboard(context, browserName);
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'share', { value: undefined });
     Object.defineProperty(window, 'open', {

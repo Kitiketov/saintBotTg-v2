@@ -1,17 +1,18 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 
-import type { RoomDetail, WishlistPatch } from '../../../entities/room';
-import { roomKeys, roomQueries } from '../../../entities/room';
+import type { RoomDetail } from '../../../entities/room';
+import type { WishlistPatch } from '../../../entities/wishlist';
+import { roomQueries } from '../../../entities/room';
 import { useJoinRoom } from '../../../features/room-join';
-import { saveWishlistComment } from '../../../features/wishlist';
+import { useSaveWishlistComment } from '../../../features/wishlist';
 import { ApiError, apiMessage } from '../../../shared/api';
 import { useTelegramBack } from '../../../shared/platform';
 
 export function useJoinFlow(initialCode: unknown) {
   const navigate = useNavigate();
-  const client = useQueryClient();
+  const { mutateAsync: saveWishlistComment } = useSaveWishlistComment();
   const join = useJoinRoom();
   const [code, setCode] = useState(typeof initialCode === 'string' ? initialCode : '');
   const [previewCode, setPreviewCode] = useState(code);
@@ -85,9 +86,7 @@ export function useJoinFlow(initialCode: unknown) {
       return;
     }
     void run(async () => {
-      const wishlist = await saveWishlistComment(joined.id, body);
-      client.setQueryData(roomKeys.wishlist(joined.id), wishlist);
-      void client.invalidateQueries({ queryKey: roomKeys.detail(joined.id) });
+      await saveWishlistComment({ roomId: joined.id, body });
       openRoom(addGift);
     }, 'Не удалось сохранить пожелания.');
   }
