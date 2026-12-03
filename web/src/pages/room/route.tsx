@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { roomKeys, roomQueries, refreshRoomCache } from '../../entities/room';
+import { useRoomManagement } from '../../features/room-management';
 import { useRoomActions } from '../../features/room-play';
 import { saveWishlistComment, useGiftActions } from '../../features/wishlist';
 import { apiMessage } from '../../shared/api';
@@ -31,7 +32,7 @@ function RoomController({ id }: { id: string }) {
   const navigate = useNavigate();
   const client = useQueryClient();
   const [params, setParams] = useSearchParams();
-  const actions = useRoomActions(id);
+  const actions = { ...useRoomActions(id), ...useRoomManagement(id) };
   const gifts = useGiftActions(id);
   const [action, setAction] = useState<Action>();
   const [draft, setDraft] = useState<string>();

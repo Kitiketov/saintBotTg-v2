@@ -1,24 +1,23 @@
 import { useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
-import { fetchInvitation, roomKeys, updateRoomCache } from '../../entities/room';
-import { api, ApiError, apiData, sessionSignal } from '../../shared/api';
-import type { components } from '../../shared/api';
+import { fetchInvitation, roomKeys, updateRoomCache } from '../../../entities/room';
+import { ApiError, sessionSignal } from '../../../shared/api';
+import type { CreateRoomRequest } from '../../../entities/room';
+import { requestCreateRoom } from '../api/create-room';
 
 export function useCreateRoom() {
   const client = useQueryClient();
   const roomId = useRef<string>(undefined);
   const keys = useRef(new Map<string, string>());
 
-  async function createRoom(body: components['schemas']['CreateRoomRequest']) {
+  async function createRoom(body: CreateRoomRequest) {
     const signal = sessionSignal();
     if (!roomId.current) {
       const draft = JSON.stringify(body);
       const key = keys.current.get(draft) ?? crypto.randomUUID();
       keys.current.set(draft, key);
-      const room = await apiData(api.POST('/api/v1/rooms', {
-        params: { header: { 'Idempotency-Key': key } }, body, signal,
-      }));
+      const room = await requestCreateRoom(body, key, signal);
       roomId.current = room.id;
       keys.current.clear();
       updateRoomCache(client, room);

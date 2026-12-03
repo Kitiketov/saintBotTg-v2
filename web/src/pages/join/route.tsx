@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate, useOutletContext } from 'react-router';
-import { joinRoom, roomQueries, roomKeys, updateRoomCache } from '../../entities/room';
+import { roomQueries, roomKeys } from '../../entities/room';
+import { useJoinRoom } from '../../features/room-join';
 import { saveWishlistComment } from '../../features/wishlist';
 import { ApiError, apiMessage } from '../../shared/api';
 import type { components } from '../../shared/api';
@@ -15,6 +16,7 @@ export function JoinRoute() {
   const navigate = useNavigate();
   const location = useLocation();
   const client = useQueryClient();
+  const join = useJoinRoom();
   const initialCode: unknown = location.state?.code;
   const [code, setCode] = useState(typeof initialCode === 'string' ? initialCode : '');
   const [previewCode, setPreviewCode] = useState(code);
@@ -77,9 +79,7 @@ export function JoinRoute() {
 
   if (details) return <JoinConfirmationScreen invitation={details} displayName={user.display_name}
     pending={pending} error={error} onBack={back} onSubmit={() => { void run(async () => {
-      const room = await joinRoom(previewCode);
-      updateRoomCache(client, room);
-      setJoined(room);
+      setJoined(await join.mutateAsync(previewCode));
     }, 'Не удалось вступить в комнату.'); }} />;
 
   return <JoinCodeScreen code={code} codeLength={8} pending={preview.isFetching} error={previewError} onBack={back}

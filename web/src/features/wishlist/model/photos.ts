@@ -1,4 +1,4 @@
-import { api, apiData } from '../../shared/api';
+import { deletePhoto, uploadPhoto } from '../api/media';
 
 export async function uploadPhotos(
   ids: readonly string[], files: ReadonlyMap<string, File>, uploaded: string[], signal: AbortSignal,
@@ -15,15 +15,7 @@ export async function uploadPhotos(
       const file = files.get(id);
       if (!file) continue;
       try {
-        const media = await apiData(api.POST('/api/v1/media', {
-          body: { file: file.name },
-          signal,
-          bodySerializer: () => {
-            const form = new FormData();
-            form.set('file', file);
-            return form;
-          },
-        }));
+        const media = await uploadPhoto(file, signal);
         uploaded.push(media.id);
         result[index] = media.id;
       } catch (error) {
@@ -42,7 +34,7 @@ export async function discardPhotos(ids: readonly string[], signal: AbortSignal)
   for (const id of ids) {
     if (signal.aborted) return;
     try {
-      await apiData(api.DELETE('/api/v1/media/{media_id}', { params: { path: { media_id: id } }, signal }));
+      await deletePhoto(id, signal);
     } catch {
       // The server removes orphan uploads if a cleanup request fails.
     }

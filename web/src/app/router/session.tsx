@@ -1,12 +1,11 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
-import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Navigate, Outlet, useLocation } from 'react-router';
 
-import {
-  api, ApiError, apiData, apiMessage, retrySession, sessionRecoveryPaused, sessionVersion, subscribeToSession,
-} from '../../shared/api';
+import { useTelegramSession } from '../../features/telegram-auth';
+import { ApiError, apiMessage, retrySession, subscribeToSession } from '../../shared/api';
 import type { components } from '../../shared/api';
-import { bindTelegramBack, telegramInitData, telegramStartCode } from '../../shared/platform';
+import { bindTelegramBack, telegramStartCode } from '../../shared/platform';
 import { Status } from '../../shared/ui';
 
 function SessionScope({ user }: { user: components['schemas']['User'] }) {
@@ -20,18 +19,8 @@ function SessionScope({ user }: { user: components['schemas']['User'] }) {
 }
 
 export function SessionLayout() {
-  const initData = telegramInitData();
+  const { hasInitData, version, paused, session } = useTelegramSession();
   const location = useLocation();
-  const version = useSyncExternalStore(subscribeToSession, sessionVersion);
-  const paused = sessionRecoveryPaused();
-  const session = useQuery({
-    queryKey: ['session', version],
-    enabled: Boolean(initData) && !paused,
-    retry: false,
-    staleTime: Infinity,
-    gcTime: 0,
-    queryFn: () => apiData(api.POST('/api/v1/auth/telegram', { body: { init_data: initData } }), false),
-  });
   const startCode = telegramStartCode();
   const initialLaunch = location.pathname === '/' && location.key === 'default';
   const params = new URLSearchParams(location.search);
@@ -42,7 +31,7 @@ export function SessionLayout() {
     if (location.pathname === '/') return bindTelegramBack();
   }, [location.pathname]);
 
-  if (!initData) return <Status message="Открой Тайного Санту из Telegram." />;
+  if (!hasInitData) return <Status message="Открой Тайного Санту из Telegram." />;
   if (paused) return <Status message="Сессия истекла. Открой приложение снова в Telegram." retry={retrySession} />;
   if (session.isPending) return <Status message="Входим в Тайного Санту…" busy />;
   if (session.isError) {
