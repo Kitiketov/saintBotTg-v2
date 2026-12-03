@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { roomQueries } from '../../../entities/room';
+import { wishlistQuery } from '../../../entities/wishlist';
 import type { RoomView } from './types';
 
 export function useRoomViewQueries(id: string, view: RoomView, hasRoom: boolean) {
-  const wishlist = useQuery({ ...roomQueries.wishlist(id), enabled: view === 'wishlist' });
+  const wishlist = useQuery({ ...wishlistQuery(id), enabled: view === 'wishlist' });
   const members = useQuery({ ...roomQueries.members(id), enabled: view === 'members' && hasRoom });
   const invitation = useQuery({
     ...roomQueries.invitation(id),

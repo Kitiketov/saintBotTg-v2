@@ -20,7 +20,7 @@ export function useCreateRoom() {
       const room = await requestCreateRoom(body, key, signal);
       roomId.current = room.id;
       keys.current.clear();
-      updateRoomCache(client, room);
+      await updateRoomCache(client, room);
     }
 
     try {

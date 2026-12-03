@@ -1,4 +1,4 @@
-import forward from '../../../../shared/assets/room/forward.svg';
+import forward from '../../assets/room/forward.svg';
 import styles from './menu-item.module.css';
 import type { MenuItemProps } from './model/types';
 

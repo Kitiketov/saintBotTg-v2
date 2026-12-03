@@ -1,4 +1,4 @@
-import type { WishlistItem, WishlistItemRequest } from '../../../entities/room';
+import type { WishlistItem, WishlistItemRequest } from '../../../entities/wishlist';
 
 export type GiftEditorProps = {
   item?: WishlistItem;

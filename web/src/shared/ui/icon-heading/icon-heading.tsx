@@ -1,7 +1,7 @@
-import type { RuleHeadingProps } from './model/types';
-import styles from './rule-heading.module.css';
+import type { IconHeadingProps } from './model/types';
+import styles from './icon-heading.module.css';
 
-export function RuleHeading({ icon, title, caption, id }: RuleHeadingProps) {
+export function IconHeading({ icon, title, caption, id }: IconHeadingProps) {
   return (
     <div className={styles.ruleHeading}>
       <img src={icon} alt="" />

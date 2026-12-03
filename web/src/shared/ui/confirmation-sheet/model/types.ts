@@ -1,6 +1,6 @@
 import type { PropsWithChildren } from 'react';
 
-export type RoomConfirmationProps = PropsWithChildren<{
+export type ConfirmationSheetProps = PropsWithChildren<{
   title: string;
   lead: string;
   note?: string;

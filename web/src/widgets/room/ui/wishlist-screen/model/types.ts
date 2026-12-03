@@ -1,4 +1,4 @@
-import type { Wishlist, WishlistItem, WishlistPatch } from '../../../../../entities/room';
+import type { Wishlist, WishlistItem, WishlistPatch } from '../../../../../entities/wishlist';
 
 export type WishlistScreenProps = {
   roomName: string;

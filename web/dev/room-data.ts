@@ -1,5 +1,11 @@
+import type {
+  RevealedAssignment,
+  UpdateRoomRequest,
+  Invitation,
+  CreateRoomRequest,
+  Membership,
+} from '../src/entities/room';
 import type { RoomListEntry } from '../src/entities/room';
-import type { components } from '../src/shared/api';
 
 function fixture(
   id: string,
@@ -40,10 +46,9 @@ export const demoJoinCode = 'A5EA7C2D';
 const codeAlphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 export const demoLeftRoomsKey = 'kotanta-demo-left-rooms';
 const demoRoomStatusKey = 'kotanta-demo-room-status';
-type Assignment = components['schemas']['RevealedAssignment'];
-type SettingsPatch = components['schemas']['UpdateRoomRequest'];
-type Invitation = components['schemas']['Invitation'];
-type CreateRoom = components['schemas']['CreateRoomRequest'];
+type Assignment = RevealedAssignment;
+type SettingsPatch = UpdateRoomRequest;
+type CreateRoom = CreateRoomRequest;
 const customRoomsKey = 'kotanta-demo-custom-rooms';
 const joinedId = '98f1c617-9a5d-49ff-b223-27b0e03e0006';
 export const demoRooms = [
@@ -67,10 +72,7 @@ export const demoRooms = [
   },
 ];
 
-export function getDemoMembers(
-  room: RoomListEntry,
-  extra = 0,
-): components['schemas']['Membership'][] {
+export function getDemoMembers(room: RoomListEntry, extra = 0): Membership[] {
   const names = [
     'Мария',
     'Дмитрий',

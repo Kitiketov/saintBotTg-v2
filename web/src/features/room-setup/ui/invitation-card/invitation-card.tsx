@@ -4,8 +4,7 @@ import ticketStar from '../../../../shared/assets/create-room/invite-ticket-star
 import ticket from '../../../../shared/assets/create-room/invite-ticket.svg';
 import people from '../../../../shared/assets/create-room/people-icon.svg';
 import { shareUrl } from '../../../../shared/platform';
-import { ActionButton } from '../../../../shared/ui';
-import { RuleHeading } from '../rule-heading/rule-heading';
+import { IconHeading, ActionButton } from '../../../../shared/ui';
 import cardStyles from '../setup-card.module.css';
 import styles from './invitation-card.module.css';
 import type { InvitationCardProps } from './model/types';
@@ -37,7 +36,7 @@ export function InvitationCard({
   }
   return (
     <section className={`${cardStyles.card} ${styles.inviteCard}`}>
-      <RuleHeading
+      <IconHeading
         id="room-code-title"
         icon={people}
         title="Код комнаты"

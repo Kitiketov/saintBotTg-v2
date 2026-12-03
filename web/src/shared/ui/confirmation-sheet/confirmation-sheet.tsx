@@ -1,10 +1,11 @@
 import { useLayoutEffect, useRef } from 'react';
 
-import { ActionButton, BottomSheet } from '../../../../shared/ui';
-import type { RoomConfirmationProps } from './model/types';
-import styles from './room-confirmation.module.css';
+import { ActionButton } from '../action-button';
+import { BottomSheet } from '../bottom-sheet';
+import type { ConfirmationSheetProps } from './model/types';
+import styles from './confirmation-sheet.module.css';
 
-export function RoomConfirmation({
+export function ConfirmationSheet({
   title,
   lead,
   note,
@@ -14,7 +15,7 @@ export function RoomConfirmation({
   onConfirm,
   onClose,
   children,
-}: RoomConfirmationProps) {
+}: ConfirmationSheetProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
 

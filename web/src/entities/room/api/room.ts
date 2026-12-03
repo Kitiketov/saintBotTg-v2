@@ -35,10 +35,6 @@ export function fetchInvitationPreview(code: string, signal?: AbortSignal) {
   );
 }
 
-export function fetchWishlist(id: string, signal?: AbortSignal) {
-  return apiData(api.GET('/api/v1/rooms/{room_id}/wishlist/me', { params: params(id), signal }));
-}
-
 export function fetchMembers(id: string, signal?: AbortSignal) {
   return apiData(api.GET('/api/v1/rooms/{room_id}/members', { params: params(id), signal }));
 }

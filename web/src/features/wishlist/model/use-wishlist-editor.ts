@@ -1,25 +1,20 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 
-import type { WishlistItem, WishlistPatch } from '../../../entities/room';
-import { refreshRoomCache, roomKeys } from '../../../entities/room';
-import { saveWishlistComment } from '../api/wishlist';
+import type { WishlistItem, WishlistPatch } from '../../../entities/wishlist';
+import { useSaveWishlistComment } from './use-save-wishlist-comment';
 import type { SelectedGift } from './types';
 import { useGiftActions } from './use-gift-actions';
 
 export function useWishlistEditor(id: string) {
-  const client = useQueryClient();
   const gifts = useGiftActions(id);
   const [draft, setDraft] = useState<string>();
   const [selectedGift, setSelectedGift] = useState<SelectedGift>();
   const giftBusy = useRef(false);
-  const comment = useMutation({
-    mutationFn: (body: WishlistPatch) => saveWishlistComment(id, body),
-    onSuccess: (next) => {
-      client.setQueryData(roomKeys.wishlist(id), next);
-      setDraft(undefined);
-    },
-  });
+  const { mutateAsync } = useSaveWishlistComment();
+  async function saveComment(body: WishlistPatch) {
+    await mutateAsync({ roomId: id, body });
+    setDraft(undefined);
+  }
 
   function resetGift() {
     gifts.reset();
@@ -31,7 +26,7 @@ export function useWishlistEditor(id: string) {
   }
 
   return {
-    comment,
+    saveComment,
     draft,
     setDraft,
     isGiftPending: () => giftBusy.current,
@@ -42,6 +37,5 @@ export function useWishlistEditor(id: string) {
     resetGift,
     openGift,
     selectedGift,
-    refresh: () => refreshRoomCache(client, id),
   };
 }

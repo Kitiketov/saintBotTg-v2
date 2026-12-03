@@ -90,7 +90,11 @@ test('matches the Figma gift sheet', async ({ page }, testInfo) => {
   await compareWithFigma(page, testInfo, 'room-gift-97-7161.png', 0.012);
 });
 
-test('collapses the gift sheet by dragging the handle down on touch', async ({ page, context }) => {
+test('collapses the gift sheet by dragging the handle down', async ({
+  page,
+  context,
+  browserName,
+}) => {
   await page.setViewportSize({ width: 320, height: 680 });
   await page.goto('/dev/room.html?wishes');
   const add = page.getByRole('button', { name: 'Добавить подарок' });
@@ -102,23 +106,35 @@ test('collapses the gift sheet by dragging the handle down on touch', async ({ p
   const box = (await handle.boundingBox())!;
   const x = Math.round(box.x + box.width / 2);
   const y = Math.round(box.y + box.height / 2);
-  const input = await context.newCDPSession(page);
+  const input = browserName === 'chromium' ? await context.newCDPSession(page) : undefined;
+  async function drag(distance: number) {
+    if (input) {
+      await input.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+      await input.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [{ x, y: y + distance }],
+      });
+    } else {
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x, y + distance);
+    }
+  }
+  async function release() {
+    if (input) {
+      await input.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    } else {
+      await page.mouse.up();
+    }
+  }
 
-  await input.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
-  await input.send('Input.dispatchTouchEvent', {
-    type: 'touchMove',
-    touchPoints: [{ x, y: y + 24 }],
-  });
+  await drag(24);
   await expect(dialog).toHaveCSS('translate', '0px 24px');
-  await input.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await release();
   await expect(dialog).toHaveCSS('translate', 'none');
 
-  await input.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
-  await input.send('Input.dispatchTouchEvent', {
-    type: 'touchMove',
-    touchPoints: [{ x, y: y + 84 }],
-  });
-  await input.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await drag(84);
+  await release();
   await expect(dialog).toBeHidden();
   await expect(add).toBeFocused();
 

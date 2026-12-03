@@ -2,8 +2,7 @@ import back from '../../../../shared/assets/controls/back.svg';
 import help from '../../../../shared/assets/room/help.svg';
 import invite from '../../../../shared/assets/room/invite.svg';
 import settings from '../../../../shared/assets/room/settings.svg';
-import { ArtScreen, dialogTrigger } from '../../../../shared/ui';
-import { RoomFlow } from '../room-flow/room-flow';
+import { ArtScreen, dialogTrigger, ScreenFlow } from '../../../../shared/ui';
 import type { RoomLayoutProps } from './model/types';
 import styles from './room-layout.module.css';
 
@@ -20,7 +19,7 @@ export function RoomLayout({
 }: RoomLayoutProps) {
   return (
     <ArtScreen hasUpperThread upperThreadArt={upperThreadArt}>
-      <RoomFlow className={className} compact={compact}>
+      <ScreenFlow className={className} compact={compact}>
         <header className={styles.navigation}>
           <button type="button" className={styles.back} onClick={onBack}>
             <img src={back} alt="" />
@@ -63,7 +62,7 @@ export function RoomLayout({
           )}
         </header>
         {children}
-      </RoomFlow>
+      </ScreenFlow>
     </ArtScreen>
   );
 }

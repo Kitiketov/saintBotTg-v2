@@ -1,18 +1,18 @@
+import type { RoomStatus, RevealedAssignment, Membership, RoomDetail } from '../src/entities/room';
+import type { WishlistItem, WishlistItemRequest } from '../src/entities/wishlist';
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../src/app/layouts/base.css';
 import { GiftEditor } from '../src/features/wishlist';
-import type { components } from '../src/shared/api';
 import { copyUrl, shareUrl } from '../src/shared/platform';
 import '../src/shared/styles/fonts.css';
 import '../src/shared/styles/tokens.css';
-import { ActionButton } from '../src/shared/ui';
+import { ActionButton, ConfirmationSheet } from '../src/shared/ui';
 import {
   DrawCelebration,
   MembersScreen,
   PlayRoomScreen,
   RecipientScreen,
-  RoomConfirmation,
   RoomInvitationScreen,
   RoomSettingsScreen,
   WaitingRoomScreen,
@@ -40,13 +40,12 @@ const params = new URLSearchParams(location.search);
 const entry = listDemoRooms().find(({ room }) => room.id === (params.get('id') ?? waitingRoom.id));
 const leftRooms = new URLSearchParams(sessionStorage.getItem(demoLeftRoomsKey) ?? '');
 const defaultComment = 'Люблю читать фантастику и играть с друзьями. Лучше без сладостей.';
-type Gift = components['schemas']['WishlistItem'];
-type GiftRequest = components['schemas']['WishlistItemRequest'];
+type Gift = WishlistItem;
+type GiftRequest = WishlistItemRequest;
 type RoomView = 'waiting' | 'wishes' | 'members' | 'draw' | 'recipient' | 'settings' | 'invitation';
 type RoomAction = 'participation' | 'start' | 'complete' | 'cancel' | 'rotate' | 'revoke';
-type RoomStatus = components['schemas']['RoomStatus'];
-type Recipient = components['schemas']['RevealedAssignment'];
-type Member = components['schemas']['Membership'];
+type Recipient = RevealedAssignment;
+type Member = Membership;
 const demoUsernames: Record<string, string> = {
   '98f1c617-9a5d-49ff-b223-27b0e03e0200': 'maria_example',
   '98f1c617-9a5d-49ff-b223-27b0e03e0201': 'dmitry_example',
@@ -212,7 +211,7 @@ function RoomDemo() {
     !roomMembers.some(
       (member) => member.id !== entry.room.my_membership.id && member.role === 'admin',
     );
-  const room: components['schemas']['RoomDetail'] = {
+  const room: RoomDetail = {
     ...entry.room,
     ...settings,
     status,
@@ -422,7 +421,7 @@ function RoomDemo() {
         />
       )}
       {action === 'participation' && (
-        <RoomConfirmation
+        <ConfirmationSheet
           title="Не хочешь участвовать?"
           lead="Ты пока только организатор. Хочешь тоже стать Тайным Сантой и получить подарок?"
           note="После жеребьёвки изменить состав участников уже нельзя."
@@ -436,10 +435,10 @@ function RoomDemo() {
           <ActionButton variant="text" onClick={() => setAction('start')}>
             Продолжить без участия
           </ActionButton>
-        </RoomConfirmation>
+        </ConfirmationSheet>
       )}
       {action === 'start' && (
-        <RoomConfirmation
+        <ConfirmationSheet
           title="Начать жеребьёвку?"
           lead={`Участников: ${room.stats.participants}. Заполнили пожелания: ${room.stats.wishlists_filled}. Это не мешает начать игру.`}
           note="После запуска добавлять и удалять участников нельзя."
@@ -456,7 +455,7 @@ function RoomDemo() {
         />
       )}
       {(action === 'complete' || action === 'cancel') && (
-        <RoomConfirmation
+        <ConfirmationSheet
           title={action === 'complete' ? 'Завершить игру?' : 'Отменить игру?'}
           lead={
             action === 'complete'
@@ -472,7 +471,7 @@ function RoomDemo() {
         />
       )}
       {(action === 'rotate' || action === 'revoke') && (
-        <RoomConfirmation
+        <ConfirmationSheet
           title={
             action === 'revoke'
               ? 'Отозвать приглашение?'
@@ -506,7 +505,7 @@ function RoomDemo() {
         />
       )}
       {leaving && (
-        <RoomConfirmation
+        <ConfirmationSheet
           title={needsTransfer ? 'Передай управление' : 'Покинуть комнату?'}
           lead={
             needsTransfer

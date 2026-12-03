@@ -14,9 +14,5 @@ export type InvitationPreview = Schema['InvitationPreview'];
 export type RevealedAssignment = Schema['RevealedAssignment'];
 export type CreateRoomRequest = Schema['CreateRoomRequest'];
 export type UpdateRoomRequest = Schema['UpdateRoomRequest'];
-export type Wishlist = Schema['Wishlist'];
-export type WishlistItem = Schema['WishlistItem'];
-export type Media = Schema['Media'];
-export type WishlistPatch = Schema['WishlistPatch'];
-export type WishlistItemRequest = Schema['WishlistItemRequest'];
-export type WishlistItemPatch = Schema['WishlistItemPatch'];
+
+export type RoomCacheScope = { members?: boolean; lists?: boolean };

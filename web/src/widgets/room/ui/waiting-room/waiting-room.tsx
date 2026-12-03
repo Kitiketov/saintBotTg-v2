@@ -1,12 +1,12 @@
 import { useState } from 'react';
 
-import { MenuItem, RoomLayout, RoomRules, RoomTitle } from '../../../../entities/room';
+import { RoomLayout, RoomRules, RoomTitle } from '../../../../entities/room';
 import bird from '../../../../shared/assets/create-room/invite-bird.png';
 import star from '../../../../shared/assets/room/bird-star.svg';
 import menuGift from '../../../../shared/assets/room/gift-24.svg';
 import people from '../../../../shared/assets/room/people-24.svg';
 import goldStar from '../../../../shared/assets/rooms/gold-star.svg';
-import { ActionButton, dialogTrigger } from '../../../../shared/ui';
+import { MenuItem, ActionButton, dialogTrigger } from '../../../../shared/ui';
 import { GameRulesSheet } from '../game-rules-sheet/game-rules-sheet';
 import surfaceStyles from '../room-surface.module.css';
 import type { WaitingRoomScreenProps } from './model/types';

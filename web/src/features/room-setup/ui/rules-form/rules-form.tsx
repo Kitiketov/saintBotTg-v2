@@ -8,11 +8,10 @@ import unchecked from '../../../../shared/assets/create-room/choice-unselected.s
 import coins from '../../../../shared/assets/create-room/coins-icon.svg';
 import date from '../../../../shared/assets/create-room/date-icon.svg';
 import gift from '../../../../shared/assets/create-room/gift-icon.svg';
-import { ActionButton, NextButton } from '../../../../shared/ui';
+import { IconHeading, ActionButton, NextButton } from '../../../../shared/ui';
 import type { RulesDraft } from '../../model/types';
 import { validateBudget } from '../../model/validate-budget';
 import { ExchangeOptionArt } from '../exchange-option-art/exchange-option-art';
-import { RuleHeading } from '../rule-heading/rule-heading';
 import cardStyles from '../setup-card.module.css';
 import type { RulesFormProps } from './model/types';
 import styles from './rules-form.module.css';
@@ -82,7 +81,7 @@ export function RulesForm({
     >
       {heading}
       <section className={styles.ruleGroup} aria-labelledby="create-budget">
-        <RuleHeading
+        <IconHeading
           id="create-budget"
           icon={coins}
           title="Стоимость подарка"
@@ -122,7 +121,7 @@ export function RulesForm({
         )}
       </section>
       <section className={styles.ruleGroup} aria-labelledby="create-date">
-        <RuleHeading
+        <IconHeading
           id="create-date"
           icon={date}
           title="Дата обмена"
@@ -144,7 +143,7 @@ export function RulesForm({
         </label>
       </section>
       <section className={styles.ruleGroup} role="radiogroup" aria-labelledby="create-exchange">
-        <RuleHeading
+        <IconHeading
           id="create-exchange"
           icon={gift}
           title="Способ вручения"
