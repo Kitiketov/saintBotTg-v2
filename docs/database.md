@@ -39,3 +39,11 @@ erDiagram
 - Index memberships(user_id,status), memberships(room_id,status), queue(status,next_attempt_at), queue(locked_until). Invitation codes are globally unique, with at most one unrevoked invitation per room.
 - S3 private: the authenticated proxy verifies ownership or a revealed assignment before reading a photo. The cleanup worker holds a PostgreSQL row lock when claiming orphan media and retries object deletion outside the transaction.
 - Legacy SQLite migration is optional until data retention is confirmed: preserve existing assignments, map identities and per-room tables; don't invent missing year/currency. Verify counts, conflicts and backup before cutover.
+
+## Connection pools
+
+API and worker use separate pools. Compose sets the API pool size and overflow with
+`SANTA_DB_POOL_SIZE` and `SANTA_DB_MAX_OVERFLOW`. The worker uses the corresponding
+`SANTA_WORKER_DB_*` settings. Each defaults to 5 pooled and 10 overflow connections.
+Budget those limits per replica and reserve connections for migrations and operations.
+The shared checkout, connect and command timeouts default to 30, 10 and 30 seconds.

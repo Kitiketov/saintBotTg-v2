@@ -13,6 +13,11 @@ class Settings(BaseSettings):
     )
 
     database_url: SecretStr
+    db_pool_size: Annotated[int, Field(gt=0)] = 5
+    db_max_overflow: Annotated[int, Field(ge=0)] = 10
+    db_pool_timeout_seconds: Annotated[float, Field(gt=0)] = 30.0
+    db_connect_timeout_seconds: Annotated[float, Field(gt=0)] = 10.0
+    db_command_timeout_seconds: Annotated[float, Field(gt=0)] = 30.0
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
     readiness_timeout_seconds: Annotated[float, Field(gt=0, le=10)] = 2.0
     telegram_bot_token: SecretStr | None = None
