@@ -39,16 +39,8 @@ class SqlAlchemyJobQueue(JobQueue):
         if dispatch.next_send_at > now:
             return None
 
-        result = await self.session.execute(
-            select(NotificationJobModel, UserIdentityModel.provider_subject, RoomModel.name)
-            .outerjoin(RoomModel, RoomModel.id == NotificationJobModel.room_id)
-            .outerjoin(
-                UserIdentityModel,
-                and_(
-                    NotificationJobModel.user_id == UserIdentityModel.user_id,
-                    UserIdentityModel.provider == "telegram",
-                ),
-            )
+        candidate = (
+            select(NotificationJobModel.id)
             .outerjoin(
                 TelegramChannelModel, TelegramChannelModel.user_id == NotificationJobModel.user_id
             )
@@ -74,6 +66,20 @@ class SqlAlchemyJobQueue(JobQueue):
             )
             .limit(1)
             .with_for_update(of=NotificationJobModel, skip_locked=True)
+            .cte()
+        )
+        result = await self.session.execute(
+            select(NotificationJobModel, UserIdentityModel.provider_subject, RoomModel.name)
+            .select_from(NotificationJobModel)
+            .join(candidate, candidate.c.id == NotificationJobModel.id)
+            .outerjoin(RoomModel, RoomModel.id == NotificationJobModel.room_id)
+            .outerjoin(
+                UserIdentityModel,
+                and_(
+                    NotificationJobModel.user_id == UserIdentityModel.user_id,
+                    UserIdentityModel.provider == "telegram",
+                ),
+            )
         )
         row = result.first()
         if row is None:
