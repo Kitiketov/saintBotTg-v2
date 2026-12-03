@@ -11,7 +11,7 @@ class GetAssignment:
 
     async def execute(self, actor_id: UUID, room_id: UUID) -> AssignmentState:
         async with self.uow:
-            room = await self.uow.rooms.get(room_id)
+            room = await self.uow.rooms.get(room_id, member_user_id=actor_id)
             member = room.require_member(actor_id)
             if member.assignment is None:
                 raise RoomNotFound

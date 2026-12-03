@@ -13,7 +13,7 @@ class GetInvitation:
 
     async def execute(self, actor_id: UUID, room_id: UUID) -> Invitation:
         async with self.uow:
-            room = await self.uow.rooms.get(room_id)
+            room = await self.uow.rooms.get(room_id, member_user_id=actor_id)
             room.require_registration_admin(actor_id)
             self.invitations.require_sharing()
             return await self.uow.rooms.invitation_for_room(room_id, datetime.now(UTC))

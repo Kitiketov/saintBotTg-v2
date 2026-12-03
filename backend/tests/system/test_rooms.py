@@ -177,6 +177,42 @@ def test_concurrent_creation_retries_reuse_room_and_gift_ids(client: TestClient)
     assert client.get(f"{room}/wishlist/me", headers=owner).json()["items"] == []
 
 
+def test_outsider_cannot_read_or_change_room_resources_by_id(client: TestClient) -> None:
+    owner, outsider = bot_auth(client), bot_auth(client)
+    created = client.post(
+        ROOMS, headers=owner, json={"name": "Private", "participates": True, "settings": RULES}
+    ).json()
+    room = f"{ROOMS}/{created['id']}"
+    member = created["my_membership"]["id"]
+    for method, suffix, body in (
+        ("GET", "", None),
+        ("GET", "/members", None),
+        ("GET", "/stats", None),
+        ("GET", "/invitation", None),
+        ("GET", "/assignment/me", None),
+        ("GET", "/assignment/recipient", None),
+        ("GET", "/wishlist/me", None),
+        ("PATCH", "", {"name": "Intruder"}),
+        ("PATCH", "/participation", {"participates": False}),
+        ("PATCH", "/wishlist/me", {"comment": "Intruder"}),
+        ("PUT", f"/admins/{member}", None),
+        ("DELETE", f"/admins/{member}", None),
+        ("DELETE", f"/members/{member}", None),
+        ("DELETE", "/invitation", None),
+        ("PUT", "/assignment/gift-ready", {"ready": True}),
+        ("POST", "/invitation/rotate", None),
+        ("POST", "/assignment/reveal", None),
+        ("POST", "/draw", None),
+        ("POST", "/complete", None),
+        ("POST", "/cancel", None),
+        ("POST", "/leave", None),
+        ("POST", "/reminders", None),
+    ):
+        response = client.request(method, room + suffix, headers=outsider, json=body)
+        assert response.status_code == 404, (method, suffix, response.json())
+    assert client.get(room, headers=owner).json() == created
+
+
 def test_invitation_rotation_and_revocation_and_admin_transfer(client: TestClient) -> None:
     owner, guest, outsider = (bot_auth(client) for _ in range(3))
     payload = {"name": "Обмен", "participates": False, "settings": RULES}

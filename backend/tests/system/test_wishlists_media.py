@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
-from pydantic import SecretStr
+from pydantic import AnyHttpUrl, SecretStr
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.container_factory import create_container
@@ -45,6 +45,29 @@ def jpeg(color: str) -> bytes:
         exif[315] = "remove me"
         image.save(data, "JPEG", exif=exif)
     return data.getvalue()
+
+
+def test_s3_connection_failure_returns_a_sanitized_503() -> None:
+    database = os.getenv("SANTA_TEST_DATABASE_URL")
+    if not database:
+        pytest.skip("SANTA_TEST_DATABASE_URL is required for the S3 outage test")
+    settings = Settings(
+        database_url=SecretStr(database),
+        bot_service_token=SecretStr(SERVICE),
+        s3_bucket="synthetic-private-bucket",
+        s3_endpoint_url=AnyHttpUrl("http://127.0.0.1:1"),
+        s3_access_key_id=SecretStr("synthetic-storage-key"),
+        s3_secret_access_key=SecretStr("synthetic-storage-secret"),
+    )
+    with TestClient(create_app(settings), base_url="https://santa.test") as client:
+        result = client.post(
+            MEDIA, headers=auth(client), files={"file": ("photo.jpg", jpeg("red"))}
+        )
+        assert result.status_code == 503
+        assert result.json() == {
+            "code": "storage_unavailable",
+            "message": "Media storage unavailable",
+        }
 
 
 def test_ordered_wishlist_with_private_images_on_s3() -> None:

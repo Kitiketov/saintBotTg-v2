@@ -14,7 +14,7 @@ class StartDraw:
 
     async def execute(self, actor_id: UUID, room_id: UUID) -> Room:
         async with self.uow:
-            room = await self.uow.rooms.get(room_id, lock=True)
+            room = await self.uow.rooms.get(room_id, lock=True, member_user_id=actor_id)
             admin = room.require_registration_admin(actor_id)
             if not room.can_start_draw(admin):
                 raise RoomConflict(
@@ -31,6 +31,6 @@ class StartDraw:
                 room_id, tuple(member.user_id for member in participants), Event.DRAW_STARTED, now
             )
             await self.uow.rooms.audit(room_id, actor_id, "draw_started", now)
-            updated = await self.uow.rooms.get(room_id)
+            updated = await self.uow.rooms.get(room_id, member_user_id=actor_id)
             await self.uow.commit()
             return updated

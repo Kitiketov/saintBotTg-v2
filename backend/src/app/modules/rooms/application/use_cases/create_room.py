@@ -38,7 +38,7 @@ class CreateRoom:
             if attempt is not None:
                 existing_id = await self.uow.creations.reserve(actor.id, "room", attempt, room.id)
                 if existing_id is not None:
-                    existing = await self.uow.rooms.get(existing_id)
+                    existing = await self.uow.rooms.get(existing_id, member_user_id=actor.id)
                     existing.require_member(actor.id)
                     return existing
             await self.uow.rooms.create(room, actor.id, now)

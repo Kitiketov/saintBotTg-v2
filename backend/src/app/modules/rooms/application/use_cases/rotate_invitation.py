@@ -13,7 +13,7 @@ class RotateInvitation:
 
     async def execute(self, actor_id: UUID, room_id: UUID) -> Invitation:
         async with self.uow:
-            room = await self.uow.rooms.get(room_id, lock=True)
+            room = await self.uow.rooms.get(room_id, lock=True, member_user_id=actor_id)
             room.require_registration_admin(actor_id)
             self.invitations.require_sharing()
             now = datetime.now(UTC)

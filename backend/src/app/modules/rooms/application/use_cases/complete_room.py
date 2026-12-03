@@ -13,7 +13,7 @@ class CompleteRoom:
 
     async def execute(self, actor_id: UUID, room_id: UUID) -> Room:
         async with self.uow:
-            room = await self.uow.rooms.get(room_id, lock=True)
+            room = await self.uow.rooms.get(room_id, lock=True, member_user_id=actor_id)
             member = room.require_admin(actor_id)
             if room.status is RoomStatus.COMPLETED:
                 return room

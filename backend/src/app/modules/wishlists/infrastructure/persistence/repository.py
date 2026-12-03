@@ -12,6 +12,7 @@ from app.modules.rooms.domain.entities.membership import MembershipStatus
 from app.modules.rooms.domain.entities.room import RoomStatus, can_edit_wishlist
 from app.modules.rooms.domain.errors import RoomConflict, RoomForbidden, RoomNotFound
 from app.modules.rooms.infrastructure.persistence.models import MembershipModel, RoomModel
+from app.modules.rooms.infrastructure.persistence.queries import has_active_member
 from app.modules.wishlists.application.ports.repository import WishlistsRepository
 from app.modules.wishlists.domain.entities.wishlist import ItemChanges, Wishlist, WishlistItem
 from app.modules.wishlists.infrastructure.persistence.models import (
@@ -49,9 +50,13 @@ class SqlAlchemyWishlistsRepository(WishlistsRepository):
 
     async def membership(self, actor: UUID, room_id: UUID, *, write: bool = False) -> UUID:
         if write:
-            await self.session.scalar(
-                select(RoomModel.id).where(RoomModel.id == room_id).with_for_update()
+            locked_room = await self.session.scalar(
+                select(RoomModel.id)
+                .where(RoomModel.id == room_id, has_active_member(actor))
+                .with_for_update()
             )
+            if locked_room is None:
+                raise RoomNotFound
         result = await self.session.execute(
             select(MembershipModel.id, MembershipModel.participates, RoomModel.status)
             .join(RoomModel, RoomModel.id == MembershipModel.room_id)

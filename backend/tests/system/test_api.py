@@ -1,5 +1,6 @@
 import logging
 import os
+import re
 from uuid import UUID, uuid4
 
 import pytest
@@ -124,3 +125,21 @@ def test_json_requests_are_limited_before_validation(
     assert response.json()["code"] == "request_too_large"
     assert response.headers["Cache-Control"] == "no-store"
     UUID(response.headers["X-Request-ID"])
+
+
+def test_all_documented_routes_require_their_configured_credentials(
+    unavailable_database: Settings,
+) -> None:
+    config = Settings(
+        database_url=unavailable_database.database_url,
+        bot_service_token=SecretStr("synthetic-service-token-for-route-audit"),
+    )
+    app = create_app(config)
+    with TestClient(app) as client:
+        for path, methods in app.openapi()["paths"].items():
+            if path == "/api/v1/auth/telegram":
+                continue  # Covered by signed initData and Origin tests.
+            concrete_path = re.sub(r"{[^{}]+}", str(uuid4()), path)
+            for method in methods:
+                response = client.request(method, concrete_path)
+                assert response.status_code == 401, (method, path, response.json())

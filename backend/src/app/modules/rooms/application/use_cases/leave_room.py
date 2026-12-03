@@ -15,7 +15,7 @@ class LeaveRoom:
 
     async def execute(self, actor_id: UUID, room_id: UUID) -> None:
         async with self.uow:
-            room = await self.uow.rooms.get(room_id, lock=True)
+            room = await self.uow.rooms.get(room_id, lock=True, member_user_id=actor_id)
             previous = room.find_user(actor_id)
             if previous is not None and previous.status is MembershipStatus.LEFT:
                 return

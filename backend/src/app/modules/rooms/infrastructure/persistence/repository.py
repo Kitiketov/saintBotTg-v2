@@ -38,6 +38,7 @@ from app.modules.rooms.infrastructure.persistence.models import (
     RoomAuditModel,
     RoomModel,
 )
+from app.modules.rooms.infrastructure.persistence.queries import has_active_member
 from app.modules.users.infrastructure.persistence.models import UserModel
 from app.modules.wishlists.infrastructure.persistence.repository import wishlist_filled
 
@@ -85,8 +86,12 @@ class SqlAlchemyRoomsRepository(RoomsRepository):
             raise RoomForbidden
         return SystemStats(*row)
 
-    async def get(self, room_id: UUID, *, lock: bool = False) -> Room:
+    async def get(
+        self, room_id: UUID, *, lock: bool = False, member_user_id: UUID | None = None
+    ) -> Room:
         query = select(RoomModel).where(RoomModel.id == room_id)
+        if member_user_id is not None:
+            query = query.where(has_active_member(member_user_id))
         if lock:
             query = query.with_for_update()
         model = await self._session.scalar(query)

@@ -14,7 +14,7 @@ class UpdateRoom:
         self, actor_id: UUID, room_id: UUID, name: str | None, settings: RoomSettings | None
     ) -> Room:
         async with self.uow:
-            room = await self.uow.rooms.get(room_id, lock=True)
+            room = await self.uow.rooms.get(room_id, lock=True, member_user_id=actor_id)
             room.require_registration_admin(actor_id)
             updated = replace(
                 room,
