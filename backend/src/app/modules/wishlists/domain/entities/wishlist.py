@@ -4,6 +4,9 @@ from uuid import UUID
 
 from app.modules.media.domain.entities.media import Media
 
+MAX_WISHLIST_COMMENT_LENGTH = 400
+MAX_WISHLIST_ITEMS = 20
+
 
 @dataclass(frozen=True, slots=True)
 class WishlistItem:

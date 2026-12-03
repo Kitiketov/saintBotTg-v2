@@ -177,6 +177,37 @@ def test_concurrent_creation_retries_reuse_room_and_gift_ids(client: TestClient)
     assert client.get(f"{room}/wishlist/me", headers=owner).json()["items"] == []
 
 
+def test_concurrent_gifts_respect_wishlist_capacity(client: TestClient) -> None:
+    owner = bot_auth(client)
+    created = client.post(
+        ROOMS, headers=owner, json={"name": "Wishlist", "participates": True, "settings": RULES}
+    )
+    assert created.status_code == 201
+    room_url = f"{ROOMS}/{created.json()['id']}"
+    items = f"{room_url}/wishlist/items"
+    for index in range(19):
+        assert client.post(items, headers=owner, json={"title": f"Gift {index}"}).status_code == 201
+
+    keys = [{**owner, "Idempotency-Key": str(uuid4())} for _ in range(4)]
+
+    def add_gift(headers: dict[str, str]) -> tuple[int, str]:
+        response = client.post(items, headers=headers, json={"title": "Last gift"})
+        return response.status_code, str(response.json().get("id") or response.json()["code"])
+
+    with ThreadPoolExecutor(max_workers=4) as executor:
+        results = list(executor.map(add_gift, keys))
+    assert sum(status == 201 for status, _ in results) == 1
+    assert [code for status, code in results if status == 409] == ["wishlist_full"] * 3
+    assert len(client.get(f"{room_url}/wishlist/me", headers=owner).json()["items"]) == 20
+    winner = next(i for i, (status, _) in enumerate(results) if status == 201)
+    assert add_gift(keys[winner]) == results[winner]
+    assert (
+        client.delete(f"/api/v1/wishlist/items/{results[winner][1]}", headers=owner).status_code
+        == 204
+    )
+    assert add_gift(keys[(winner + 1) % len(keys)])[0] == 201
+
+
 def test_outsider_cannot_read_or_change_room_resources_by_id(client: TestClient) -> None:
     owner, outsider = bot_auth(client), bot_auth(client)
     created = client.post(

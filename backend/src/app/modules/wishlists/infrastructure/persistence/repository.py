@@ -115,6 +115,16 @@ class SqlAlchemyWishlistsRepository(WishlistsRepository):
                     media.append(to_media(photo))
         return Wishlist(comment, tuple(to_item(item, media) for item, media in cards.values()))
 
+    async def count_items(self, membership_id: UUID) -> int:
+        return (
+            await self.session.scalar(
+                select(func.count(WishlistItemModel.id))
+                .join(WishlistModel, WishlistModel.id == WishlistItemModel.wishlist_id)
+                .where(WishlistModel.membership_id == membership_id)
+            )
+            or 0
+        )
+
     async def _wishlist(self, membership_id: UUID, now: datetime) -> WishlistModel:
         row = await self.session.scalar(
             select(WishlistModel).where(WishlistModel.membership_id == membership_id)

@@ -839,7 +839,9 @@ async def test_chat_real_backend_create_join_draw_and_reveal() -> None:
         assert "Участвуют — 2" in bot.recorded.messages[-1].text
         await bot.click(guest, bot.button("Мой вишлист"))
         await bot.click(guest, bot.button("Изменить комментарий"))
-        await bot.message(guest, "Упакуйте в бумагу")
+        await bot.message(guest, "🎁" * 401)
+        assert "до 400 символов" in bot.recorded.messages[-1].text
+        await bot.message(guest, "🎁" * 400)
         await bot.click(guest, bot.button("Добавить подарок"))
         await bot.message(guest, "Книга")
         await bot.click(guest, bot.button("Название"))
@@ -849,7 +851,7 @@ async def test_chat_real_backend_create_join_draw_and_reveal() -> None:
         await bot.click(guest, bot.button("Ссылка"))
         await bot.message(guest, "https://example.com/gift")
         await bot.click(guest, bot.button("К вишлисту"))
-        assert "Упакуйте в бумагу" in bot.recorded.messages[-1].text
+        assert "🎁" * 400 in bot.recorded.messages[-1].text
         assert "Книга в переплёте" in bot.recorded.messages[-1].text
         assert "Издание с иллюстрациями" in bot.recorded.messages[-1].text
         markup = bot.recorded.messages[-1].reply_markup

@@ -5,7 +5,7 @@ from pydantic import AfterValidator, AnyHttpUrl, BaseModel, Field, StringConstra
 
 from app.modules.media.presentation.dependencies import MediaURL
 from app.modules.media.presentation.dto.media import Media
-from app.modules.wishlists.domain.entities.wishlist import ItemChanges
+from app.modules.wishlists.domain.entities.wishlist import MAX_WISHLIST_COMMENT_LENGTH, ItemChanges
 from app.modules.wishlists.domain.entities.wishlist import Wishlist as WishlistRecord
 from app.modules.wishlists.domain.entities.wishlist import WishlistItem as ItemRecord
 
@@ -23,7 +23,9 @@ def unique_media(ids: list[UUID]) -> list[UUID]:
 
 
 UserText = Annotated[str, AfterValidator(valid_text)]
-WishlistComment = Annotated[str, StringConstraints(max_length=200), AfterValidator(valid_text)]
+WishlistComment = Annotated[
+    str, StringConstraints(max_length=MAX_WISHLIST_COMMENT_LENGTH), AfterValidator(valid_text)
+]
 Title = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1), AfterValidator(valid_text)
 ]
