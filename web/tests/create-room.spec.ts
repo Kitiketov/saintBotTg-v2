@@ -51,9 +51,12 @@ test('creates an invitation after correcting the budget and preserving the draft
 
   const next = page.getByRole('button', { name: /Далее/ });
   const name = page.getByRole('textbox', { name: 'Название комнаты' });
-  await expect(name).toHaveAttribute('maxlength', '15');
   await name.clear();
   await expect(next).toBeDisabled();
+  await name.fill('🎁'.repeat(16));
+  await expect(next).toBeDisabled();
+  await name.fill('🎁'.repeat(15));
+  await expect(next).toBeEnabled();
   await name.fill('Друзья 2027');
 
   const participation = page.getByRole('switch', { name: 'Я тоже участвую' });

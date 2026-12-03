@@ -15,6 +15,15 @@ export function apiMessage(
   if (!(error instanceof ApiError)) {
     return fallback;
   }
+  if (error.code === 'created_rooms_full') {
+    return 'У тебя уже 10 созданных открытых комнат. Закрой одну из них.';
+  }
+  if (error.code === 'room_full') {
+    return 'В этой комнате больше нет свободных мест.';
+  }
+  if (error.code === 'wishlist_full') {
+    return 'Вишлист заполнен. Удали один подарок, чтобы добавить новый.';
+  }
   if (error.status === 401) {
     return 'Сессия истекла. Открой приложение снова в Telegram.';
   }

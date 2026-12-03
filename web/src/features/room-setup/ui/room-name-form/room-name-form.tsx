@@ -1,4 +1,4 @@
-import { MAX_ROOM_NAME_LENGTH } from '../../../../entities/room';
+import { isRoomNameValid, MAX_ROOM_NAME_LENGTH } from '../../../../entities/room';
 import { Field, NextButton, Switch } from '../../../../shared/ui';
 import setupStyles from '../setup-card.module.css';
 import type { RoomNameFormProps } from './model/types';
@@ -19,8 +19,8 @@ export function RoomNameForm({
           id="create-room-name"
           value={name}
           onChange={(event) => onNameChange(event.target.value)}
-          maxLength={MAX_ROOM_NAME_LENGTH}
           required
+          aria-invalid={Boolean(name) && !isRoomNameValid(name)}
           aria-describedby="create-name-hint"
         />
         <p className={setupStyles.hint} id="create-name-hint">
@@ -33,7 +33,7 @@ export function RoomNameForm({
         checked={participates}
         onChange={onParticipationChange}
       />
-      <NextButton disabled={!name.trim()} />
+      <NextButton disabled={!isRoomNameValid(name)} />
     </form>
   );
 }

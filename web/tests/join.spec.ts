@@ -56,10 +56,10 @@ test('can correct the code and confirm the invitation in the browser fixture', a
   await expect(page.getByText('Шаг 3 из 3')).toBeVisible();
   const comment = page.getByRole('textbox', { name: 'Комментарий для Санты' });
   const save = page.getByRole('button', { name: 'Сохранить и войти' });
-  await expect(page.getByText('До 200 символов.')).toBeVisible();
-  await comment.fill('🎁'.repeat(201));
+  await expect(page.getByText('До 400 символов.')).toBeVisible();
+  await comment.fill('🎁'.repeat(401));
   await expect(save).toBeDisabled();
-  await comment.fill('🎁'.repeat(200));
+  await comment.fill('🎁'.repeat(400));
   await expect(save).toBeEnabled();
   await comment.fill('Люблю настольные игры');
   await save.click();
@@ -88,7 +88,7 @@ test('honors can_join and wraps a long room name at 320px', async ({ page }) => 
 test('matches the Figma wishes step', async ({ page }, testInfo) => {
   await page.goto('/dev/join.html?wishes');
   await expect(page.getByRole('textbox', { name: 'Комментарий для Санты' })).toBeVisible();
-  await expect(page.getByText('До 200 символов.')).toBeVisible();
+  await expect(page.getByText('До 400 символов.')).toBeVisible();
   await compareWithFigma(page, testInfo, 'join-wishes-97-7089.png', 0.01, {
     region: { x: 0, y: 200, width: 426, height: 400 },
   });

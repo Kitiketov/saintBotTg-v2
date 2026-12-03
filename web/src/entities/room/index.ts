@@ -23,6 +23,7 @@ export { RoomTitle } from './ui/room-title/room-title';
 
 export {
   MAX_ROOM_NAME_LENGTH,
+  isRoomNameValid,
   exchangeTypeLabels,
   formatBudget,
   formatExchangeDate,

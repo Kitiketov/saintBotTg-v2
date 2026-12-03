@@ -2,6 +2,7 @@ import type { FormEvent } from 'react';
 import { useRef, useState } from 'react';
 
 import type { CreateRoomRequest } from '../../../entities/room';
+import { isRoomNameValid } from '../../../entities/room';
 import { ApiError, apiMessage } from '../../../shared/api';
 import { useTelegramBack } from '../../../shared/platform';
 import type { CreateRoomFlowOptions } from './types';
@@ -36,7 +37,7 @@ export function useCreateRoomFlow({
 
   function goToRules(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (draft.name.trim()) {
+    if (isRoomNameValid(draft.name)) {
       setStep(2);
     }
   }

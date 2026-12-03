@@ -2,6 +2,11 @@ import type { RoomSettings } from '../model/types';
 
 export const MAX_ROOM_NAME_LENGTH = 15;
 
+export function isRoomNameValid(value: string) {
+  const length = Array.from(value.trim()).length;
+  return length > 0 && length <= MAX_ROOM_NAME_LENGTH;
+}
+
 export const exchangeTypeLabels = {
   together: 'Вручить на встрече',
   secret: 'Подложить подарок',
