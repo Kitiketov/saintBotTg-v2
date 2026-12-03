@@ -1,5 +1,6 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.infrastructure.db.idempotency import SqlAlchemyIdempotencyRepository
 from app.infrastructure.db.unit_of_work import SqlAlchemyUnitOfWork
 from app.modules.notifications.infrastructure.persistence.writer import SqlAlchemyJobWriter
 from app.modules.rooms.application.ports.unit_of_work import RoomsUnitOfWork
@@ -16,3 +17,4 @@ class SqlAlchemyRoomsUnitOfWork(SqlAlchemyUnitOfWork, RoomsUnitOfWork):
         self.assignments = SqlAlchemyAssignmentsRepository(session)
         self.jobs = SqlAlchemyJobWriter(session)
         self.wishlists = SqlAlchemyWishlistsRepository(session)
+        self.creations = SqlAlchemyIdempotencyRepository(session)

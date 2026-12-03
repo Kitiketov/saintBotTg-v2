@@ -1,5 +1,5 @@
 from io import BytesIO
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from aiogram import Bot, F, Router
 from aiogram.fsm.context import FSMContext
@@ -115,6 +115,7 @@ async def ask_for_value(
         room_id=str(room_id),
         item_id=str(item.id) if item else None,
         media_ids=media_ids,
+        creation_key=str(uuid4()) if action == Action.GIFT_ADD else None,
     )
     await state.set_state(
         WishlistDraft.photo if action == Action.GIFT_PHOTO else WishlistDraft.text
@@ -142,9 +143,13 @@ async def save_text(message: Message, state: FSMContext, api: UserAPI, settings:
         await show_my_wishlist(message, room_id, wishlist, settings, editable=True)
         return
     if action == Action.GIFT_ADD:
+        key: str | None = draft.get("creation_key")
+        if key is None:
+            key = str(uuid4())
+            await state.update_data(creation_key=key)
         item = await api.model(
             lambda client: add_wishlist_item.asyncio_detailed(
-                room_id, client=client, body=WishlistItemRequest(title=value)
+                room_id, client=client, body=WishlistItemRequest(title=value), idempotency_key=key
             ),
             WishlistItem,
         )

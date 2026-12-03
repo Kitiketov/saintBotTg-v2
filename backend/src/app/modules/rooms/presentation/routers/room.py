@@ -4,6 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query
 
 from app.api.errors import Error
+from app.api.idempotency import CreateKey, creation_attempt
 from app.di import inject
 from app.modules.rooms.application.use_cases.cancel_room import CancelRoom
 from app.modules.rooms.application.use_cases.complete_room import CompleteRoom
@@ -56,9 +57,14 @@ async def create_room(
     settings: InviteSettings,
     body: CreateRoomRequest,
     handler: Annotated[CreateRoom, Depends(inject(CreateRoom))],
+    idempotency_key: CreateKey = None,
 ) -> RoomDetail:
     room = await handler.execute(
-        actor.user, body.name, body.participates, body.settings.to_domain()
+        actor.user,
+        body.name,
+        body.participates,
+        body.settings.to_domain(),
+        attempt=creation_attempt(idempotency_key, body),
     )
     return RoomDetail.from_room(room, actor.user.id, settings.sharing_enabled)
 

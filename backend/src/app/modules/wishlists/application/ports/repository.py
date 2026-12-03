@@ -4,6 +4,7 @@ from types import TracebackType
 from typing import Self
 from uuid import UUID
 
+from app.core.idempotency import IdempotencyRepository
 from app.modules.media.application.ports.repository import MediaRepository
 from app.modules.notifications.application.ports.jobs import JobWriter
 from app.modules.wishlists.domain.entities.wishlist import ItemChanges, Wishlist, WishlistItem
@@ -26,8 +27,11 @@ class WishlistsRepository(ABC):
 
     @abstractmethod
     async def add(
-        self, membership_id: UUID, title: str, changes: ItemChanges, now: datetime
+        self, membership_id: UUID, item_id: UUID, title: str, changes: ItemChanges, now: datetime
     ) -> WishlistItem: ...
+
+    @abstractmethod
+    async def get_item(self, membership_id: UUID, item_id: UUID) -> WishlistItem: ...
 
     @abstractmethod
     async def edit(
@@ -42,6 +46,7 @@ class WishlistsUnitOfWork(ABC):
     wishlists: WishlistsRepository
     media: MediaRepository
     jobs: JobWriter
+    creations: IdempotencyRepository
 
     @abstractmethod
     async def __aenter__(self) -> Self: ...

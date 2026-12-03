@@ -1,6 +1,7 @@
 from datetime import UTC, datetime
 from uuid import uuid4
 
+from app.core.idempotency import IdempotencyKey
 from app.modules.rooms.application.invitation_settings import InvitationSettings
 from app.modules.rooms.application.ports.unit_of_work import RoomsUnitOfWork
 from app.modules.rooms.domain.entities.membership import Membership, MembershipStatus, Role
@@ -14,7 +15,13 @@ class CreateRoom:
         self.invitations = invitations
 
     async def execute(
-        self, actor: User, name: str, participates: bool, settings: RoomSettings
+        self,
+        actor: User,
+        name: str,
+        participates: bool,
+        settings: RoomSettings,
+        *,
+        attempt: IdempotencyKey | None = None,
     ) -> Room:
         now = datetime.now(UTC)
         owner = Membership(
@@ -28,6 +35,12 @@ class CreateRoom:
         )
         room = Room(uuid4(), name, RoomStatus.REGISTRATION, settings, (owner,))
         async with self.uow:
+            if attempt is not None:
+                existing_id = await self.uow.creations.reserve(actor.id, "room", attempt, room.id)
+                if existing_id is not None:
+                    existing = await self.uow.rooms.get(existing_id)
+                    existing.require_member(actor.id)
+                    return existing
             await self.uow.rooms.create(room, actor.id, now)
             await self.uow.rooms.issue_invitation(room.id, now, self.invitations.expiry(now))
             await self.uow.commit()

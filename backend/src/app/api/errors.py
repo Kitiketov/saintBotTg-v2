@@ -4,6 +4,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException
 
+from app.core.idempotency import IdempotencyConflict
 from app.modules.auth.application.errors import AuthUnavailable, InvalidCredentials
 from app.modules.media.domain.errors import (
     ImageTooLarge,
@@ -69,6 +70,12 @@ def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(PublicationConflict)
     async def publication_conflict(request: Request, exc: PublicationConflict) -> JSONResponse:
         return await api_error(request, ApiError(409, "publication_conflict", "Draft changed"))
+
+    @app.exception_handler(IdempotencyConflict)
+    async def idempotency_conflict(request: Request, exc: IdempotencyConflict) -> JSONResponse:
+        return await api_error(
+            request, ApiError(409, "idempotency_conflict", "Key was used with a different request")
+        )
 
     @app.exception_handler(InvalidCredentials)
     async def invalid_credentials(request: Request, exc: InvalidCredentials) -> JSONResponse:

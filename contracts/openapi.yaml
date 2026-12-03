@@ -330,6 +330,14 @@ paths:
       tags:
       - Rooms
       summary: Create room
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: false
+        description: Reuse this UUID when retrying the same creation request.
+        schema:
+          type: string
+          pattern: '^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$'
       responses:
         "413":
           description: Request body exceeds 256 KiB
@@ -1397,6 +1405,7 @@ paths:
       tags:
       - Wishlist
       summary: Add wishlist item
+      description: Reusing a creation key returns the current item if the actor still has access.
       responses:
         "413":
           description: Request body exceeds 256 KiB
@@ -1453,6 +1462,13 @@ paths:
         schema:
           type: string
           format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: false
+        description: Reuse this UUID when retrying the same creation request.
+        schema:
+          type: string
+          pattern: '^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$'
       requestBody:
         required: true
         content:

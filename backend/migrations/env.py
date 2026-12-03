@@ -7,6 +7,7 @@ from sqlalchemy.pool import NullPool
 
 from app.core.config import Settings
 from app.infrastructure.db.base import Base
+from app.infrastructure.db.idempotency import CreationRequestModel
 from app.modules.auth.infrastructure.persistence.models import SessionModel, UserIdentityModel
 from app.modules.media.infrastructure.persistence.models import MediaFileModel
 from app.modules.notifications.infrastructure.persistence.models import (
@@ -33,6 +34,7 @@ target_metadata = Base.metadata
 assert all(
     model.metadata is target_metadata
     for model in (
+        CreationRequestModel,
         SessionModel,
         UserIdentityModel,
         UserModel,

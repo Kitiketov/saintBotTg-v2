@@ -11,15 +11,18 @@ from ...models.error import Error
 from ...models.validation_error import ValidationError
 from ...models.wishlist_item import WishlistItem
 from ...models.wishlist_item_request import WishlistItemRequest
-from ...types import Response
+from ...types import UNSET, Response, Unset
 
 
 def _get_kwargs(
     room_id: UUID,
     *,
     body: WishlistItemRequest,
+    idempotency_key: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
+    if not isinstance(idempotency_key, Unset):
+        headers["Idempotency-Key"] = idempotency_key
 
     _kwargs: dict[str, Any] = {
         "method": "post",
@@ -101,11 +104,15 @@ def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
     body: WishlistItemRequest,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[Error | ValidationError | WishlistItem]:
     """Add wishlist item
 
+     Reusing a creation key returns the current item if the actor still has access.
+
     Args:
         room_id (UUID):
+        idempotency_key (str | Unset):
         body (WishlistItemRequest):
 
     Raises:
@@ -119,6 +126,7 @@ def sync_detailed(
     kwargs = _get_kwargs(
         room_id=room_id,
         body=body,
+        idempotency_key=idempotency_key,
     )
 
     response = client.get_httpx_client().request(
@@ -133,11 +141,15 @@ def sync(
     *,
     client: AuthenticatedClient | Client,
     body: WishlistItemRequest,
+    idempotency_key: str | Unset = UNSET,
 ) -> Error | ValidationError | WishlistItem | None:
     """Add wishlist item
 
+     Reusing a creation key returns the current item if the actor still has access.
+
     Args:
         room_id (UUID):
+        idempotency_key (str | Unset):
         body (WishlistItemRequest):
 
     Raises:
@@ -152,6 +164,7 @@ def sync(
         room_id=room_id,
         client=client,
         body=body,
+        idempotency_key=idempotency_key,
     ).parsed
 
 
@@ -160,11 +173,15 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
     body: WishlistItemRequest,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[Error | ValidationError | WishlistItem]:
     """Add wishlist item
 
+     Reusing a creation key returns the current item if the actor still has access.
+
     Args:
         room_id (UUID):
+        idempotency_key (str | Unset):
         body (WishlistItemRequest):
 
     Raises:
@@ -178,6 +195,7 @@ async def asyncio_detailed(
     kwargs = _get_kwargs(
         room_id=room_id,
         body=body,
+        idempotency_key=idempotency_key,
     )
 
     response = await client.get_async_httpx_client().request(**kwargs)
@@ -190,11 +208,15 @@ async def asyncio(
     *,
     client: AuthenticatedClient | Client,
     body: WishlistItemRequest,
+    idempotency_key: str | Unset = UNSET,
 ) -> Error | ValidationError | WishlistItem | None:
     """Add wishlist item
 
+     Reusing a creation key returns the current item if the actor still has access.
+
     Args:
         room_id (UUID):
+        idempotency_key (str | Unset):
         body (WishlistItemRequest):
 
     Raises:
@@ -210,5 +232,6 @@ async def asyncio(
             room_id=room_id,
             client=client,
             body=body,
+            idempotency_key=idempotency_key,
         )
     ).parsed

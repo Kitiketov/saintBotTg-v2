@@ -146,7 +146,7 @@ class SqlAlchemyWishlistsRepository(WishlistsRepository):
         )
 
     async def add(
-        self, membership_id: UUID, title: str, changes: ItemChanges, now: datetime
+        self, membership_id: UUID, item_id: UUID, title: str, changes: ItemChanges, now: datetime
     ) -> WishlistItem:
         wishlist = await self._wishlist(membership_id, now)
         position = changes.get("position")
@@ -158,7 +158,7 @@ class SqlAlchemyWishlistsRepository(WishlistsRepository):
             )
             position = min(latest + 1, 2**53 - 1) if latest is not None else 0
         row = WishlistItemModel(
-            id=uuid4(),
+            id=item_id,
             wishlist_id=wishlist.id,
             title=title,
             comment=changes.get("comment"),
@@ -179,6 +179,9 @@ class SqlAlchemyWishlistsRepository(WishlistsRepository):
         if item is None:
             raise RoomNotFound
         return item
+
+    async def get_item(self, membership_id: UUID, item_id: UUID) -> WishlistItem:
+        return to_item(await self._item(membership_id, item_id), await self._photo_refs(item_id))
 
     async def edit(
         self, membership_id: UUID, item_id: UUID, changes: ItemChanges, now: datetime

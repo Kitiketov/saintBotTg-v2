@@ -4,6 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends
 
 from app.api.errors import Error
+from app.api.idempotency import CreateKey, creation_attempt
 from app.di import inject
 from app.modules.auth.domain.entities.session import SessionKind
 from app.modules.media.presentation.dependencies import MediaLinks
@@ -79,6 +80,7 @@ async def add_wishlist_item(
     actor: Actor,
     body: WishlistItemRequest,
     handler: Annotated[AddWishlistItem, Depends(inject(AddWishlistItem))],
+    idempotency_key: CreateKey = None,
 ) -> WishlistItem:
     item = await handler.execute(
         actor.user.id,
@@ -86,6 +88,7 @@ async def add_wishlist_item(
         body["title"],
         item_changes(body),
         notify=actor.kind is SessionKind.COOKIE,
+        attempt=creation_attempt(idempotency_key, body),
     )
     return WishlistItem.from_record(item, links)
 

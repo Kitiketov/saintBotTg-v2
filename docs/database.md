@@ -7,6 +7,7 @@ PostgreSQL, SQLAlchemy async ORM, Alembic. UUID для доменных иден
 | users | id, display_name, created_at, updated_at |
 | user_identities | id, user_id, provider, provider_subject, profile_data |
 | sessions | id, user_id, kind (cookie/bearer), token_hash, expires_at, revoked_at |
+| creation_requests | actor_id, scope, key, fingerprint, resource_id |
 | rooms | id, created_by, name, status, budget_min, budget_max, currency, exchange_date, exchange_type, created_at, started_at, completed_at |
 | room_memberships | id, room_id, user_id, role, participates, status, joined_at, left_at |
 | room_invitations | id, room_id, code, created_at, revoked_at, expires_at |
@@ -39,6 +40,7 @@ erDiagram
 - Index memberships(user_id,status), memberships(room_id,status), queue(status,next_attempt_at), queue(locked_until). Invitation codes are globally unique, with at most one unrevoked invitation per room.
 - S3 private: the authenticated proxy verifies ownership or a revealed assignment before reading a photo. The cleanup worker holds a PostgreSQL row lock when claiming orphan media and retries object deletion outside the transaction.
 - Legacy SQLite migration is optional until data retention is confirmed: preserve existing assignments, map identities and per-room tables; don't invent missing year/currency. Verify counts, conflicts and backup before cutover.
+- A keyed creation reserves `(actor_id, scope, key)` in the same transaction as the resource and its side effects. Keep the reservation after resource deletion to prevent a delayed retry from recreating it. Account deletion cascades to its reservations. Rows store a request digest and resource ID.
 
 ## Connection pools
 

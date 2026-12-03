@@ -1,6 +1,7 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.di import AppContainer
+from app.infrastructure.db.idempotency import SqlAlchemyIdempotencyRepository
 from app.infrastructure.db.unit_of_work import SqlAlchemyUnitOfWork
 from app.modules.media.infrastructure.persistence.repository import SqlAlchemyMediaRepository
 from app.modules.notifications.infrastructure.persistence.writer import SqlAlchemyJobWriter
@@ -20,6 +21,7 @@ class SqlAlchemyWishlistsUnitOfWork(SqlAlchemyUnitOfWork, WishlistsUnitOfWork):
         self.wishlists = SqlAlchemyWishlistsRepository(session)
         self.media = SqlAlchemyMediaRepository(session)
         self.jobs = SqlAlchemyJobWriter(session)
+        self.creations = SqlAlchemyIdempotencyRepository(session)
 
 
 def attach_wishlists(container: AppContainer) -> None:
