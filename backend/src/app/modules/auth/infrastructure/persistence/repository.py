@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import Select, select, update
+from sqlalchemy import Select, delete, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -107,3 +107,18 @@ class SqlAlchemyAuthRepository(AuthRepository):
             .where(SessionModel.id == session_id, SessionModel.revoked_at.is_(None))
             .values(revoked_at=now)
         )
+
+    async def remove_inactive_sessions(self, now: datetime, limit: int) -> int:
+        inactive = (
+            select(SessionModel.id)
+            .where(or_(SessionModel.expires_at <= now, SessionModel.revoked_at.is_not(None)))
+            .limit(limit)
+            .with_for_update(skip_locked=True)
+            .cte()
+        )
+        removed = await self._session.scalars(
+            delete(SessionModel)
+            .where(SessionModel.id.in_(select(inactive.c.id)))
+            .returning(SessionModel.id)
+        )
+        return len(removed.all())

@@ -14,6 +14,7 @@ from app.core.config import Settings
 from app.modules.auth.application.errors import InvalidCredentials
 from app.modules.auth.application.session_policy import session_token_hash
 from app.modules.auth.application.use_cases.authenticate_session import AuthenticateSession
+from app.modules.auth.application.use_cases.cleanup_sessions import CleanupSessions
 from app.modules.auth.application.use_cases.issue_session import IssueSession
 from app.modules.auth.domain.entities.session import SessionKind
 from app.modules.auth.domain.entities.telegram_identity import TelegramIdentity
@@ -59,9 +60,25 @@ async def test_concurrent_login_creates_one_user_and_stores_only_session_digests
                 .where(SessionModel.user_id == user_id, SessionModel.kind == SessionKind.BEARER)
                 .values(expires_at=datetime.now(UTC) - timedelta(seconds=1))
             )
+            await conn.execute(
+                update(SessionModel)
+                .where(SessionModel.token_hash == session_token_hash(sessions[2].token))
+                .values(revoked_at=datetime.now(UTC))
+            )
 
         with pytest.raises(InvalidCredentials):
             await container.get(AuthenticateSession).execute(sessions[1].token, SessionKind.BEARER)
+        with pytest.raises(InvalidCredentials):
+            await container.get(AuthenticateSession).execute(sessions[2].token, SessionKind.COOKIE)
+        removed = await asyncio.gather(
+            *(container.get(CleanupSessions).execute() for _ in range(2))
+        )
+        assert sum(removed) >= 5
+        async with engine.connect() as conn:
+            retained = await conn.scalars(
+                select(SessionModel.token_hash).where(SessionModel.user_id == user_id)
+            )
+            assert set(retained) == {session_token_hash(sessions[i].token) for i in (0, 4, 6)}
         actor = await container.get(AuthenticateSession).execute(
             sessions[0].token, SessionKind.COOKIE
         )

@@ -27,3 +27,7 @@ class AuthRepository(ABC):
     @abstractmethod
     async def revoke_session(self, session_id: UUID, now: datetime) -> None:
         """Revoke an authenticated session."""
+
+    @abstractmethod
+    async def remove_inactive_sessions(self, now: datetime, limit: int) -> int:
+        """Remove at most limit expired or revoked sessions."""
