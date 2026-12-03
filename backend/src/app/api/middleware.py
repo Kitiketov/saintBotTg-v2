@@ -1,6 +1,7 @@
 import logging
 import re
 from time import perf_counter
+from traceback import walk_tb
 from uuid import uuid4
 
 from starlette.datastructures import Headers, MutableHeaders
@@ -46,12 +47,25 @@ class RequestMiddleware:
 
         try:
             await self.app(scope, receive, send_with_request_id)
-        except Exception:
-            logger.error("http_request_failed")
+        except Exception as error:
+            frames = [
+                f"{frame.f_globals.get('__name__', '?')}.{frame.f_code.co_name}:{line}"
+                for frame, line in walk_tb(error.__traceback__)
+                if str(frame.f_globals.get("__name__", "")).startswith("app.")
+            ]
+            route = scope.get("route")
+            logger.error(
+                "http_request_failed type=%s route=%s frames=%s",
+                type(error).__name__,
+                route.path if isinstance(route, Route) else "unmatched",
+                " <- ".join(frames[-8:]),
+            )
             if response_started:
                 raise RuntimeError("HTTP response interrupted") from None
             response = JSONResponse(
-                {"code": "internal_error", "message": "Internal server error"}, status_code=500
+                {"code": "internal_error", "message": "Internal server error"},
+                status_code=500,
+                headers={"Cache-Control": "no-store"},
             )
             await response(scope, receive, send_with_request_id)
         finally:

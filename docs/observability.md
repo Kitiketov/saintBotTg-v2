@@ -1,5 +1,7 @@
 # Observability
 
+- Unexpected HTTP errors include the exception class, route template, request ID and up to eight application code locations. Exception messages, arguments, source lines and local variables are omitted.
+
 ## Logging
 - Python stdlib logging, INFO by default, stdout; one configuration per process. Use request_id/correlation_id and event names; DEBUG only locally.
 - Log startup/shutdown, unexpected exceptions once, failed/retried jobs, draw completion, role changes and media failures. Audit actions in DB separately.

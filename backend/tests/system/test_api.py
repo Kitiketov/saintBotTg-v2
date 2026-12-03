@@ -63,6 +63,7 @@ def test_error_boundary_redacts_response_and_logs(
             UUID(generated_id)
             assert response.status_code == 500
             assert response.json()["code"] == "internal_error"
+            assert response.headers["Cache-Control"] == "no-store"
             assert "private" not in response.text
 
             client.request("CUSTOM", "/unknown/hidden")
@@ -70,9 +71,13 @@ def test_error_boundary_redacts_response_and_logs(
     finally:
         logger.removeFilter(context_filter)
 
-    records = [record for record in caplog.records if record.message == "http_request_failed"]
+    records = [
+        record for record in caplog.records if record.message.startswith("http_request_failed")
+    ]
     assert len(records) == 1
     assert records[0].__dict__["request_id"] == generated_id
+    assert "type=RuntimeError route=/test/{parameter}" in records[0].message
+    assert "frames=app.api.middleware." in records[0].message
     assert "private" not in caplog.text
     assert 'method="GET",route_template="/test/{parameter}",status_class="5xx"' in body
     assert 'method="OTHER",route_template="unmatched",status_class="4xx"' in body
