@@ -215,19 +215,3 @@
   font: 800 min(24.18px, 8.56cqw)/1.2 var(--font-body);
   overflow-wrap: anywhere;
 }
-
-.separator {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  color: var(--color-muted-pine);
-  font: 500 13px/16px var(--font-body);
-}
-
-.separator::before,
-.separator::after {
-  height: 1px;
-  flex: 1;
-  background: #d8c58b;
-  content: '';
-}

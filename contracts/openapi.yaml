@@ -3082,6 +3082,7 @@ components:
           - type: 'null'
         media_ids:
           type: array
+          maxItems: 5
           uniqueItems: true
           items:
             type: string
@@ -3116,6 +3117,7 @@ components:
         comment:
           anyOf:
           - type: string
+            maxLength: 200
           - type: 'null'
       required:
       - comment

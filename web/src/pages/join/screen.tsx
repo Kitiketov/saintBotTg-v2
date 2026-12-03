@@ -7,6 +7,7 @@ import coins from '../../shared/assets/controls/coins.svg';
 import ticket from '../../shared/assets/join/ticket.png';
 import envelope from '../../shared/assets/join/envelope.png';
 import { ActionButton, ArtScreen, CodeInput, DisplayTitle, Field, NextButton, StepNavigation, TextArea } from '../../shared/ui';
+import { MAX_WISHLIST_COMMENT, wishlistCommentTooLong } from '../../features/wishlist';
 import styles from './join.module.css';
 import { WishesArtwork } from './wishes-art';
 
@@ -135,6 +136,7 @@ type JoinWishesProps = StepProps & {
 export function JoinWishesScreen({
   roomName, comment, onCommentChange, onSave, onAddGift, onSkip, onBack, pending, error,
 }: JoinWishesProps) {
+  const tooLong = wishlistCommentTooLong(comment);
   return (
     <StepScreen step={3} onBack={onBack}>
       <DisplayTitle lines={['МОИ', 'ПОЖЕЛАНИЯ']} caption={roomName + ' · можно заполнить позже'} captionSize="small" />
@@ -144,7 +146,7 @@ export function JoinWishesScreen({
         aria-busy={pending}
         onSubmit={(event) => {
           event.preventDefault();
-          if (!pending) onSave({ comment: comment || null });
+          if (!pending && !tooLong) onSave({ comment: comment || null });
         }}
       >
         <h2>Расскажи о себе</h2>
@@ -153,17 +155,21 @@ export function JoinWishesScreen({
           <TextArea
             id="join-comment"
             value={comment}
+            disabled={pending}
+            aria-describedby="join-comment-limit"
+            aria-invalid={tooLong}
             onChange={(event) => onCommentChange(event.target.value)}
             placeholder="Увлечения, любимые вещи, что лучше не дарить…"
           />
+          <small id="join-comment-limit">До {MAX_WISHLIST_COMMENT} символов.</small>
         </div>
         <div className={styles.giftList}>
           <h3>Желаемые подарки</h3>
           <p>Добавь конкретные подарки, если уже есть идеи.</p>
-          <ActionButton variant="addGift" className={styles.secondaryWishesAction} onClick={onAddGift} disabled={pending}>Добавить подарок</ActionButton>
+          <ActionButton variant="addGift" className={styles.secondaryWishesAction} onClick={onAddGift} disabled={pending || tooLong}>Добавить подарок</ActionButton>
         </div>
         {error && <p className={styles.error} role="alert">{error}</p>}
-        <ActionButton type="submit" disabled={pending}>{pending ? 'Сохраняем…' : 'Сохранить и войти'}</ActionButton>
+        <ActionButton type="submit" disabled={pending || tooLong}>{pending ? 'Сохраняем…' : 'Сохранить и войти'}</ActionButton>
         <ActionButton variant="text" className={styles.secondaryWishesAction} onClick={onSkip} disabled={pending}>Пропустить и войти</ActionButton>
       </form>
     </StepScreen>

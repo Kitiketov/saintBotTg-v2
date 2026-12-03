@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 
+import { MAX_GIFT_PHOTOS } from '../../features/wishlist';
 import { apiMessage } from '../../shared/api';
 import type { components } from '../../shared/api';
 import { config } from '../../shared/config';
@@ -31,6 +32,9 @@ export function GiftEditor({ item, onSave, onDelete, onClose, onPendingChange }:
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
+  const mediaChanged = item?.media.length !== media.length
+    || media.some((photo, index) => item?.media[index]?.id !== photo.id);
+  const tooManyPhotos = mediaChanged && media.length > MAX_GIFT_PHOTOS;
 
   useEffect(() => {
     const currentDialog = dialog.current;
@@ -45,13 +49,16 @@ export function GiftEditor({ item, onSave, onDelete, onClose, onPendingChange }:
 
   function addPhotos(event: ChangeEvent<HTMLInputElement>) {
     let problem = '';
-    const additions = Array.from(event.currentTarget.files ?? [])
+    const available = Math.max(0, MAX_GIFT_PHOTOS - media.length);
+    const selected = Array.from(event.currentTarget.files ?? [])
       .filter((file) => {
         const supported = formats.has(file.type) || (!file.type && /\.(jpe?g|png|webp)$/i.test(file.name));
         if (!supported) problem = 'Выбери фото в формате JPEG, PNG или WebP.';
         else if (file.size > config.mediaMaxBytes) problem = 'Файл слишком большой.';
         return supported && file.size <= config.mediaMaxBytes;
-      })
+      });
+    if (selected.length > available) problem = 'В одном подарке может быть до пяти фото.';
+    const additions = selected.slice(0, available)
       .map((file) => {
         const id = crypto.randomUUID();
         const url = URL.createObjectURL(file);
@@ -92,11 +99,12 @@ export function GiftEditor({ item, onSave, onDelete, onClose, onPendingChange }:
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (tooManyPhotos) return;
     void complete(() => onSave({
       title: title.trim(),
       comment: comment.trim() || null,
       url: url.trim() || null,
-      media_ids: media.map((photo) => photo.id),
+      ...(mediaChanged ? { media_ids: media.map((photo) => photo.id) } : {}),
     }, new Map(Array.from(files.current, ([id, { file }]) => [id, file]))));
   }
 
@@ -108,9 +116,9 @@ export function GiftEditor({ item, onSave, onDelete, onClose, onPendingChange }:
           <Field disabled={pending} required pattern={'.*\\S.*'} value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Например, книга" />
         </label>
         <fieldset className={styles.photos} disabled={pending}>
-          <legend>Фото · необязательно</legend>
+          <legend>Фото · до {MAX_GIFT_PHOTOS}</legend>
           <input ref={picker} type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple hidden onChange={addPhotos} />
-          <ActionButton variant="text" className={styles.secondary} onClick={() => picker.current?.click()}>+ Выбрать из галереи</ActionButton>
+          <ActionButton variant="text" className={styles.secondary} disabled={media.length >= MAX_GIFT_PHOTOS} onClick={() => picker.current?.click()}>+ Выбрать из галереи</ActionButton>
           {media.length > 0 && (
             <ul className={styles.previews}>
               {media.map((photo, index) => (
@@ -131,7 +139,7 @@ export function GiftEditor({ item, onSave, onDelete, onClose, onPendingChange }:
           <Field disabled={pending} type="url" pattern={'[Hh][Tt][Tt][Pp][Ss]?://.+'} value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://…" />
         </label>
         {error && <p role="alert">{error}</p>}
-        <ActionButton type="submit" disabled={pending}>{pending ? 'Подожди…' : 'Сохранить'}</ActionButton>
+        <ActionButton type="submit" disabled={pending || tooManyPhotos}>{pending ? 'Подожди…' : 'Сохранить'}</ActionButton>
         {item && (
           <ActionButton variant="dangerOutline" disabled={pending} onClick={() => {
             if (!confirmDelete) {

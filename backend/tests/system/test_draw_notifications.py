@@ -128,6 +128,8 @@ def test_draw_reveal_ready_history_and_mini_app_notification() -> None:
 
         assert client.get(room, headers=admin).json()["capabilities"]["start_draw"]
         assert client.post(f"{room}/draw", headers=first).status_code == 403
+        second_membership = client.get(room, headers=second).json()["my_membership"]["id"]
+        assert client.put(f"{room}/admins/{second_membership}", headers=admin).status_code == 200
         started = client.post(f"{room}/draw", headers=admin)
         assert started.status_code == 200, started.text
         assert started.json()["assignment"] is None
@@ -181,7 +183,10 @@ def test_draw_reveal_ready_history_and_mini_app_notification() -> None:
         stats = client.get("/internal/v1/stats", headers=admin)
         assert stats.status_code == 200 and stats.json()["started_games"] >= 1
         assert client.post(f"{room}/reminders", headers=admin).status_code == 202
-        assert client.post(f"{room}/reminders", headers=admin).status_code == 429
+        for organizer in (admin, second):
+            limited = client.post(f"{room}/reminders", headers=organizer)
+            assert limited.status_code == 429
+            assert 0 < int(limited.headers["Retry-After"]) <= 900
 
         assert client.post(f"{room}/complete", headers=admin).status_code == 200
         assert client.put(ready, headers=first, json={"ready": True}).status_code == 409

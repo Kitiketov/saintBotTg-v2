@@ -960,7 +960,7 @@ async def test_edit_wishlist_photos_only_when_backend_allows_editing(editable: b
         assert "Фото — 1" in bot.recorded.messages[-1].text
         await bot.click(1001, bot.button("Убрать фото"))
         await bot.message(1001, "2")
-        assert "Введите номер фото" in bot.recorded.messages[-1].text
+        assert "Введите номера фото" in bot.recorded.messages[-1].text
         await bot.message(1001, "1")
         assert "Фото — 1" not in bot.recorded.messages[-1].text
         assert patches == [{"media_ids": [str(MEDIA_ID)]}, {"media_ids": []}]

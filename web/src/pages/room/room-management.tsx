@@ -78,7 +78,7 @@ export function RoomInvitationScreen({ invitation, onBack, onCopy, onShare, onRo
         <RoomArt scene="invite" />
         {invitation ? (
           <InvitationCard key={invitation.code} invitation={invitation} onCopy={onCopy} onShare={onShare} onDone={onBack}
-            doneLabel="В комнату" hasSeparator={false} />
+            doneLabel="В комнату" />
         ) : (
           <section className={`${roomStyles.paper} ${styles.revoked}`}>
             <h2>Приглашение отозвано</h2>

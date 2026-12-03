@@ -25,6 +25,9 @@ test('copies, rotates and revokes an organizer invitation after confirmation', a
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'share', { value: undefined });
+    Object.defineProperty(window, 'open', {
+      value: (url: string) => { sessionStorage.setItem('test-shared-invitation', url); },
+    });
     const key = 'kotanta-demo-invitation-98f1c617-9a5d-49ff-b223-27b0e03e0001';
     if (sessionStorage.getItem(key) === null) sessionStorage.setItem(key, 'A5EA7C2F');
   });
@@ -36,16 +39,18 @@ test('copies, rotates and revokes an organizer invitation after confirmation', a
   await expect(page.getByRole('heading', { name: 'Подготовка к игре' })).toBeVisible();
   await page.getByRole('button', { name: 'Приглашение', exact: true }).click();
   await expect(code).toHaveText('A5EA7C2F');
-  const copyLink = page.getByRole('button', { name: 'Скопировать ссылку' });
-  await copyLink.click();
-  await expect(page.getByRole('status')).toHaveText('Ссылка скопирована.');
-  const firstUrl = new URL(await page.evaluate(() => navigator.clipboard.readText()));
-  expect(firstUrl.searchParams.get('code')).toBe('A5EA7C2F');
+  const copyCode = page.getByRole('button', { name: 'Скопировать код' });
+  await copyCode.click();
+  await expect(page.getByRole('status')).toHaveText('Код скопирован.');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('A5EA7C2F');
   await page.evaluate(() => navigator.clipboard.writeText(''));
   await page.getByRole('button', { name: 'Поделиться приглашением' }).click();
-  await expect(page.getByRole('status')).toHaveText('Ссылка скопирована.');
-  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(firstUrl.href);
-  const joinPath = firstUrl.href;
+  const shared = await page.evaluate(() => sessionStorage.getItem('test-shared-invitation'));
+  const telegramShare = new URL(shared!);
+  expect(telegramShare.origin + telegramShare.pathname).toBe('https://t.me/share/url');
+  const joinPath = telegramShare.searchParams.get('url')!;
+  expect(new URL(joinPath).searchParams.get('code')).toBe('A5EA7C2F');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('');
   await page.goto(joinPath);
   await page.getByRole('button', { name: /Далее/ }).click();
   await expect(page.getByRole('heading', { name: 'Друзья 2027', exact: true })).toBeVisible();
@@ -54,10 +59,9 @@ test('copies, rotates and revokes an organizer invitation after confirmation', a
   await page.getByRole('dialog', { name: 'Обновить приглашение?' }).getByRole('button', { name: 'Обновить код' }).click();
   await expect(code).toHaveText(/^[A-Z2-7]{8}$/);
   const rotatedCode = await code.innerText();
-  await copyLink.click();
-  await expect(page.getByRole('status')).toHaveText('Ссылка скопирована.');
-  const rotatedUrl = new URL(await page.evaluate(() => navigator.clipboard.readText()));
-  expect(rotatedUrl.searchParams.get('code')).toBe(rotatedCode);
+  await copyCode.click();
+  await expect(page.getByRole('status')).toHaveText('Код скопирован.');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(rotatedCode);
   await page.getByRole('button', { name: 'Отозвать приглашение' }).click();
   await page.getByRole('dialog', { name: 'Отозвать приглашение?' }).getByRole('button', { name: 'Отозвать приглашение' }).click();
   await expect(page.getByRole('heading', { name: 'Приглашение отозвано' })).toBeVisible();

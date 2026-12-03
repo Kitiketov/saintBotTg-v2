@@ -1,5 +1,6 @@
 import type { FormEvent } from 'react';
 
+import { MAX_WISHLIST_COMMENT, wishlistCommentTooLong } from '../../features/wishlist';
 import type { components } from '../../shared/api';
 import gifts from '../../shared/assets/home/winter-gifts.png';
 import goldStar from '../../shared/assets/room/wishes-gold.svg';
@@ -23,9 +24,10 @@ export function WishlistScreen({ roomName, items, comment, onCommentChange, onSa
   onBack: () => void;
   pending?: boolean;
 }) {
+  const tooLong = wishlistCommentTooLong(comment);
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!pending) onSave({ comment: comment || null });
+    if (!pending && !tooLong) onSave({ comment: comment || null });
   }
 
   return (
@@ -43,9 +45,12 @@ export function WishlistScreen({ roomName, items, comment, onCommentChange, onSa
             id="wishlist-comment"
             value={comment}
             disabled={pending}
+            aria-describedby="wishlist-comment-limit"
+            aria-invalid={tooLong}
             onChange={(event) => onCommentChange(event.target.value)}
             placeholder="Напиши пожелание…"
           />
+          <small id="wishlist-comment-limit">До {MAX_WISHLIST_COMMENT} символов.</small>
         </div>
         <section className={styles.items}>
           <h2>Желаемые подарки</h2>
@@ -53,7 +58,7 @@ export function WishlistScreen({ roomName, items, comment, onCommentChange, onSa
           {items.map((item) => <GiftCard key={item.id} item={item} onEdit={pending ? undefined : onEdit} />)}
           <ActionButton variant="addGift" className={styles.addGift} onClick={dialogTrigger(onAdd)} disabled={pending} aria-haspopup="dialog">Добавить подарок</ActionButton>
         </section>
-        <ActionButton type="submit" disabled={pending}>{pending ? 'Подожди…' : 'Сохранить'}</ActionButton>
+        <ActionButton type="submit" disabled={pending || tooLong}>{pending ? 'Подожди…' : 'Сохранить'}</ActionButton>
       </form>
     </RoomLayout>
   );

@@ -83,9 +83,14 @@ class SqlAlchemyAuthRepository(AuthRepository):
         )
 
     async def find_session(
-        self, token_hash: str, kind: SessionKind, now: datetime
+        self,
+        token_hash: str,
+        kind: SessionKind,
+        now: datetime,
+        *,
+        telegram_subject: str | None = None,
     ) -> AuthenticatedSession | None:
-        result = await self._session.execute(
+        query = (
             select(SessionModel.id, UserModel)
             .join(UserModel, UserModel.id == SessionModel.user_id)
             .where(
@@ -95,6 +100,17 @@ class SqlAlchemyAuthRepository(AuthRepository):
                 SessionModel.revoked_at.is_(None),
             )
         )
+        if telegram_subject is not None:
+            query = query.where(
+                select(UserIdentityModel.id)
+                .where(
+                    UserIdentityModel.user_id == UserModel.id,
+                    UserIdentityModel.provider == "telegram",
+                    UserIdentityModel.provider_subject == telegram_subject,
+                )
+                .exists()
+            )
+        result = await self._session.execute(query)
         row = result.one_or_none()
         if row is None:
             return None

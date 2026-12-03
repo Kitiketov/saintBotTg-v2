@@ -9,7 +9,7 @@ from app.infrastructure.rate_limit import BotSessionRateLimiter
 from app.modules.auth.application.use_cases.issue_session import IssueSession
 from app.modules.auth.application.use_cases.login_telegram import LoginTelegram
 from app.modules.auth.application.use_cases.revoke_session import RevokeSession
-from app.modules.auth.domain.entities.session import SessionKind
+from app.modules.auth.domain.entities.session import IssuedSession, SessionKind
 from app.modules.auth.domain.entities.telegram_identity import (
     TelegramIdentity,
     clean_profile_text,
@@ -47,18 +47,20 @@ router = APIRouter()
 )
 async def login_telegram(
     body: TelegramLoginRequest,
+    request: Request,
     response: Response,
     login: Annotated[LoginTelegram, Depends(inject(LoginTelegram))],
 ) -> User:
-    session = await login.execute(body.init_data)
-    response.set_cookie(
-        SESSION_COOKIE,
-        session.token,
-        max_age=session.expires_in,
-        secure=True,
-        httponly=True,
-        samesite="lax",
-    )
+    session = await login.execute(body.init_data, request.cookies.get(SESSION_COOKIE))
+    if isinstance(session, IssuedSession):
+        response.set_cookie(
+            SESSION_COOKIE,
+            session.token,
+            max_age=session.expires_in,
+            secure=True,
+            httponly=True,
+            samesite="lax",
+        )
     response.headers["Cache-Control"] = "no-store"
     return User.model_validate(session.user)
 

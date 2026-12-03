@@ -10,6 +10,10 @@ type Schema = components['schemas'];
 type GiftRequest = Schema['WishlistItemRequest'];
 type GiftAttempt = { key: string; body: GiftRequest; uploads: string[] };
 
+export const MAX_WISHLIST_COMMENT = 200;
+export const MAX_GIFT_PHOTOS = 5;
+export const wishlistCommentTooLong = (value: string) => Array.from(value).length > MAX_WISHLIST_COMMENT;
+
 export async function saveWishlistComment(id: string, body: Schema['WishlistPatch']) {
   return apiData(api.PATCH('/api/v1/rooms/{room_id}/wishlist/me', { params: { path: { room_id: id } }, body }));
 }
@@ -28,8 +32,10 @@ export function useGiftActions(roomId: string) {
       if (!attempt) {
         const uploads: string[] = [];
         try {
-          const media_ids = await uploadPhotos(body.media_ids ?? [], files, uploads, signal);
-          attempt = { key: crypto.randomUUID(), body: { ...body, media_ids }, uploads };
+          const payload = body.media_ids === undefined ? body : {
+            ...body, media_ids: await uploadPhotos(body.media_ids, files, uploads, signal),
+          };
+          attempt = { key: crypto.randomUUID(), body: payload, uploads };
           attempts.current.set(draft, attempt);
         } catch (error) {
           await discardPhotos(uploads, signal);

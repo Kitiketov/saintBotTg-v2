@@ -4,34 +4,33 @@ import people from '../../shared/assets/create-room/people-icon.svg';
 import ticket from '../../shared/assets/create-room/invite-ticket.svg';
 import ticketStar from '../../shared/assets/create-room/invite-ticket-star.svg';
 import { ActionButton } from '../../shared/ui';
+import { shareUrl } from '../../shared/platform';
 import { RuleHeading } from './rules';
 import styles from './setup.module.css';
 
 type Invitation = components['schemas']['Invitation'];
 
-export function InvitationCard({ invitation, onShare, onCopy, onDone, doneLabel = 'Готово', hasSeparator = true }: {
+export function InvitationCard({ invitation, onShare = shareUrl, onCopy, onDone, doneLabel = 'Готово' }: {
   invitation: Invitation;
   onShare?: (url: string) => Promise<void>;
   onCopy: (url: string) => Promise<void>;
   onDone: () => void;
   doneLabel?: string;
-  hasSeparator?: boolean;
 }) {
   const [message, setMessage] = useState('');
   async function share() {
     try {
-      if (onShare) await onShare(invitation.share_url);
-      else await copy();
+      await onShare(invitation.share_url);
     } catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError')) setMessage('Не удалось поделиться приглашением.');
     }
   }
   async function copy() {
     try {
-      await onCopy(invitation.share_url);
-      setMessage('Ссылка скопирована.');
+      await onCopy(invitation.code);
+      setMessage('Код скопирован.');
     } catch {
-      setMessage('Не удалось скопировать ссылку.');
+      setMessage('Не удалось скопировать код.');
     }
   }
   return (
@@ -46,8 +45,7 @@ export function InvitationCard({ invitation, onShare, onCopy, onDone, doneLabel 
         </div>
       </div>
       <ActionButton variant="shareCompact" onClick={share}>Поделиться приглашением</ActionButton>
-      {hasSeparator && <div className={styles.separator}>или</div>}
-      <ActionButton variant="copy" onClick={copy}>Скопировать ссылку</ActionButton>
+      <ActionButton variant="copy" onClick={copy}>Скопировать код</ActionButton>
       <ActionButton onClick={onDone}>{doneLabel}</ActionButton>
       {message && <p className={styles.hint} role="status">{message}</p>}
     </section>

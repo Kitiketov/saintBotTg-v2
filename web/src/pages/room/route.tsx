@@ -199,8 +199,7 @@ function RoomController({ id }: { id: string }) {
         await actions.markReady(ready);
       })}
       onReminder={() => run(async () => {
-        await actions.remind();
-        setNotice('Напоминание поставлено в очередь.');
+        setNotice(await actions.remind());
       })}
       onComplete={() => ask('complete')} />;
   }

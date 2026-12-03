@@ -2,6 +2,7 @@ import os
 from io import BytesIO
 from secrets import randbelow
 from urllib.parse import urlsplit
+from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -93,6 +94,15 @@ def test_ordered_wishlist_with_private_images_on_s3() -> None:
         items = f"{room}/wishlist/items"
         assert created.json()["capabilities"]["edit_wishlist"]
         assert client.get(wishlist, headers=owner).json() == {"comment": None, "items": []}
+        assert (
+            client.patch(wishlist, headers=owner, json={"comment": "🎁" * 200}).status_code == 200
+        )
+        assert (
+            client.patch(wishlist, headers=owner, json={"comment": "🎁" * 201}).status_code == 422
+        )
+        assert client.get(wishlist, headers=owner).json()["comment"] == "🎁" * 200
+        too_many = {"title": "Слишком много фото", "media_ids": [str(uuid4()) for _ in range(6)]}
+        assert client.post(items, headers=owner, json=too_many).status_code == 422
         assert client.get(wishlist, headers=other).status_code == 404
         assert client.post(MEDIA, headers=owner, json={}).status_code == 422
         assert (
@@ -173,6 +183,7 @@ def test_ordered_wishlist_with_private_images_on_s3() -> None:
         assert added.status_code == 201, added.text
         item = added.json()
         item_url = f"/api/v1/wishlist/items/{item['id']}"
+        assert client.patch(item_url, headers=owner, json=too_many).status_code == 422
         assert client.patch(item_url, headers=other, json={"title": "Tamper"}).status_code == 404
         assert client.delete(f"{MEDIA}/{first}", headers=owner).status_code == 409
         assert (

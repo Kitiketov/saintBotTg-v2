@@ -96,7 +96,17 @@ export function useTelegramBack(back: () => void) {
   useEffect(() => bindTelegramBack(() => onBack()), []);
 }
 
-export const shareUrl = navigator.share
-  ? (url: string) => navigator.share({ url })
-  : undefined;
+export async function shareUrl(url: string) {
+  const telegramShare = 'https://t.me/share/url?' + new URLSearchParams({ url });
+  if (openTelegramLink(telegramShare)) return;
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ url });
+      return;
+    } catch (error) {
+      if (!(error instanceof DOMException) || error.name !== 'NotAllowedError') throw error;
+    }
+  }
+  window.open(telegramShare, '_blank', 'noopener,noreferrer');
+}
 export const copyUrl = (url: string) => navigator.clipboard.writeText(url);

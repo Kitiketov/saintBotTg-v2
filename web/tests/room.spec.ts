@@ -68,7 +68,10 @@ test('opens the rules from help and closes them on short and regular screens', a
 test('matches the Figma wishlist editor', async ({ page }, testInfo) => {
   await page.goto('/dev/room.html?wishes');
   await expect(page.getByRole('heading', { name: 'МОИ ПОЖЕЛАНИЯ' })).toBeVisible();
-  await compareWithFigma(page, testInfo, 'room-wishes-97-7137.png', 0.012);
+  await expect(page.getByText('До 200 символов.')).toBeVisible();
+  await compareWithFigma(page, testInfo, 'room-wishes-97-7137.png', 0.014, {
+    region: { x: 0, y: 250, width: 426, height: 170 },
+  });
 });
 
 test('matches the Figma gift sheet', async ({ page }, testInfo) => {

@@ -20,7 +20,12 @@ class AuthRepository(ABC):
 
     @abstractmethod
     async def find_session(
-        self, token_hash: str, kind: SessionKind, now: datetime
+        self,
+        token_hash: str,
+        kind: SessionKind,
+        now: datetime,
+        *,
+        telegram_subject: str | None = None,
     ) -> AuthenticatedSession | None:
         """Find an active session of the expected kind."""
 

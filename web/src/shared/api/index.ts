@@ -18,7 +18,9 @@ export type { components } from './generated/schema';
 export { retrySession, sessionRecoveryPaused, sessionSignal, sessionVersion, subscribeToSession } from './session';
 
 export class ApiError extends Error {
-  constructor(public readonly status: number, public readonly code?: string) {
+  constructor(
+    public readonly status: number, public readonly code?: string, public readonly retryAfterSeconds?: number,
+  ) {
     super('API request failed (' + status + ')');
   }
 }
@@ -34,7 +36,8 @@ export async function apiData<T>(request: Promise<Result<T>>, protectedRequest =
     const error = result.error;
     const code = error && typeof error === 'object' && 'code' in error && typeof error.code === 'string'
       ? error.code : undefined;
-    throw new ApiError(result.response.status, code);
+    const retryAfter = result.response.headers.get('Retry-After');
+    throw new ApiError(result.response.status, code, retryAfter && /^\d+$/.test(retryAfter) ? Number(retryAfter) : undefined);
   }
   if (protectedRequest) confirmSession(version);
   return result.data as T;

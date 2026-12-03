@@ -112,7 +112,7 @@ test('lets the organizer leave and rejoin the exchange before the draw', async (
   expect(changes).toEqual([false, true]);
 });
 
-test('corrects rejected room settings and copies the Telegram invitation link', async ({ page, context }) => {
+test('corrects rejected room settings and copies the Telegram invitation code', async ({ page, context }) => {
   await telegram(page);
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   let submissions = 0;
@@ -155,9 +155,9 @@ test('corrects rejected room settings and copies the Telegram invitation link', 
   await next.click();
   await expect(page.locator('code')).toHaveText(invitation.code);
   expect(new Set(keys).size).toBe(2);
-  await page.getByRole('button', { name: 'Скопировать ссылку' }).click();
-  await expect(page.getByRole('status')).toHaveText('Ссылка скопирована.');
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(invitation.share_url);
+  await page.getByRole('button', { name: 'Скопировать код' }).click();
+  await expect(page.getByRole('status')).toHaveText('Код скопирован.');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(invitation.code);
 });
 
 test('replays a room creation after a lost response and retries the invitation separately', async ({ page }) => {
@@ -450,9 +450,14 @@ test('uploads two photos at a time and keeps their selected order', async ({ pag
   await expect(editor.getByRole('alert')).toContainText('JPEG, PNG или WebP');
   await picker.setInputFiles({ name: 'large.png', mimeType: 'image/png', buffer: Buffer.alloc(8 * 1024 * 1024 + 1) });
   await expect(editor.getByRole('alert')).toHaveText('Файл слишком большой.');
-  await picker.setInputFiles([1, 2, 3].map((n) => ({
+  await picker.setInputFiles([1, 2, 3, 4, 5, 6].map((n) => ({
     name: n + '.png', mimeType: 'image/png', buffer: Buffer.from('placeholder'),
   })));
+  await expect(editor.getByRole('alert')).toContainText('до пяти фото');
+  await expect(editor.getByRole('button', { name: 'Удалить фото 5' })).toBeVisible();
+  await expect(editor.getByRole('button', { name: 'Удалить фото 6' })).toHaveCount(0);
+  await editor.getByRole('button', { name: 'Удалить фото 5' }).click();
+  await editor.getByRole('button', { name: 'Удалить фото 4' }).click();
   await editor.getByRole('button', { name: 'Сохранить' }).click();
   await expect.poll(() => uploads).toBe(2);
   await expect(editor.getByRole('button', { name: 'Подожди…' })).toBeDisabled();
@@ -460,6 +465,60 @@ test('uploads two photos at a time and keeps their selected order', async ({ pag
   await expect(editor).toBeHidden();
   expect(peak).toBe(2);
   expect(uploads).toBe(3);
+});
+
+test('shares through the mobile Telegram bridge when Web Share is unavailable', async ({ page }) => {
+  await telegram(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', { value: undefined });
+    window.addEventListener('DOMContentLoaded', () => {
+      const { WebApp } = (window as unknown as { Telegram: { WebApp: object } }).Telegram;
+      Object.assign(WebApp, {
+        openTelegramLink: (url: string) => { document.documentElement.dataset.sharedInvitation = url; },
+      });
+    });
+  });
+  const url = 'https://t.me/EnvironmentFixtureBot?startapp=A5EA7C2D';
+  await page.route('**/api/v1/rooms/' + roomId, (route) => route.fulfill({
+    json: { ...room, capabilities: { rotate_invitation: true } },
+  }));
+  await page.route('**/api/v1/rooms/' + roomId + '/invitation', (route) => route.fulfill({
+    json: { code: 'A5EA7C2D', share_url: url, expires_at: null },
+  }));
+  await page.goto('/rooms/' + roomId + '?screen=invitation');
+  await page.getByRole('button', { name: 'Поделиться приглашением' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-shared-invitation',
+    'https://t.me/share/url?' + new URLSearchParams({ url }));
+});
+
+test('shows the remaining room reminder cooldown', async ({ page }) => {
+  await telegram(page);
+  await page.route('**/api/v1/rooms/' + roomId, (route) => route.fulfill({
+    json: { ...room, status: 'active', capabilities: { send_reminder: true } },
+  }));
+  let reminders = 0;
+  await page.route('**/api/v1/rooms/' + roomId + '/reminders', (route) => {
+    reminders++;
+    return reminders === 1 ? route.fulfill({ status: 202, json: { accepted: true } })
+      : route.fulfill({ status: 429, headers: { 'Retry-After': '125' }, json: { code: 'rate_limited' } });
+  });
+  await page.goto('/rooms/' + roomId);
+  const remind = page.getByRole('button', { name: 'Напомнить участникам' });
+  await remind.click();
+  await expect(page.getByRole('status')).toHaveText('Напоминание поставлено в очередь.');
+  await remind.click();
+  await expect(page.getByRole('status')).toContainText('уже поставили напоминание. Повтори через 3 мин.');
+});
+
+test('blocks native image dragging and the image context menu', async ({ page }) => {
+  await telegram(page);
+  await page.goto('/');
+  await expect(page.locator('img').first()).toBeVisible();
+  const blocked = await page.locator('img').first().evaluate((image) =>
+    ['dragstart', 'contextmenu'].every((name) =>
+      !image.dispatchEvent(new Event(name, { bubbles: true, cancelable: true }))));
+  expect(blocked).toBe(true);
 });
 
 test('paginates the room list and fetches invitations for visible registrations', async ({ page }) => {

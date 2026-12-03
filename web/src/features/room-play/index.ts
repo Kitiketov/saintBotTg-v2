@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 
 import { refreshRoomCache, roomKeys, updateRoomCache } from '../../entities/room';
-import { api, apiData } from '../../shared/api';
+import { api, ApiError, apiData } from '../../shared/api';
 import type { components } from '../../shared/api';
 
 type Schema = components['schemas'];
@@ -66,7 +66,15 @@ export function useRoomActions(id: string) {
       await refresh();
     },
     async remind() {
-      await apiData(api.POST('/api/v1/rooms/{room_id}/reminders', { params }));
+      try {
+        await apiData(api.POST('/api/v1/rooms/{room_id}/reminders', { params }));
+        return 'Напоминание поставлено в очередь.';
+      } catch (error) {
+        if (!(error instanceof ApiError) || error.status !== 429) throw error;
+        const remaining = error.retryAfterSeconds ?? 900;
+        const wait = remaining < 60 ? `${Math.max(1, remaining)} сек.` : `${Math.ceil(remaining / 60)} мин.`;
+        return 'Для этой комнаты уже поставили напоминание. Повтори через ' + wait;
+      }
     },
   };
 }
