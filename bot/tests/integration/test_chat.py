@@ -725,6 +725,7 @@ async def test_room_creation_and_custom_photo_invitation() -> None:
 @pytest.mark.asyncio
 async def test_deep_link_previews_before_join_and_photo_uses_authorized_api() -> None:
     calls: list[tuple[str, str]] = []
+    gift_url = "https://example.com/product/123?tracking=" + "a" * 900 + "&variant=2"
 
     def api(request: httpx.Request) -> httpx.Response:
         path = request.url.path
@@ -755,7 +756,7 @@ async def test_deep_link_previews_before_join_and_photo_uses_authorized_api() ->
                                 "id": str(uuid4()),
                                 "title": "Книга",
                                 "comment": None,
-                                "url": None,
+                                "url": gift_url,
                                 "position": 0,
                                 "media": [
                                     {
@@ -789,6 +790,9 @@ async def test_deep_link_previews_before_join_and_photo_uses_authorized_api() ->
         await bot.click(1002, notification_callback)
         assert "Получатель" in bot.recorded.messages[-1].text
         assert bot.recorded.sent[-1].protect_content is True
+        markup = bot.recorded.messages[-1].reply_markup
+        assert markup is not None
+        assert any(button.url == gift_url for row in markup.inline_keyboard for button in row)
         entities = bot.recorded.messages[-1].entities
         assert entities and entities[0].type == "spoiler"
         encoded = bot.recorded.messages[-1].text.encode("utf-16-le")
@@ -848,7 +852,13 @@ async def test_chat_real_backend_create_join_draw_and_reveal() -> None:
         assert "Упакуйте в бумагу" in bot.recorded.messages[-1].text
         assert "Книга в переплёте" in bot.recorded.messages[-1].text
         assert "Издание с иллюстрациями" in bot.recorded.messages[-1].text
-        assert "https://example.com/gift" in bot.recorded.messages[-1].text
+        markup = bot.recorded.messages[-1].reply_markup
+        assert markup is not None
+        assert any(
+            button.url == "https://example.com/gift"
+            for row in markup.inline_keyboard
+            for button in row
+        )
         await bot.click(guest, bot.button("Добавить подарок"))
         await bot.message(guest, "Лишний подарок")
         await bot.click(guest, bot.button("Удалить подарок"))
