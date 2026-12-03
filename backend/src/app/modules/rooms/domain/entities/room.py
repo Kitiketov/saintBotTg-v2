@@ -27,6 +27,8 @@ class RoomScope(StrEnum):
 
 OPEN_STATUSES = (RoomStatus.REGISTRATION, RoomStatus.ACTIVE)
 CLOSED_STATUSES = (RoomStatus.COMPLETED, RoomStatus.CANCELLED)
+MAX_OPEN_CREATED_ROOMS = 10
+MAX_ACTIVE_ROOM_MEMBERS = 1_000
 
 
 def can_edit_wishlist(status: RoomStatus, participates: bool) -> bool:
@@ -145,6 +147,12 @@ class Room:
 
     def can_join(self, actor_id: UUID) -> bool:
         member = self.find_user(actor_id)
-        return self.status is RoomStatus.REGISTRATION and (
-            member is None or member.status is MembershipStatus.LEFT
+        return (
+            self.status is RoomStatus.REGISTRATION
+            and (member is None or member.status is MembershipStatus.LEFT)
+            and self.has_member_capacity
         )
+
+    @property
+    def has_member_capacity(self) -> bool:
+        return len(self.active_members) < MAX_ACTIVE_ROOM_MEMBERS

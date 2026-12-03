@@ -745,8 +745,8 @@ async def test_deep_link_previews_before_join_and_photo_uses_authorized_api() ->
             return httpx.Response(
                 200,
                 json={
-                    "recipient": {"id": str(uuid4()), "display_name": "🎁 Получатель"},
-                    "recipient_telegram_username": "recipient_example",
+                    "recipient": {"id": str(uuid4()), "display_name": "🎁 Получатель №7_⭐"},
+                    "recipient_telegram_username": "recipient_7_example",
                     "gift_ready": False,
                     "revealed_at": "2026-12-02T10:00:00Z",
                     "wishlist": {
@@ -798,8 +798,8 @@ async def test_deep_link_previews_before_join_and_photo_uses_authorized_api() ->
         encoded = bot.recorded.messages[-1].text.encode("utf-16-le")
         start = entities[0].offset * 2
         end = start + entities[0].length * 2
-        assert encoded[start:end].decode("utf-16-le") == "🎁 Получатель"
-        assert entities[1].url == "https://t.me/recipient_example?profile"
+        assert encoded[start:end].decode("utf-16-le") == "🎁 Получатель №7_⭐"
+        assert entities[1].url == "https://t.me/recipient_7_example?profile"
         assert entities[2].type == "spoiler"
         assert (entities[2].offset, entities[2].length) == (entities[1].offset, entities[1].length)
         await bot.click(1002, bot.button("Фото 1"))

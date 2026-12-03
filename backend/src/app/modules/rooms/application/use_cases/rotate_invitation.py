@@ -18,9 +18,7 @@ class RotateInvitation:
             self.invitations.require_sharing()
             now = datetime.now(UTC)
             await self.uow.rooms.revoke_invitation(room_id, now)
-            invitation = await self.uow.rooms.issue_invitation(
-                room_id, now, self.invitations.expiry(now)
-            )
+            invitation = await self.uow.rooms.issue_invitation(room_id, now)
             await self.uow.rooms.audit(room_id, actor_id, "invitation_rotated", now)
             await self.uow.commit()
             return invitation
