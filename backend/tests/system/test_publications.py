@@ -15,7 +15,7 @@ from app.core.config import Settings
 from app.main import create_app
 from app.modules.notifications.application.ports.jobs import JobsUnitOfWork
 from app.modules.notifications.bootstrap import SqlAlchemyJobsUnitOfWork
-from app.modules.notifications.domain.job import Delivery, Event
+from app.modules.notifications.domain.job import Delivery, Event, Job
 from app.modules.notifications.infrastructure.channels.telegram import telegram_payload
 from app.modules.notifications.infrastructure.persistence.models import (
     NotificationJobModel,
@@ -52,6 +52,7 @@ def test_publication_privacy_concurrent_confirmation_and_delivery_report() -> No
         )
     )
     campaign_id = uuid4()
+    game_room_id: UUID
     photo = {
         "text": "Hi",
         "photo_id": "fake-photo",
@@ -88,6 +89,9 @@ def test_publication_privacy_concurrent_confirmation_and_delivery_report() -> No
         assert len(ids) == total
         now = datetime.now(UTC) + timedelta(seconds=2)
         observed: set[UUID] = set()
+        game_claimed = False
+        lease_recovered = False
+        interrupted: Job | None = None
         retries = 0
         uow: JobsUnitOfWork = SqlAlchemyJobsUnitOfWork(
             async_sessionmaker(
@@ -102,7 +106,21 @@ def test_publication_privacy_concurrent_confirmation_and_delivery_report() -> No
             if job is None:
                 continue
             delivery = Delivery()
+            if job.room_id == game_room_id and job.event is Event.DRAW_STARTED:
+                game_claimed = True
+                if interrupted is None:
+                    # The worker stops after claiming and never acknowledges delivery.
+                    interrupted = job
+                    now += timedelta(seconds=61)
+                    continue
+                if job.id == interrupted.id:
+                    assert job.attempts == 2
+                    assert job.lease_token != interrupted.lease_token
+                    async with uow:
+                        assert not await uow.queue.finish(interrupted, Delivery(), now)
+                    lease_recovered = True
             if job.id in ids:
+                assert game_claimed, "An older broadcast must yield to a due draw notification"
                 assert job.event is Event.BROADCAST
                 method, payload = telegram_payload(job)
                 assert method == "sendPhoto"
@@ -120,6 +138,7 @@ def test_publication_privacy_concurrent_confirmation_and_delivery_report() -> No
                 else:
                     observed.add(job.id)
             if job.event is Event.BROADCAST_REPORT and len(observed) == total:
+                assert lease_recovered
                 assert job.chat_id == first
                 assert job.content is not None
                 assert f"{total - 1}." in job.content["text"]
@@ -217,6 +236,16 @@ def test_publication_privacy_concurrent_confirmation_and_delivery_report() -> No
         assert count >= 3
         assert (
             client.put(path, headers=owner_headers, json={**body, "revision": 2}).status_code == 409
+        )
+        game_room_id = UUID(room_id)
+        assert (
+            client.post(
+                "/api/v1/rooms/join", headers=unauthorized, json={"code": invitation["code"]}
+            ).status_code
+            == 200
+        )
+        assert (
+            client.post(f"/api/v1/rooms/{room_id}/draw", headers=owner_headers).status_code == 200
         )
         assert client.portal is not None
         client.portal.call(simulate, count)

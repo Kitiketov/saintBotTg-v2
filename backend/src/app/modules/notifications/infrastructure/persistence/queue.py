@@ -67,7 +67,11 @@ class SqlAlchemyJobQueue(JobQueue):
                     TelegramChannelModel.user_id.is_(None), TelegramChannelModel.next_send_at <= now
                 ),
             )
-            .order_by(NotificationJobModel.next_attempt_at, NotificationJobModel.id)
+            .order_by(
+                NotificationJobModel.event == Event.BROADCAST,
+                NotificationJobModel.next_attempt_at,
+                NotificationJobModel.id,
+            )
             .limit(1)
             .with_for_update(of=NotificationJobModel, skip_locked=True)
         )
