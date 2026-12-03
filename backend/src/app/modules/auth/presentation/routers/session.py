@@ -38,6 +38,7 @@ router = APIRouter()
     tags=["Auth"],
     dependencies=[Depends(rate_limit_login), Depends(require_cookie_origin)],
     responses={
+        413: {"model": Error},
         401: {"model": Error},
         403: {"model": Error},
         429: {"model": Error},
@@ -67,7 +68,12 @@ async def login_telegram(
     operation_id="exchange_bot_session",
     tags=["Internal"],
     dependencies=[Depends(require_bot_service)],
-    responses={401: {"model": Error}, 429: {"model": Error}, 503: {"model": Error}},
+    responses={
+        413: {"model": Error},
+        401: {"model": Error},
+        429: {"model": Error},
+        503: {"model": Error},
+    },
 )
 async def exchange_bot_session(
     body: BotSessionRequest,

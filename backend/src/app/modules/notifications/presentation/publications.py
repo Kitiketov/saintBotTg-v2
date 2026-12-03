@@ -136,7 +136,7 @@ async def render(
 @router.put(
     "/publications/{publication_id}",
     operation_id="save_publication",
-    responses={**DRAFT_ERRORS, 503: {"model": Error}},
+    responses={413: {"model": Error}, **DRAFT_ERRORS, 503: {"model": Error}},
 )
 async def save_publication(
     publication_id: UUID,
@@ -198,7 +198,7 @@ async def get_broadcast_audience(actor: Actor, manager: Manager) -> BroadcastAud
     "/broadcasts/{publication_id}/confirm",
     operation_id="confirm_broadcast",
     status_code=202,
-    responses=DRAFT_ERRORS,
+    responses={**DRAFT_ERRORS, 413: {"model": Error}},
 )
 async def confirm_broadcast(
     publication_id: UUID,

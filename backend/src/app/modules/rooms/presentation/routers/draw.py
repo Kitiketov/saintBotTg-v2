@@ -84,7 +84,12 @@ async def get_recipient(
     return RevealedAssignment.from_record(record, links)
 
 
-@router.put("/assignment/gift-ready", operation_id="set_gift_ready", tags=["Draw"])
+@router.put(
+    "/assignment/gift-ready",
+    operation_id="set_gift_ready",
+    tags=["Draw"],
+    responses={413: {"model": Error}},
+)
 async def set_gift_ready(
     room_id: UUID,
     actor: Actor,

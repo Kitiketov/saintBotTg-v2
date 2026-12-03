@@ -78,7 +78,12 @@ async def demote_admin(
     return Membership.from_domain(member)
 
 
-@router.patch("/rooms/{room_id}/participation", operation_id="set_participation", tags=["Rooms"])
+@router.patch(
+    "/rooms/{room_id}/participation",
+    operation_id="set_participation",
+    tags=["Rooms"],
+    responses={413: {"model": Error}},
+)
 async def set_participation(
     room_id: UUID,
     actor: Actor,

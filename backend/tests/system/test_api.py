@@ -106,3 +106,21 @@ def test_postgres_readiness_and_metrics() -> None:
         assert f"\n{name} NaN" not in metrics.text
     assert 'santa_db_pool_checked_out{service="api"} 0.0' in metrics.text
     assert 'method="GET",route_template="/health/ready",status_class="2xx"' in metrics.text
+
+
+@pytest.mark.parametrize("streamed", [False, True])
+def test_json_requests_are_limited_before_validation(
+    unavailable_database: Settings, streamed: bool
+) -> None:
+    headers = {"Content-Type": "application/json"}
+    chunks = [b'{"init_data":"', b"x" * (128 * 1024), b"x" * (128 * 1024), b'"}']
+    with TestClient(create_app(unavailable_database)) as client:
+        response = client.post(
+            "/api/v1/auth/telegram",
+            headers=headers,
+            content=iter(chunks) if streamed else b"".join(chunks),
+        )
+    assert response.status_code == 413
+    assert response.json()["code"] == "request_too_large"
+    assert response.headers["Cache-Control"] == "no-store"
+    UUID(response.headers["X-Request-ID"])

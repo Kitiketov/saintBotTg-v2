@@ -44,7 +44,13 @@ async def list_rooms(
     return [RoomSummary.from_domain(room) for room in rooms]
 
 
-@router.post("/rooms", status_code=201, operation_id="create_room", tags=["Rooms"])
+@router.post(
+    "/rooms",
+    status_code=201,
+    operation_id="create_room",
+    tags=["Rooms"],
+    responses={413: {"model": Error}},
+)
 async def create_room(
     actor: Actor,
     settings: InviteSettings,
@@ -68,7 +74,12 @@ async def get_room(
     return RoomDetail.from_room(room, actor.user.id, settings.sharing_enabled)
 
 
-@router.patch("/rooms/{room_id}", operation_id="update_room", tags=["Rooms"])
+@router.patch(
+    "/rooms/{room_id}",
+    operation_id="update_room",
+    tags=["Rooms"],
+    responses={413: {"model": Error}},
+)
 async def update_room(
     room_id: UUID,
     actor: Actor,

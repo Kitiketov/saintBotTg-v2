@@ -17,6 +17,12 @@ paths:
       - Auth
       summary: Login telegram
       responses:
+        "413":
+          description: Request body exceeds 256 KiB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '200':
           description: Success
           content:
@@ -81,6 +87,12 @@ paths:
       - Internal
       summary: Exchange bot session
       responses:
+        "413":
+          description: Request body exceeds 256 KiB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '200':
           description: Success
           content:
@@ -319,6 +331,12 @@ paths:
       - Rooms
       summary: Create room
       responses:
+        "413":
+          description: Request body exceeds 256 KiB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '201':
           description: Success
           content:
@@ -374,6 +392,12 @@ paths:
       - Rooms
       summary: Join room
       responses:
+        "413":
+          description: Request body exceeds 256 KiB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '200':
           description: Success
           content:
@@ -484,6 +508,12 @@ paths:
       - Rooms
       summary: Update room
       responses:
+        "413":
+          description: Request body exceeds 256 KiB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '200':
           description: Success
           content:
@@ -952,6 +982,12 @@ paths:
       - Memberships
       summary: Set participation
       responses:
+        "413":
+          description: Request body exceeds 256 KiB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '200':
           description: Success
           content:
@@ -1294,6 +1330,12 @@ paths:
       - Wishlist
       summary: Update my wishlist
       responses:
+        "413":
+          description: Request body exceeds 256 KiB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '200':
           description: Success
           content:
@@ -1356,6 +1398,12 @@ paths:
       - Wishlist
       summary: Add wishlist item
       responses:
+        "413":
+          description: Request body exceeds 256 KiB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '201':
           description: Success
           content:
@@ -1418,6 +1466,12 @@ paths:
       - Wishlist
       summary: Update wishlist item
       responses:
+        "413":
+          description: Request body exceeds 256 KiB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '200':
           description: Success
           content:
@@ -1759,6 +1813,12 @@ paths:
       - Draw
       summary: Set gift ready
       responses:
+        "413":
+          description: Request body exceeds 256 KiB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '200':
           description: Success
           content:
@@ -2163,6 +2223,12 @@ paths:
             schema:
               $ref: '#/components/schemas/PublicationRequest'
       responses:
+        "413":
+          description: Request body exceeds 256 KiB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '200':
           description: Successful Response
           content:
@@ -2368,6 +2434,12 @@ paths:
             schema:
               $ref: '#/components/schemas/ConfirmBroadcastRequest'
       responses:
+        "413":
+          description: Request body exceeds 256 KiB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '202':
           description: Successful Response
           content:

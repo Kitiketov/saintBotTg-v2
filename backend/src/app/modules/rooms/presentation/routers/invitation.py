@@ -42,7 +42,7 @@ router = APIRouter(
     operation_id="join_room",
     tags=["Rooms"],
     dependencies=[Depends(limit_invitation_attempts)],
-    responses={429: {"model": Error}},
+    responses={413: {"model": Error}, 429: {"model": Error}},
 )
 async def join_room(
     actor: Actor,

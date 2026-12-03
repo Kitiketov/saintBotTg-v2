@@ -9,12 +9,14 @@ from starlette.responses import JSONResponse
 from starlette.routing import Route
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from app.api.errors import RequestBodyTooLarge
 from app.core.logging import request_id
 from app.infrastructure.observability.metrics import Metrics
 
 logger = logging.getLogger(__name__)
 REQUEST_ID_PATTERN = re.compile(r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}", re.IGNORECASE)
 HTTP_METHODS = frozenset({"GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"})
+REQUEST_BODY_LIMIT = 256 * 1024
 
 
 class RequestMiddleware:
@@ -36,6 +38,16 @@ class RequestMiddleware:
         started = perf_counter()
         status = 500
         response_started = False
+        remaining = REQUEST_BODY_LIMIT
+
+        async def receive_limited_body() -> Message:
+            nonlocal remaining
+            message = await receive()
+            if message["type"] == "http.request":
+                remaining -= len(message.get("body", b""))
+                if remaining < 0:
+                    raise RequestBodyTooLarge
+            return message
 
         async def send_with_request_id(message: Message) -> None:
             nonlocal status, response_started
@@ -46,7 +58,15 @@ class RequestMiddleware:
             await send(message)
 
         try:
-            await self.app(scope, receive, send_with_request_id)
+            # The upload endpoint streams multipart and enforces its own larger limit.
+            method = scope["method"]
+            is_media_upload = method == "POST" and scope["path"].rstrip("/") == "/api/v1/media"
+            request_receive = (
+                receive_limited_body
+                if method in {"POST", "PUT", "PATCH"} and not is_media_upload
+                else receive
+            )
+            await self.app(scope, request_receive, send_with_request_id)
         except Exception as error:
             frames = [
                 f"{frame.f_globals.get('__name__', '?')}.{frame.f_code.co_name}:{line}"

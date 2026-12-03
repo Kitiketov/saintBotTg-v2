@@ -46,7 +46,11 @@ async def get_my_wishlist(
     return Wishlist.from_record(wishlist, links)
 
 
-@router.patch("/rooms/{room_id}/wishlist/me", operation_id="update_my_wishlist")
+@router.patch(
+    "/rooms/{room_id}/wishlist/me",
+    operation_id="update_my_wishlist",
+    responses={413: {"model": Error}},
+)
 async def update_my_wishlist(
     links: MediaLinks,
     room_id: UUID,
@@ -63,7 +67,12 @@ async def update_my_wishlist(
     return Wishlist.from_record(wishlist, links)
 
 
-@router.post("/rooms/{room_id}/wishlist/items", status_code=201, operation_id="add_wishlist_item")
+@router.post(
+    "/rooms/{room_id}/wishlist/items",
+    status_code=201,
+    operation_id="add_wishlist_item",
+    responses={413: {"model": Error}},
+)
 async def add_wishlist_item(
     links: MediaLinks,
     room_id: UUID,
@@ -81,7 +90,11 @@ async def add_wishlist_item(
     return WishlistItem.from_record(item, links)
 
 
-@router.patch("/wishlist/items/{item_id}", operation_id="update_wishlist_item")
+@router.patch(
+    "/wishlist/items/{item_id}",
+    operation_id="update_wishlist_item",
+    responses={413: {"model": Error}},
+)
 async def update_wishlist_item(
     links: MediaLinks,
     item_id: UUID,
