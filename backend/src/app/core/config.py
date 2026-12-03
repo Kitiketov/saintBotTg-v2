@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     web_session_ttl_seconds: Annotated[int, Field(gt=0, le=604800)] = 86400
     bot_session_ttl_seconds: Annotated[int, Field(gt=0, le=3600)] = 300
     auth_requests_per_minute: Annotated[int, Field(gt=0)] = 120
+    bot_auth_requests_per_minute: Annotated[int, Field(gt=0)] = 120
     trusted_proxies: str = "127.0.0.1"
     telegram_bot_username: Annotated[str, Field(pattern=r"^[A-Za-z0-9_]{5,32}$")] | None = None
     telegram_mini_app_short_name: Annotated[str, Field(pattern=r"^[A-Za-z0-9_]{3,30}$")] | None = (

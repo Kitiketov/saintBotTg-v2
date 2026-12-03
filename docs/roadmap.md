@@ -8,6 +8,7 @@
 - [x] B5 Chat bot — новый aiogram, generated API, handlers/presenters, кнопки, deep links, FSM, диагностика (FR-08 и FR-01–07).
 - [x] Публикации владельца (FR-09) — `/invite` через персональный Inline Mode и `/post` с подтверждением, очередью и отчётом.
 - [ ] B6 Release — API drift, интеграция с Mini App, CI, metrics dashboards, backup/restore, security и load tests (NFR-01–05).
+  - [x] Изолировать ограничение внутреннего обмена сессиями бота от публичного входа.
   - [x] Согласован восьмисимвольный формат кодов приглашений для API и клиентов.
   - [x] Ссылки на комнаты открывают экран вступления в Mini App.
   - [x] Показывать ссылки на Telegram у получателя и в списке участников в обоих клиентах.

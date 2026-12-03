@@ -1,9 +1,11 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Request, Response
 
-from app.api.errors import Error
+from app.api.errors import ApiError, Error
+from app.core.config import Settings
 from app.di import inject
+from app.infrastructure.rate_limit import BotSessionRateLimiter
 from app.modules.auth.application.use_cases.issue_session import IssueSession
 from app.modules.auth.application.use_cases.login_telegram import LoginTelegram
 from app.modules.auth.application.use_cases.revoke_session import RevokeSession
@@ -64,14 +66,27 @@ async def login_telegram(
     "/internal/v1/auth/telegram",
     operation_id="exchange_bot_session",
     tags=["Internal"],
-    dependencies=[Depends(rate_limit_login), Depends(require_bot_service)],
+    dependencies=[Depends(require_bot_service)],
     responses={401: {"model": Error}, 429: {"model": Error}, 503: {"model": Error}},
 )
 async def exchange_bot_session(
     body: BotSessionRequest,
+    request: Request,
     response: Response,
     issuer: Annotated[IssueSession, Depends(inject(IssueSession))],
+    limiter: Annotated[BotSessionRateLimiter, Depends(inject(BotSessionRateLimiter))],
+    settings: Annotated[Settings, Depends(inject(Settings))],
 ) -> BotSessionResponse:
+    retry_after = limiter.retry_after(
+        request.url.path, body.telegram_user_id, settings.bot_auth_requests_per_minute
+    )
+    if retry_after:
+        raise ApiError(
+            429,
+            "rate_limited",
+            "Too many authentication attempts",
+            headers={"Retry-After": str(retry_after)},
+        )
     profile = (
         {"username": public_telegram_username(body.username) or ""}
         if "username" in body.model_fields_set
