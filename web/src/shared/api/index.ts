@@ -34,7 +34,7 @@ export function apiMessage(error: unknown, fallback = 'Не удалось вы�
   if (error.status === 401) return 'Сессия истекла. Открой приложение снова в Telegram.';
   if (error.status === 403) return 'Это действие тебе недоступно.';
   if (error.status === 429) return 'Слишком много запросов. Попробуй немного позже.';
-  if (error.status === 413) return 'Файл слишком большой.';
+  if (error.status === 413) return error.code === 'request_too_large' ? 'Данные слишком объёмные.' : 'Файл слишком большой.';
   if (error.status === 415) return 'Этот формат фото не поддерживается.';
   return fallback;
 }

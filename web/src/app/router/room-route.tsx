@@ -15,6 +15,7 @@ import { Status, useTelegramBack } from './session';
 type Schema = components['schemas'];
 type Page = 'main' | 'wishlist' | 'members' | 'settings' | 'invitation' | 'draw' | 'recipient';
 type Action = 'participation' | 'start' | 'complete' | 'cancel' | 'rotate' | 'revoke' | 'leave' | 'transfer';
+type GiftCreation = { key: string; body: Schema['WishlistItemRequest'] };
 
 export function RoomRoute() {
   const { id } = useParams();
@@ -39,6 +40,7 @@ function RoomController({ id }: { id: string }) {
   const [error, setError] = useState('');
   const busy = useRef(false);
   const giftBusy = useRef(false);
+  const giftCreations = useRef(new Map<string, GiftCreation>());
   const [pending, setPending] = useState(false);
 
   const roomQuery = useQuery({
@@ -83,6 +85,7 @@ function RoomController({ id }: { id: string }) {
   function show(next: Page, replace = false) {
     setError('');
     setNotice('');
+    giftCreations.current.clear();
     setSelectedGift(undefined);
     setDraft(undefined);
     setParams(next === 'main' ? {} : { screen: next }, { replace });
@@ -90,6 +93,7 @@ function RoomController({ id }: { id: string }) {
   }
 
   function closeGift() {
+    giftCreations.current.clear();
     setSelectedGift(undefined);
     if (params.has('gift')) setParams({ screen: 'wishlist' }, { replace: true });
   }
@@ -148,42 +152,59 @@ function RoomController({ id }: { id: string }) {
   }
 
   async function saveGift(body: Schema['WishlistItemRequest'], files: ReadonlyMap<string, File>) {
+    const edited = editingGift?.item;
+    const draft = JSON.stringify(body);
+    const previous = edited ? undefined : giftCreations.current.get(draft);
     const uploaded: string[] = [];
+    let creation = previous;
     let item: Schema['WishlistItem'];
     try {
-      const ids = await Promise.allSettled((body.media_ids ?? []).map(async (mediaId) => {
-        const file = files.get(mediaId);
-        if (!file) return mediaId;
-        const media = await apiData(api.POST('/api/v1/media', {
-          body: { file: file.name },
-          bodySerializer: () => {
-            const form = new FormData();
-            form.set('file', file);
-            return form;
-          },
+      if (!creation) {
+        const ids = await Promise.allSettled((body.media_ids ?? []).map(async (mediaId) => {
+          const file = files.get(mediaId);
+          if (!file) return mediaId;
+          const media = await apiData(api.POST('/api/v1/media', {
+            body: { file: file.name },
+            bodySerializer: () => {
+              const form = new FormData();
+              form.set('file', file);
+              return form;
+            },
+          }));
+          uploaded.push(media.id);
+          return media.id;
         }));
-        uploaded.push(media.id);
-        return media.id;
-      }));
-      const media_ids = ids.map((result) => {
-        if (result.status === 'rejected') throw result.reason;
-        return result.value;
-      });
-      const edited = editingGift?.item;
-      item = edited
-        ? await apiData(api.PATCH('/api/v1/wishlist/items/{item_id}', {
-          params: { path: { item_id: edited.id } }, body: { ...body, media_ids },
-        }))
-        : await apiData(api.POST('/api/v1/rooms/{room_id}/wishlist/items', {
-          params: { path }, body: { ...body, media_ids },
+        const media_ids = ids.map((result) => {
+          if (result.status === 'rejected') throw result.reason;
+          return result.value;
+        });
+        body = { ...body, media_ids };
+      }
+      if (edited) {
+        item = await apiData(api.PATCH('/api/v1/wishlist/items/{item_id}', {
+          params: { path: { item_id: edited.id } }, body,
         }));
+      } else {
+        creation ??= { key: crypto.randomUUID(), body };
+        giftCreations.current.set(draft, creation);
+        item = await apiData(api.POST('/api/v1/rooms/{room_id}/wishlist/items', {
+          params: { path, header: { 'Idempotency-Key': creation.key } }, body: creation.body,
+        }));
+        giftCreations.current.delete(draft);
+      }
     } catch (error) {
-      await Promise.allSettled(uploaded.map((id) => api.DELETE('/api/v1/media/{media_id}', { params: { path: { media_id: id } } })));
+      const rejected = error instanceof ApiError && error.status >= 400 && error.status < 500;
+      // The write may already have committed. Keep its exact payload and photo IDs for replay.
+      if (!previous && (!creation || rejected)) {
+        giftCreations.current.delete(draft);
+        await Promise.allSettled(uploaded.map((id) => api.DELETE('/api/v1/media/{media_id}', { params: { path: { media_id: id } } })));
+      }
       throw error;
     }
     client.setQueryData<Schema['Wishlist']>(wishlistKey, (current) => current && ({
       ...current,
-      items: editingGift?.item ? current.items.map((old) => old.id === item.id ? item : old) : [...current.items, item],
+      items: current.items.some((old) => old.id === item.id)
+        ? current.items.map((old) => old.id === item.id ? item : old) : [...current.items, item],
     }));
     void refreshRoom();
   }

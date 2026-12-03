@@ -56,14 +56,21 @@ export function CreateRoute() {
   const navigate = useNavigate();
   const client = useQueryClient();
   const roomId = useRef<string>(undefined);
+  const creationKeys = useRef(new Map<string, string>());
   const back = () => { void navigate(roomId.current ? '/rooms/' + roomId.current : '/'); };
 
   return <CreateRoomFlow
     initialDraft={{ name: '', participates: true, rules: { min: '', max: '', date: '', exchangeType: 'together' } }}
     createRoom={async (body) => {
       if (!roomId.current) {
-        const created = await apiData(api.POST('/api/v1/rooms', { body }));
+        const draft = JSON.stringify(body);
+        const key = creationKeys.current.get(draft) ?? crypto.randomUUID();
+        creationKeys.current.set(draft, key);
+        const created = await apiData(api.POST('/api/v1/rooms', {
+          params: { header: { 'Idempotency-Key': key } }, body,
+        }));
         roomId.current = created.id;
+        creationKeys.current.clear();
         client.setQueryData(['room', created.id], created);
         void client.invalidateQueries({ queryKey: ['rooms'] });
       }

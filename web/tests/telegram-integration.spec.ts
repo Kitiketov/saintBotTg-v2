@@ -2,6 +2,7 @@ import { devices, expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
 const roomId = 'c5690444-43c5-45a9-a550-533d8503fd10';
+const uuid = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
 const user = { id: 'b6f852be-e054-4e8d-a304-e3d56697c674', display_name: 'Мария' };
 const settings = { budget_min: null, budget_max: null, currency: 'RUB', exchange_date: null, exchange_type: 'together' };
 const room = {
@@ -103,8 +104,12 @@ test('corrects rejected room settings and copies the Telegram invitation link', 
   await telegram(page);
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   let submissions = 0;
+  const keys: string[] = [];
   await page.route('**/api/v1/rooms', async (route) => {
     expect(route.request().method()).toBe('POST');
+    const key = route.request().headers()['idempotency-key'] ?? '';
+    expect(key).toMatch(uuid);
+    keys.push(key);
     submissions++;
     const body = route.request().postDataJSON();
     expect(body.name).toBe('Праздник');
@@ -137,9 +142,40 @@ test('corrects rejected room settings and copies the Telegram invitation link', 
   await max.fill('10');
   await next.click();
   await expect(page.locator('code')).toHaveText(invitation.code);
+  expect(new Set(keys).size).toBe(2);
   await page.getByRole('button', { name: 'Скопировать ссылку' }).click();
   await expect(page.getByRole('status')).toHaveText('Ссылка скопирована.');
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(invitation.share_url);
+});
+
+test('replays a room creation after a lost response and retries the invitation separately', async ({ page }) => {
+  await telegram(page);
+  const keys: string[] = [];
+  await page.route('**/api/v1/rooms', (route) => {
+    const key = route.request().headers()['idempotency-key'] ?? '';
+    expect(key).toMatch(uuid);
+    keys.push(key);
+    return keys.length === 1 ? route.abort('connectionreset') : route.fulfill({ status: 201, json: room });
+  });
+  let invitationRequests = 0;
+  const invitation = { code: 'A5EA7C2D', share_url: 'https://t.me/EnvironmentFixtureBot?startapp=A5EA7C2D', expires_at: null };
+  await page.route('**/api/v1/rooms/' + roomId + '/invitation', (route) => {
+    invitationRequests++;
+    return invitationRequests === 1 ? route.abort('connectionreset') : route.fulfill({ json: invitation });
+  });
+
+  await page.goto('/rooms/new');
+  await page.getByRole('textbox', { name: 'Название комнаты' }).fill('Праздник');
+  const next = page.getByRole('button', { name: /Далее/ });
+  await next.click();
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await next.click();
+    await expect(page.getByRole('alert')).toContainText('Не удалось завершить создание комнаты.');
+  }
+  await next.click();
+  await expect(page.locator('code')).toHaveText(invitation.code);
+  expect(keys).toEqual([keys[0], keys[0]]);
+  expect(invitationRequests).toBe(2);
 });
 
 test.describe('mobile Telegram launch without the bridge script', () => {
@@ -240,7 +276,7 @@ test('uploads gift photos before saving the item and releases an unattached uplo
     expect(body).toMatchObject({ title: 'Книга', media_ids: [photoId] });
     if (!saved) {
       saved = true;
-      await route.fulfill({ status: 503, json: { code: 'unavailable', message: 'Temporary failure' } });
+      await route.fulfill({ status: 413, json: { code: 'request_too_large', message: 'Too large' } });
     } else await route.fulfill({ status: 201, json: { ...body, id: photoId, position: 0, media: [photo] } });
   });
 
@@ -254,9 +290,56 @@ test('uploads gift photos before saving the item and releases an unattached uplo
   });
   await editor.getByRole('button', { name: 'Сохранить' }).click();
   await removed;
-  await expect(editor.getByRole('alert')).toBeVisible();
+  await expect(editor.getByRole('alert')).toHaveText('Данные слишком объёмные.');
   await expect(editor.getByRole('textbox', { name: /Название подарка/ })).toHaveValue('Книга');
   await editor.getByRole('button', { name: 'Сохранить' }).click();
   await expect(editor).toBeHidden();
   await expect(page.getByText('Книга', { exact: true })).toBeVisible();
+});
+
+test('replays a gift creation with the same key and uploaded photo after a lost response', async ({ page }) => {
+  await telegram(page);
+  await page.route('**/api/v1/rooms/' + roomId, (route) => route.fulfill({ json: room }));
+  await page.route('**/api/v1/rooms/' + roomId + '/wishlist/me', (route) => route.fulfill({
+    json: { comment: null, items: [] },
+  }));
+  const photoId = '0265d19c-99a0-4bfe-a0eb-046ad4df2dea';
+  const photo = { id: photoId, url: '/photo.png', mime_type: 'image/png', size_bytes: 68 };
+  let uploads = 0;
+  let deletions = 0;
+  await page.route('**/api/v1/media', (route) => {
+    uploads++;
+    return route.fulfill({ status: 201, json: photo });
+  });
+  await page.route('**/api/v1/media/' + photoId, (route) => {
+    deletions++;
+    return route.fulfill({ status: 204 });
+  });
+  const keys: string[] = [];
+  await page.route('**/api/v1/rooms/' + roomId + '/wishlist/items', (route) => {
+    const key = route.request().headers()['idempotency-key'] ?? '';
+    expect(key).toMatch(uuid);
+    keys.push(key);
+    const body = route.request().postDataJSON();
+    expect(body).toMatchObject({ title: 'Книга', media_ids: [photoId] });
+    return keys.length === 1 ? route.abort('connectionreset')
+      : route.fulfill({ status: 201, json: { ...body, id: photoId, position: 0, media: [photo] } });
+  });
+
+  await page.goto('/?room_id=' + roomId + '&screen=wishlist');
+  await page.getByRole('button', { name: 'Добавить подарок' }).click();
+  const editor = page.getByRole('dialog');
+  await editor.getByRole('textbox', { name: /Название подарка/ }).fill('Книга');
+  await editor.locator('input[type=file]').setInputFiles({
+    name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from('synthetic image content'),
+  });
+  const save = editor.getByRole('button', { name: 'Сохранить' });
+  await save.click();
+  await expect(editor.getByRole('alert')).toBeVisible();
+  await save.click();
+  await expect(editor).toBeHidden();
+  await expect(page.getByText('Книга', { exact: true })).toBeVisible();
+  expect(keys).toEqual([keys[0], keys[0]]);
+  expect(uploads).toBe(1);
+  expect(deletions).toBe(0);
 });
