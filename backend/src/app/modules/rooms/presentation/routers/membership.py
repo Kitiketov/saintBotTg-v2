@@ -3,15 +3,16 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends
 
+from app.api.dependencies import disable_caching
 from app.api.errors import Error
 from app.di import inject
+from app.modules.auth.presentation.dependencies import Actor
 from app.modules.rooms.application.use_cases.demote_admin import DemoteAdmin
 from app.modules.rooms.application.use_cases.leave_room import LeaveRoom
 from app.modules.rooms.application.use_cases.list_members import ListMembers
 from app.modules.rooms.application.use_cases.promote_member import PromoteMember
 from app.modules.rooms.application.use_cases.remove_member import RemoveMember
 from app.modules.rooms.application.use_cases.set_participation import SetParticipation
-from app.modules.rooms.presentation.dependencies import Actor, disable_caching
 from app.modules.rooms.presentation.dto.room import Membership, ParticipationRequest
 
 router = APIRouter(
@@ -78,7 +79,12 @@ async def demote_admin(
     return Membership.from_domain(member)
 
 
-@router.patch("/rooms/{room_id}/participation", operation_id="set_participation", tags=["Rooms"])
+@router.patch(
+    "/rooms/{room_id}/participation",
+    operation_id="set_participation",
+    tags=["Rooms"],
+    responses={413: {"model": Error}},
+)
 async def set_participation(
     room_id: UUID,
     actor: Actor,

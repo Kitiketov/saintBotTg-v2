@@ -13,6 +13,11 @@ class Settings(BaseSettings):
     )
 
     database_url: SecretStr
+    db_pool_size: Annotated[int, Field(gt=0)] = 5
+    db_max_overflow: Annotated[int, Field(ge=0)] = 10
+    db_pool_timeout_seconds: Annotated[float, Field(gt=0)] = 30.0
+    db_connect_timeout_seconds: Annotated[float, Field(gt=0)] = 10.0
+    db_command_timeout_seconds: Annotated[float, Field(gt=0)] = 30.0
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
     readiness_timeout_seconds: Annotated[float, Field(gt=0, le=10)] = 2.0
     telegram_bot_token: SecretStr | None = None
@@ -22,6 +27,7 @@ class Settings(BaseSettings):
     web_session_ttl_seconds: Annotated[int, Field(gt=0, le=604800)] = 86400
     bot_session_ttl_seconds: Annotated[int, Field(gt=0, le=3600)] = 300
     auth_requests_per_minute: Annotated[int, Field(gt=0)] = 120
+    bot_auth_requests_per_minute: Annotated[int, Field(gt=0)] = 120
     trusted_proxies: str = "127.0.0.1"
     telegram_bot_username: Annotated[str, Field(pattern=r"^[A-Za-z0-9_]{5,32}$")] | None = None
     telegram_mini_app_short_name: Annotated[str, Field(pattern=r"^[A-Za-z0-9_]{3,30}$")] | None = (

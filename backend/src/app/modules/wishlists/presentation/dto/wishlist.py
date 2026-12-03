@@ -23,6 +23,7 @@ def unique_media(ids: list[UUID]) -> list[UUID]:
 
 
 UserText = Annotated[str, AfterValidator(valid_text)]
+WishlistComment = Annotated[str, StringConstraints(max_length=200), AfterValidator(valid_text)]
 Title = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1), AfterValidator(valid_text)
 ]
@@ -30,7 +31,7 @@ Position = Annotated[int, Field(ge=0, le=2**53 - 1)]
 
 
 class WishlistPatch(BaseModel):
-    comment: UserText | None
+    comment: WishlistComment | None
 
 
 class ItemFields(TypedDict, total=False):
@@ -38,7 +39,9 @@ class ItemFields(TypedDict, total=False):
     url: AnyHttpUrl | None
     position: Position
     media_ids: Annotated[
-        list[UUID], AfterValidator(unique_media), Field(json_schema_extra={"uniqueItems": True})
+        list[UUID],
+        AfterValidator(unique_media),
+        Field(max_length=5, json_schema_extra={"uniqueItems": True}),
     ]
 
 

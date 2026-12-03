@@ -1,1 +1,1 @@
-export { JoinCodeScreen, JoinConfirmationScreen, JoinWishesScreen } from './screen';
+export { JoinRoute } from './ui/join-route/join-route';

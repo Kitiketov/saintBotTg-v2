@@ -1,0 +1,10 @@
+.nameGroup {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+}
+
+.nameGroup label {
+  font-size: 23px;
+  line-height: 29px;
+}

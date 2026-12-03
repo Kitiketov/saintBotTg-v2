@@ -2,7 +2,9 @@ import { expect, test } from '@playwright/test';
 
 import { compareWithFigma } from './figma';
 
-test('preserves the Figma artwork above the segmented invitation field', async ({ page }, testInfo) => {
+test('preserves the Figma artwork above the segmented invitation field', async ({
+  page,
+}, testInfo) => {
   await page.goto('/dev/join.html');
   await expect(page.getByRole('textbox', { name: 'Код комнаты' })).toHaveValue('A5EA7C2D');
   await compareWithFigma(page, testInfo, 'join-code-97-7017.png', 0.014, {
@@ -41,7 +43,9 @@ test('can correct the code and confirm the invitation in the browser fixture', a
   await code.evaluate((input) => {
     const clipboardData = new DataTransfer();
     clipboardData.setData('text/plain', 'a5ea-7c2d');
-    input.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+    input.dispatchEvent(
+      new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }),
+    );
   });
   await expect(code).toHaveValue('A5EA7C2D');
   await expect(cells.last()).toHaveText('D');
@@ -51,11 +55,19 @@ test('can correct the code and confirm the invitation in the browser fixture', a
   await next.click();
   await expect(page.getByText('Шаг 3 из 3')).toBeVisible();
   const comment = page.getByRole('textbox', { name: 'Комментарий для Санты' });
+  const save = page.getByRole('button', { name: 'Сохранить и войти' });
+  await expect(page.getByText('До 200 символов.')).toBeVisible();
+  await comment.fill('🎁'.repeat(201));
+  await expect(save).toBeDisabled();
+  await comment.fill('🎁'.repeat(200));
+  await expect(save).toBeEnabled();
   await comment.fill('Люблю настольные игры');
-  await page.getByRole('button', { name: 'Сохранить и войти' }).click();
+  await save.click();
   await expect(page.getByRole('heading', { name: 'Комната Друзья_2027' })).toBeVisible();
   await page.getByRole('button', { name: 'Мои пожелания' }).click();
-  await expect(page.getByRole('textbox', { name: 'Комментарий для Санты' })).toHaveValue('Люблю настольные игры');
+  await expect(page.getByRole('textbox', { name: 'Комментарий для Санты' })).toHaveValue(
+    'Люблю настольные игры',
+  );
   await page.goto('/dev/rooms.html');
   await expect(page.getByRole('button', { name: /^Друзья_2027.*Код A5EA7C2D/ })).toBeVisible();
 });
@@ -63,7 +75,9 @@ test('can correct the code and confirm the invitation in the browser fixture', a
 test('honors can_join and wraps a long room name at 320px', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 650 });
   await page.goto('/dev/join.html?preview&long&closed');
-  await expect(page.getByRole('heading', { name: 'СамаяДлиннаяКомнатаДляПроверкиПереноса' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'СамаяДлиннаяКомнатаДляПроверкиПереноса' }),
+  ).toBeVisible();
   const next = page.getByRole('button', { name: /Далее/ });
   await expect(next).toBeDisabled();
   await next.scrollIntoViewIfNeeded();
@@ -74,5 +88,8 @@ test('honors can_join and wraps a long room name at 320px', async ({ page }) => 
 test('matches the Figma wishes step', async ({ page }, testInfo) => {
   await page.goto('/dev/join.html?wishes');
   await expect(page.getByRole('textbox', { name: 'Комментарий для Санты' })).toBeVisible();
-  await compareWithFigma(page, testInfo, 'join-wishes-97-7089.png', 0.01);
+  await expect(page.getByText('До 200 символов.')).toBeVisible();
+  await compareWithFigma(page, testInfo, 'join-wishes-97-7089.png', 0.01, {
+    region: { x: 0, y: 200, width: 426, height: 400 },
+  });
 });

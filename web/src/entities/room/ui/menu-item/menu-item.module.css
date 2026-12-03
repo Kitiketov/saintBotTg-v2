@@ -1,0 +1,37 @@
+.menuItem {
+  display: grid;
+  box-sizing: content-box;
+  width: 100%;
+  min-height: 48px;
+  grid-template-columns: 24px 1fr 20px;
+  gap: 12px;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid rgb(0 75 59 / 18%);
+  background: transparent;
+  color: var(--color-pine);
+  text-align: left;
+  font: 700 17px/1.2 var(--font-body);
+  cursor: pointer;
+}
+
+.menuItem:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .menuItem:hover {
+    background: rgb(0 75 59 / 8%);
+  }
+}
+
+.menuItem img:last-child {
+  width: 20px;
+  height: auto;
+}
+
+.menuItem span {
+  translate: 0 1px;
+}

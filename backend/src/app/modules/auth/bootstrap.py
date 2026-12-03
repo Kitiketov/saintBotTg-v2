@@ -4,13 +4,14 @@ from app.modules.auth.application.ports.telegram_verifier import TelegramVerifie
 from app.modules.auth.application.ports.unit_of_work import AuthUnitOfWork
 from app.modules.auth.application.session_policy import SessionPolicy
 from app.modules.auth.application.use_cases.authenticate_session import AuthenticateSession
+from app.modules.auth.application.use_cases.cleanup_sessions import CleanupSessions
 from app.modules.auth.application.use_cases.issue_session import IssueSession
 from app.modules.auth.application.use_cases.login_telegram import LoginTelegram
 from app.modules.auth.application.use_cases.revoke_session import RevokeSession
 from app.modules.auth.infrastructure.persistence.unit_of_work import SqlAlchemyAuthUnitOfWork
 from app.modules.auth.infrastructure.telegram_verifier import TelegramInitDataVerifier
 
-USE_CASES = (IssueSession, LoginTelegram, AuthenticateSession, RevokeSession)
+USE_CASES = (IssueSession, LoginTelegram, AuthenticateSession, RevokeSession, CleanupSessions)
 
 
 def attach_auth(container: AppContainer, settings: Settings) -> None:

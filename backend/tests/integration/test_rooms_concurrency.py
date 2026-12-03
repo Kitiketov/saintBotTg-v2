@@ -35,7 +35,7 @@ from app.modules.rooms.application.use_cases.rotate_invitation import RotateInvi
 from app.modules.rooms.application.use_cases.start_draw import StartDraw
 from app.modules.rooms.domain.entities.membership import MembershipStatus, Role
 from app.modules.rooms.domain.entities.room import ExchangeType, RoomSettings, RoomStatus
-from app.modules.rooms.domain.errors import InvitationNotFound, RoomConflict
+from app.modules.rooms.domain.errors import InvitationNotFound, RoomConflict, RoomNotFound
 from app.modules.rooms.infrastructure.persistence.assignment import AssignmentModel
 from app.modules.rooms.infrastructure.persistence.models import (
     InvitationModel,
@@ -45,6 +45,7 @@ from app.modules.rooms.infrastructure.persistence.models import (
 )
 from app.modules.users.domain.entities.user import User
 from app.modules.users.infrastructure.persistence.models import UserModel
+from app.modules.wishlists.application.use_cases.update_my_wishlist import UpdateMyWishlist
 
 
 @dataclass(frozen=True)
@@ -93,6 +94,20 @@ async def room() -> AsyncIterator[RoomFixture]:
                 await conn.execute(delete(UserModel).where(UserModel.id.in_([u.id for u in users])))
         finally:
             await engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_outsider_writes_do_not_wait_for_a_locked_room(room: RoomFixture) -> None:
+    _, outsider, _ = room.users
+    async with room.engine.begin() as conn:
+        await conn.execute(
+            select(RoomModel.id).where(RoomModel.id == room.room_id).with_for_update()
+        )
+        async with asyncio.timeout(2):
+            with pytest.raises(RoomNotFound):
+                await room.container.get(CancelRoom).execute(outsider.id, room.room_id)
+            with pytest.raises(RoomNotFound):
+                await room.container.get(UpdateMyWishlist).execute(outsider.id, room.room_id, None)
 
 
 @pytest.mark.asyncio

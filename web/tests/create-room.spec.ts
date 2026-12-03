@@ -14,24 +14,34 @@ const frames = [
       { label: 'Способ вручения', x: 36, y: 586, size: 28 },
     ],
   },
-  // The reference still labels the copy action "Скопировать код".
-  { query: '?invite', heading: 'ПРИГЛАСИ УЧАСТНИКОВ', reference: 'create-invite-97-6879.png', tolerance: 0.0165 },
+  {
+    query: '?invite',
+    heading: 'ПРИГЛАСИ УЧАСТНИКОВ',
+    reference: 'create-invite-97-6879.png',
+    region: { x: 0, y: 200, width: 426, height: 350 },
+  },
 ];
 
-for (const { query, heading, reference, icons, tolerance = 0.012 } of frames) {
+for (const { query, heading, reference, icons, region, tolerance = 0.012 } of frames) {
   test(`matches the Figma room creation frame: ${heading}`, async ({ page }, testInfo) => {
     await page.goto('/dev/create-room.html' + query);
     await expect(page.getByRole('heading', { name: heading })).toBeVisible();
-    await compareWithFigma(page, testInfo, reference, tolerance, { icons });
+    await compareWithFigma(page, testInfo, reference, tolerance, { icons, region });
   });
 }
 
-test('creates an invitation after correcting the budget and preserving the draft', async ({ page, context }) => {
+test('creates an invitation after correcting the budget and preserving the draft', async ({
+  page,
+  context,
+}) => {
   await page.setViewportSize({ width: 320, height: 680 });
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-  await page.addInitScript(() => Object.defineProperty(navigator, 'share', {
-    value: async (data: ShareData) => sessionStorage.setItem('test-shared-invitation', JSON.stringify(data)),
-  }));
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, 'share', {
+      value: async (data: ShareData) =>
+        sessionStorage.setItem('test-shared-invitation', JSON.stringify(data)),
+    }),
+  );
   await page.goto('/');
   await page.getByRole('link', { name: 'СОЗДАТЬ КОМНАТУ' }).click();
   await expect(page).toHaveURL(/\/dev\/create-room\.html$/);
@@ -83,21 +93,26 @@ test('creates an invitation after correcting the budget and preserving the draft
   const inviteUrl = new URL(JSON.parse(shared ?? '{}').url);
   expect(inviteUrl.pathname).toBe('/dev/join.html');
   expect(inviteUrl.searchParams.get('code')).toBe(invitationCode);
-  const copy = page.getByRole('button', { name: 'Скопировать ссылку' });
+  const copy = page.getByRole('button', { name: 'Скопировать код' });
   await copy.scrollIntoViewIfNeeded();
   await expect(copy).toBeInViewport();
   await copy.click();
-  await expect(page.getByRole('status')).toHaveText('Ссылка скопирована.');
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(inviteUrl.href);
+  await expect(page.getByRole('status')).toHaveText('Код скопирован.');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(invitationCode);
+  await expect(page.getByText('или', { exact: true })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await page.getByRole('button', { name: 'Готово' }).click();
-  await expect(page.getByRole('heading', { name: 'Комната Друзья 2027' })).toHaveText('КОМНАТА#ДРУЗЬЯ_2027');
+  await expect(page.getByRole('heading', { name: 'Комната Друзья 2027' })).toHaveText(
+    'КОМНАТА#ДРУЗЬЯ_2027',
+  );
   await expect(page.getByText('1 игрок', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Начать жеребьёвку' })).toHaveCount(0);
 
   await page.goto('/dev/rooms.html');
   await expect(page.getByRole('button', { name: /^Друзья 2027/ })).toHaveCount(2);
   await expect(page.getByRole('button', { name: /^Друзья 2027.*Код 7F2C6B42/ })).toBeVisible();
-  await page.getByRole('button', { name: new RegExp('^Друзья 2027.*Код ' + invitationCode) }).click();
+  await page
+    .getByRole('button', { name: new RegExp('^Друзья 2027.*Код ' + invitationCode) })
+    .click();
   await expect(page.getByText('1 игрок', { exact: true })).toBeVisible();
 });

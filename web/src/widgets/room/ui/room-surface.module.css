@@ -1,0 +1,50 @@
+.paper {
+  min-width: 0;
+  border-radius: 28px;
+  background: var(--color-paper);
+  color: var(--color-pine);
+  font: 500 15px/18px var(--font-body);
+  overflow-wrap: anywhere;
+}
+
+.paper h2,
+.paper h3,
+.paper p {
+  margin: 0;
+}
+
+.items p {
+  color: var(--color-muted-pine);
+}
+
+.menu {
+  padding: 0 20px 16px;
+}
+
+.leave {
+  color: var(--color-paper);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.items {
+  display: grid;
+}
+
+.items {
+  gap: 8px;
+}
+
+.items h2 {
+  font: 700 20px/24px var(--font-body);
+}
+
+.items > p {
+  font-size: 14px;
+  line-height: 17px;
+}
+
+.leave span,
+.items h2 {
+  translate: 0 1px;
+}

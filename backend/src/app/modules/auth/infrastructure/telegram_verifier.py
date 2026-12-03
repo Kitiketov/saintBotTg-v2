@@ -4,7 +4,11 @@ import re
 from datetime import datetime
 from urllib.parse import parse_qsl
 
-from app.modules.auth.application.errors import AuthUnavailable, InvalidCredentials
+from app.modules.auth.application.errors import (
+    AuthUnavailable,
+    ExpiredTelegramLaunch,
+    InvalidCredentials,
+)
 from app.modules.auth.application.ports.telegram_verifier import TelegramVerifier
 from app.modules.auth.domain.entities.telegram_identity import (
     TelegramIdentity,
@@ -49,13 +53,15 @@ class TelegramInitDataVerifier(TelegramVerifier):
             if not re.fullmatch(r"[0-9]{1,12}", auth_date):
                 raise InvalidCredentials
             age = int(now.timestamp()) - int(auth_date)
-            if not -30 <= age <= self._max_age_seconds:
+            if age < -30:
                 raise InvalidCredentials
 
             user = json.loads(fields["user"])
             if not isinstance(user, dict) or type(user.get("id")) is not int:
                 raise InvalidCredentials
             subject = telegram_subject(str(user["id"]))
+            if age > self._max_age_seconds:
+                raise ExpiredTelegramLaunch(subject)
             profile = {
                 key: clean_profile_text(user[key])
                 for key in ("first_name", "last_name", "username")

@@ -1,5 +1,6 @@
 import logging
 import os
+import re
 from uuid import UUID, uuid4
 
 import pytest
@@ -63,6 +64,7 @@ def test_error_boundary_redacts_response_and_logs(
             UUID(generated_id)
             assert response.status_code == 500
             assert response.json()["code"] == "internal_error"
+            assert response.headers["Cache-Control"] == "no-store"
             assert "private" not in response.text
 
             client.request("CUSTOM", "/unknown/hidden")
@@ -70,9 +72,13 @@ def test_error_boundary_redacts_response_and_logs(
     finally:
         logger.removeFilter(context_filter)
 
-    records = [record for record in caplog.records if record.message == "http_request_failed"]
+    records = [
+        record for record in caplog.records if record.message.startswith("http_request_failed")
+    ]
     assert len(records) == 1
     assert records[0].__dict__["request_id"] == generated_id
+    assert "type=RuntimeError route=/test/{parameter}" in records[0].message
+    assert "frames=app.api.middleware." in records[0].message
     assert "private" not in caplog.text
     assert 'method="GET",route_template="/test/{parameter}",status_class="5xx"' in body
     assert 'method="OTHER",route_template="unmatched",status_class="4xx"' in body
@@ -101,3 +107,39 @@ def test_postgres_readiness_and_metrics() -> None:
         assert f"\n{name} NaN" not in metrics.text
     assert 'santa_db_pool_checked_out{service="api"} 0.0' in metrics.text
     assert 'method="GET",route_template="/health/ready",status_class="2xx"' in metrics.text
+
+
+@pytest.mark.parametrize("streamed", [False, True])
+def test_json_requests_are_limited_before_validation(
+    unavailable_database: Settings, streamed: bool
+) -> None:
+    headers = {"Content-Type": "application/json"}
+    chunks = [b'{"init_data":"', b"x" * (128 * 1024), b"x" * (128 * 1024), b'"}']
+    with TestClient(create_app(unavailable_database)) as client:
+        response = client.post(
+            "/api/v1/auth/telegram",
+            headers=headers,
+            content=iter(chunks) if streamed else b"".join(chunks),
+        )
+    assert response.status_code == 413
+    assert response.json()["code"] == "request_too_large"
+    assert response.headers["Cache-Control"] == "no-store"
+    UUID(response.headers["X-Request-ID"])
+
+
+def test_all_documented_routes_require_their_configured_credentials(
+    unavailable_database: Settings,
+) -> None:
+    config = Settings(
+        database_url=unavailable_database.database_url,
+        bot_service_token=SecretStr("synthetic-service-token-for-route-audit"),
+    )
+    app = create_app(config)
+    with TestClient(app) as client:
+        for path, methods in app.openapi()["paths"].items():
+            if path == "/api/v1/auth/telegram":
+                continue  # Covered by signed initData and Origin tests.
+            concrete_path = re.sub(r"{[^{}]+}", str(uuid4()), path)
+            for method in methods:
+                response = client.request(method, concrete_path)
+                assert response.status_code == 401, (method, path, response.json())

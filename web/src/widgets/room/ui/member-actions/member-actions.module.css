@@ -1,0 +1,38 @@
+.actionNote {
+  color: var(--color-muted-pine);
+}
+
+h2.actionTitle {
+  font-size: 25px;
+  line-height: 30px;
+  translate: 0 1px;
+  overflow-wrap: anywhere;
+}
+
+.actionLead,
+.actionNote {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.actionLead {
+  font: 500 16px/19px var(--font-body);
+  translate: 0 1px;
+}
+
+.actionNote {
+  font: 500 14px/17px var(--font-body);
+}
+
+button.roleAction {
+  min-height: 56px;
+  font-size: 22px;
+}
+
+button.cancel[data-tall='true'] {
+  min-height: 56px;
+}
+
+button.cancel > span {
+  translate: 0 1px;
+}

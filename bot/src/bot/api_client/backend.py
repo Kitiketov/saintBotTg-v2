@@ -16,10 +16,13 @@ type Operation[T] = Callable[[AuthenticatedClient], Awaitable[Response[T]]]
 
 
 class BackendError(Exception):
-    def __init__(self, status: int, code: str, request_id: str) -> None:
+    def __init__(
+        self, status: int, code: str, request_id: str, retry_after: int | None = None
+    ) -> None:
         self.status = status
         self.code = code
         self.request_id = request_id
+        self.retry_after = retry_after
 
 
 @dataclass(frozen=True, slots=True)
@@ -138,7 +141,9 @@ class Backend:
                 request_id = str(UUID(remote_id))
             except ValueError:
                 pass
-        raise BackendError(response.status_code, code, request_id)
+        wait = response.headers.get("Retry-After", "")
+        retry_after = int(wait) if wait.isascii() and wait.isdecimal() and len(wait) < 10 else None
+        raise BackendError(response.status_code, code, request_id, retry_after)
 
 
 class UserAPI:

@@ -1,6 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
 const baseURL = 'http://127.0.0.1:4173';
+const browserName = process.env.PLAYWRIGHT_BROWSER === 'webkit' ? 'webkit' : 'chromium';
 
 export default defineConfig({
   testDir: './tests',
@@ -8,10 +9,10 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   use: {
     baseURL,
-    browserName: 'chromium',
-    channel: process.env.PLAYWRIGHT_CHROMIUM_CHANNEL,
+    browserName,
+    channel: browserName === 'chromium' ? process.env.PLAYWRIGHT_CHROMIUM_CHANNEL : undefined,
     locale: 'ru-RU',
-    launchOptions: { args: ['--disable-lcd-text'] },
+    launchOptions: browserName === 'chromium' ? { args: ['--disable-lcd-text'] } : {},
     timezoneId: 'Asia/Yekaterinburg',
     viewport: { width: 426, height: 923 },
     trace: 'retain-on-failure',

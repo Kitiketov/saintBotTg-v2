@@ -219,14 +219,18 @@ async def test_navigation_commands_do_not_get_consumed_as_create_or_join_input()
 @pytest.mark.asyncio
 async def test_create_recovers_from_validation_error_and_rejects_old_confirmation() -> None:
     attempts: list[dict[str, object]] = []
+    creation_keys: list[str] = []
 
     def api(request: httpx.Request) -> httpx.Response:
         if request.url.path == "/internal/v1/auth/telegram":
             return exchange(request)
         assert request.url.path == "/api/v1/rooms" and request.method == "POST"
         attempts.append(json.loads(request.content)["settings"])
+        creation_keys.append(request.headers["Idempotency-Key"])
         if len(attempts) == 1:
             return httpx.Response(422, json={"detail": [{"msg": "invalid budget"}]})
+        if len(attempts) == 2:
+            raise httpx.ReadTimeout("Synthetic lost create response")
         return httpx.Response(201, json=room())
 
     async with chat(httpx.MockTransport(api)) as bot:
@@ -264,6 +268,9 @@ async def test_create_recovers_from_validation_error_and_rejects_old_confirmatio
         assert len(attempts) == 1
         assert "устарела" in bot.recorded.messages[-1].text
         await bot.click(1001, new_button)
+        await bot.click(1001, new_button)
+        assert len(creation_keys) == 3
+        assert creation_keys[0] != creation_keys[1] == creation_keys[2]
         assert attempts[-1] == {
             **SETTINGS,
             "budget_min": 10.5,
@@ -953,7 +960,7 @@ async def test_edit_wishlist_photos_only_when_backend_allows_editing(editable: b
         assert "Фото — 1" in bot.recorded.messages[-1].text
         await bot.click(1001, bot.button("Убрать фото"))
         await bot.message(1001, "2")
-        assert "Введите номер фото" in bot.recorded.messages[-1].text
+        assert "Введите номера фото" in bot.recorded.messages[-1].text
         await bot.message(1001, "1")
         assert "Фото — 1" not in bot.recorded.messages[-1].text
         assert patches == [{"media_ids": [str(MEDIA_ID)]}, {"media_ids": []}]

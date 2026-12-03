@@ -10,7 +10,7 @@ class RevokeInvitation:
 
     async def execute(self, actor_id: UUID, room_id: UUID) -> None:
         async with self.uow:
-            room = await self.uow.rooms.get(room_id, lock=True)
+            room = await self.uow.rooms.get(room_id, lock=True, member_user_id=actor_id)
             room.require_registration_admin(actor_id)
             now = datetime.now(UTC)
             if await self.uow.rooms.revoke_invitation(room_id, now):

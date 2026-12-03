@@ -11,7 +11,7 @@ class SetParticipation:
 
     async def execute(self, actor_id: UUID, room_id: UUID, participates: bool) -> Membership:
         async with self.uow:
-            room = await self.uow.rooms.get(room_id, lock=True)
+            room = await self.uow.rooms.get(room_id, lock=True, member_user_id=actor_id)
             member = room.require_member(actor_id)
             room.require_registration()
             if member.participates == participates:

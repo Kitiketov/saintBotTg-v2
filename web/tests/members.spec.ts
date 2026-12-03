@@ -12,8 +12,12 @@ for (const { step, reference } of frames) {
   test(`matches the Figma members view: ${step}`, async ({ page }, testInfo) => {
     await page.goto('/dev/room.html?members');
     await expect(page.getByRole('heading', { name: '8 участников' })).toBeVisible();
-    if (step !== 'list') await page.getByRole('button', { name: 'Действия: Мария' }).click();
-    if (step === 'removal') await page.getByRole('button', { name: 'Удалить участника' }).click();
+    if (step !== 'list') {
+      await page.getByRole('button', { name: 'Действия: Мария' }).click();
+    }
+    if (step === 'removal') {
+      await page.getByRole('button', { name: 'Удалить участника' }).click();
+    }
     await page.mouse.move(0, 0);
     await compareWithFigma(page, testInfo, reference, 0.012);
   });

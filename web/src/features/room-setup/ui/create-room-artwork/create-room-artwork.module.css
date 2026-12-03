@@ -1,0 +1,12 @@
+.artwork {
+  position: relative;
+  align-self: center;
+  flex: none;
+  width: 100%;
+  overflow: clip;
+}
+
+.artwork img {
+  position: absolute;
+  object-fit: contain;
+}

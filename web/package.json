@@ -11,10 +11,12 @@
     "dev": "vite --host 127.0.0.1",
     "build": "pnpm typecheck && vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "lint": "eslint .",
+    "lint": "eslint . && node --test scripts/fsd-boundaries.test.js",
     "typecheck": "tsc --noEmit",
     "generate:api": "openapi-typescript ../contracts/openapi.yaml -o src/shared/api/generated/schema.ts",
-    "test": "playwright test"
+    "test": "playwright test",
+    "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"dev/**/*.{ts,tsx,css}\" \"tests/**/*.{ts,tsx}\" \"scripts/*.js\" \"*.config.{js,ts}\"",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"dev/**/*.{ts,tsx,css}\" \"tests/**/*.{ts,tsx}\" \"scripts/*.js\" \"*.config.{js,ts}\""
   },
   "dependencies": {
     "@fontsource/dela-gothic-one": "^5.3.0",
@@ -37,6 +39,7 @@
     "openapi-typescript": "^7.13.0",
     "pixelmatch": "^8.0.0",
     "pngjs": "^7.0.0",
+    "prettier": "3.8.1",
     "typescript": "~5.9.0",
     "typescript-eslint": "^8.74.0",
     "vite": "^8.4.1"

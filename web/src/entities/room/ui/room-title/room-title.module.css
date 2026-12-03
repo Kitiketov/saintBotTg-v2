@@ -1,0 +1,29 @@
+.roomTitle {
+  display: flex;
+  min-width: 0;
+  min-height: 48px;
+  align-items: center;
+  overflow: clip;
+  margin: 0;
+  color: var(--color-paper);
+}
+
+.titleLine {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  flex: none;
+  gap: 15px;
+  transform-origin: left center;
+  transform: scale(var(--room-title-scale, 1));
+}
+
+.titlePrefix {
+  font: 400 35px/1.24 var(--font-display);
+  letter-spacing: 0.0187em;
+  translate: 0 5px;
+}
+
+.titleTag {
+  font: 700 22px/1.2 var(--font-body);
+}

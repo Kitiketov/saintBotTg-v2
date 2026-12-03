@@ -8,6 +8,7 @@ from urllib.parse import urlencode
 
 import pytest
 from fastapi.testclient import TestClient
+from httpx2 import Response
 from pydantic import SecretStr
 
 from app.core.config import Settings
@@ -34,9 +35,9 @@ def settings(database_url: str, rate_limit: int = 120) -> Settings:
     )
 
 
-def sign_init_data(telegram_user_id: int) -> str:
+def sign_init_data(telegram_user_id: int, *, age: int = 0) -> str:
     fields = {
-        "auth_date": str(int(time())),
+        "auth_date": str(int(time()) - age),
         "user": json.dumps({"id": telegram_user_id, "first_name": "Ада"}),
     }
     key = hmac.new(b"WebAppData", TG_TOKEN.encode(), hashlib.sha256).digest()
@@ -126,3 +127,56 @@ def test_both_channels_share_an_account_but_revoke_sessions_independently() -> N
         assert client.get(ME, headers=bearer).status_code == 200
         assert client.post(LOGOUT, headers=bearer).status_code == 204
         assert client.get(ME, headers=bearer).status_code == 401
+
+
+def test_bot_exchange_rate_limits_the_verified_subject_instead_of_the_bot_ip() -> None:
+    database_url = os.getenv("SANTA_TEST_DATABASE_URL")
+    if not database_url:
+        pytest.skip("SANTA_TEST_DATABASE_URL is required for PostgreSQL system tests")
+    config = settings(database_url, rate_limit=1)
+    config.bot_auth_requests_per_minute = 1
+    app = create_app(config)
+    first_subject = randbelow(2**50) + 2**50
+
+    with TestClient(app, base_url=WEB_ORIGIN) as client:
+        for _ in range(3):
+            assert (
+                client.post(EXCHANGE, json={"telegram_user_id": str(first_subject)}).status_code
+                == 401
+            )
+        assert client.post(LOGIN, headers=ORIGIN, json={"init_data": "a=b"}).status_code == 401
+        assert client.post(LOGIN, headers=ORIGIN, json={"init_data": "a=b"}).status_code == 429
+        for subject in range(first_subject, first_subject + 130):
+            response = client.post(
+                EXCHANGE, headers=SERVICE, json={"telegram_user_id": str(subject)}
+            )
+            assert response.status_code == 200
+        repeated = client.post(
+            EXCHANGE, headers=SERVICE, json={"telegram_user_id": f"0{first_subject}"}
+        )
+        assert repeated.status_code == 429
+        assert 1 <= int(repeated.headers["Retry-After"]) <= 60
+
+
+def test_stale_signed_launch_can_only_resume_its_existing_cookie() -> None:
+    database_url = os.getenv("SANTA_TEST_DATABASE_URL")
+    if not database_url:
+        pytest.skip("SANTA_TEST_DATABASE_URL is required for PostgreSQL system tests")
+    subject = randbelow(2**50) + 2**50
+    stale = sign_init_data(subject, age=301)
+    with TestClient(create_app(settings(database_url)), base_url=WEB_ORIGIN) as client:
+
+        def login(init_data: str) -> Response:
+            return client.post(LOGIN, headers=ORIGIN, json={"init_data": init_data})
+
+        assert login(stale).status_code == 401
+        fresh = login(sign_init_data(subject))
+        assert fresh.status_code == 200
+        resumed = login(stale)
+        assert resumed.status_code == 200
+        assert resumed.json() == fresh.json()
+        assert "Set-Cookie" not in resumed.headers
+        assert login(sign_init_data(subject + 1, age=301)).status_code == 401
+        assert login(stale.replace("hash=", "hash=0")).status_code == 401
+        assert client.post(LOGOUT, headers=ORIGIN).status_code == 204
+        assert login(stale).status_code == 401

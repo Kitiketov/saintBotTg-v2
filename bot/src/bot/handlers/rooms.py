@@ -367,10 +367,18 @@ async def participation(
 
 async def remind(query: CallbackQuery, callback_data: Click, api: UserAPI) -> None:
     room_id = expand(callback_data.key)
-    await api.model(
-        lambda client: request_reminder.asyncio_detailed(room_id, client=client), JobAccepted
-    )
-    await show_screen(query, "Напоминания поставлены в очередь.", reply_markup=back(room_id))
+    try:
+        await api.model(
+            lambda client: request_reminder.asyncio_detailed(room_id, client=client), JobAccepted
+        )
+        message = "Напоминания поставлены в очередь."
+    except BackendError as error:
+        if error.status != 429:
+            raise
+        remaining = max(1, error.retry_after if error.retry_after is not None else 900)
+        wait = f"{remaining} сек." if remaining < 60 else f"{(remaining + 59) // 60} мин."
+        message = f"Для этой комнаты уже поставили напоминание. Повтори через {wait}"
+    await show_screen(query, message, reply_markup=back(room_id))
 
 
 async def ready(

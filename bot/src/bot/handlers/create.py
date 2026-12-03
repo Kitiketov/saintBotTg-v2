@@ -1,5 +1,6 @@
 from datetime import date
 from secrets import token_urlsafe
+from uuid import NAMESPACE_URL, uuid5
 
 from aiogram import F, Router
 from aiogram.filters import Command, StateFilter
@@ -182,9 +183,12 @@ async def save(
     if data.get("confirmation") != callback_data.key:
         raise StaleAction
     draft = Draft.model_validate(data).request()
+    key = str(uuid5(NAMESPACE_URL, f"kotanta:room:{callback_data.key}"))
     try:
         room = await api.model(
-            lambda client: create_room.asyncio_detailed(client=client, body=draft),
+            lambda client: create_room.asyncio_detailed(
+                client=client, body=draft, idempotency_key=key
+            ),
             RoomDetail,
         )
     except BackendError as error:

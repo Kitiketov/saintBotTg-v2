@@ -17,6 +17,12 @@ paths:
       - Auth
       summary: Login telegram
       responses:
+        "413":
+          description: Request body exceeds 256 KiB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '200':
           description: Success
           content:
@@ -81,6 +87,12 @@ paths:
       - Internal
       summary: Exchange bot session
       responses:
+        "413":
+          description: Request body exceeds 256 KiB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '200':
           description: Success
           content:
@@ -318,7 +330,21 @@ paths:
       tags:
       - Rooms
       summary: Create room
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: false
+        description: Reuse this UUID when retrying the same creation request.
+        schema:
+          type: string
+          pattern: '^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$'
       responses:
+        "413":
+          description: Request body exceeds 256 KiB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '201':
           description: Success
           content:
@@ -374,6 +400,12 @@ paths:
       - Rooms
       summary: Join room
       responses:
+        "413":
+          description: Request body exceeds 256 KiB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '200':
           description: Success
           content:
@@ -484,6 +516,12 @@ paths:
       - Rooms
       summary: Update room
       responses:
+        "413":
+          description: Request body exceeds 256 KiB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '200':
           description: Success
           content:
@@ -952,6 +990,12 @@ paths:
       - Memberships
       summary: Set participation
       responses:
+        "413":
+          description: Request body exceeds 256 KiB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '200':
           description: Success
           content:
@@ -1294,6 +1338,12 @@ paths:
       - Wishlist
       summary: Update my wishlist
       responses:
+        "413":
+          description: Request body exceeds 256 KiB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '200':
           description: Success
           content:
@@ -1355,7 +1405,14 @@ paths:
       tags:
       - Wishlist
       summary: Add wishlist item
+      description: Reusing a creation key returns the current item if the actor still has access.
       responses:
+        "413":
+          description: Request body exceeds 256 KiB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '201':
           description: Success
           content:
@@ -1405,6 +1462,13 @@ paths:
         schema:
           type: string
           format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: false
+        description: Reuse this UUID when retrying the same creation request.
+        schema:
+          type: string
+          pattern: '^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$'
       requestBody:
         required: true
         content:
@@ -1418,6 +1482,12 @@ paths:
       - Wishlist
       summary: Update wishlist item
       responses:
+        "413":
+          description: Request body exceeds 256 KiB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '200':
           description: Success
           content:
@@ -1759,6 +1829,12 @@ paths:
       - Draw
       summary: Set gift ready
       responses:
+        "413":
+          description: Request body exceeds 256 KiB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '200':
           description: Success
           content:
@@ -2163,6 +2239,12 @@ paths:
             schema:
               $ref: '#/components/schemas/PublicationRequest'
       responses:
+        "413":
+          description: Request body exceeds 256 KiB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '200':
           description: Successful Response
           content:
@@ -2368,6 +2450,12 @@ paths:
             schema:
               $ref: '#/components/schemas/ConfirmBroadcastRequest'
       responses:
+        "413":
+          description: Request body exceeds 256 KiB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '202':
           description: Successful Response
           content:
@@ -2994,6 +3082,7 @@ components:
           - type: 'null'
         media_ids:
           type: array
+          maxItems: 5
           uniqueItems: true
           items:
             type: string
@@ -3028,6 +3117,7 @@ components:
         comment:
           anyOf:
           - type: string
+            maxLength: 200
           - type: 'null'
       required:
       - comment

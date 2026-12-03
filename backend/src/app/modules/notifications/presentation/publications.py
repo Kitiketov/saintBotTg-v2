@@ -5,15 +5,14 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field, model_validator
 
+from app.api.dependencies import disable_caching
 from app.api.errors import Error
 from app.di import inject
 from app.infrastructure.telegram_links import TelegramIdentity
-from app.modules.auth.domain.entities.session import AuthenticatedSession
-from app.modules.auth.presentation.dependencies import current_user_bearer
+from app.modules.auth.presentation.dependencies import BearerActor
 from app.modules.notifications.application.use_cases.manage_publication import ManagePublication
 from app.modules.notifications.domain.publication import Publication, PublicationConflict
 from app.modules.rooms.application.use_cases.get_invitation import GetInvitation
-from app.modules.rooms.presentation.dependencies import disable_caching
 
 router = APIRouter(
     prefix="/internal/v1/admin",
@@ -21,7 +20,6 @@ router = APIRouter(
     dependencies=[Depends(disable_caching)],
     responses={401: {"model": Error}, 403: {"model": Error}},
 )
-Actor = Annotated[AuthenticatedSession, Depends(current_user_bearer)]
 Manager = Annotated[ManagePublication, Depends(inject(ManagePublication))]
 Identity = Annotated[TelegramIdentity, Depends(inject(TelegramIdentity))]
 RoomInvitation = Annotated[GetInvitation, Depends(inject(GetInvitation))]
@@ -101,7 +99,7 @@ class ConfirmBroadcastRequest(BaseModel):
 
 async def render(
     publication: Publication,
-    actor: Actor,
+    actor: BearerActor,
     identity: Identity,
     room_invitation: RoomInvitation,
 ) -> PublicationView:
@@ -136,12 +134,12 @@ async def render(
 @router.put(
     "/publications/{publication_id}",
     operation_id="save_publication",
-    responses={**DRAFT_ERRORS, 503: {"model": Error}},
+    responses={413: {"model": Error}, **DRAFT_ERRORS, 503: {"model": Error}},
 )
 async def save_publication(
     publication_id: UUID,
     body: PublicationRequest,
-    actor: Actor,
+    actor: BearerActor,
     manager: Manager,
     identity: Identity,
     room_invitation: RoomInvitation,
@@ -163,7 +161,7 @@ async def save_publication(
 )
 async def get_publication(
     publication_id: UUID,
-    actor: Actor,
+    actor: BearerActor,
     manager: Manager,
     identity: Identity,
     room_invitation: RoomInvitation,
@@ -183,14 +181,14 @@ async def get_publication(
 async def delete_publication(
     publication_id: UUID,
     revision: Annotated[int, Query(ge=1)],
-    actor: Actor,
+    actor: BearerActor,
     manager: Manager,
 ) -> None:
     await manager.delete(actor.user.id, publication_id, revision)
 
 
 @router.get("/broadcast-audience", operation_id="get_broadcast_audience")
-async def get_broadcast_audience(actor: Actor, manager: Manager) -> BroadcastAudience:
+async def get_broadcast_audience(actor: BearerActor, manager: Manager) -> BroadcastAudience:
     return BroadcastAudience(count=await manager.audience(actor.user.id))
 
 
@@ -198,12 +196,12 @@ async def get_broadcast_audience(actor: Actor, manager: Manager) -> BroadcastAud
     "/broadcasts/{publication_id}/confirm",
     operation_id="confirm_broadcast",
     status_code=202,
-    responses=DRAFT_ERRORS,
+    responses={**DRAFT_ERRORS, 413: {"model": Error}},
 )
 async def confirm_broadcast(
     publication_id: UUID,
     body: ConfirmBroadcastRequest,
-    actor: Actor,
+    actor: BearerActor,
     manager: Manager,
 ) -> BroadcastAudience:
     result = await manager.confirm(actor.user.id, publication_id, body.revision)

@@ -1,0 +1,104 @@
+.item {
+  display: grid;
+}
+
+.item h3 {
+  font: 700 20px/24px var(--font-body);
+}
+
+.item {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  gap: 7px;
+  padding: 16px;
+  border: 1px solid var(--color-pine);
+  border-radius: 16px;
+}
+
+.itemDetails,
+.itemCopy {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+}
+
+.itemPreview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+}
+
+.item[data-expanded='false'] .itemCopy > * {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.item[data-expanded='true'] .itemCopy p {
+  white-space: pre-wrap;
+}
+
+.itemCover {
+  display: block;
+  width: 64px;
+  height: 64px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.itemPhotos {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.itemPhotos img {
+  display: block;
+  max-width: 100%;
+  max-height: 60dvh;
+  border-radius: 8px;
+  object-fit: contain;
+}
+
+.itemActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 12px;
+}
+
+.itemLink {
+  justify-self: start;
+  color: var(--color-pine);
+  font: 700 14px/17px var(--font-body);
+}
+
+.item button {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-pine);
+  font: 700 14px/17px var(--font-body);
+  cursor: pointer;
+}
+
+.item button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .item button:hover {
+    text-decoration: underline;
+  }
+}
+
+.item h3,
+.item p {
+  translate: 0 1px;
+}

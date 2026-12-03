@@ -2,11 +2,12 @@ import os
 from io import BytesIO
 from secrets import randbelow
 from urllib.parse import urlsplit
+from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
-from pydantic import SecretStr
+from pydantic import AnyHttpUrl, SecretStr
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.container_factory import create_container
@@ -47,6 +48,29 @@ def jpeg(color: str) -> bytes:
     return data.getvalue()
 
 
+def test_s3_connection_failure_returns_a_sanitized_503() -> None:
+    database = os.getenv("SANTA_TEST_DATABASE_URL")
+    if not database:
+        pytest.skip("SANTA_TEST_DATABASE_URL is required for the S3 outage test")
+    settings = Settings(
+        database_url=SecretStr(database),
+        bot_service_token=SecretStr(SERVICE),
+        s3_bucket="synthetic-private-bucket",
+        s3_endpoint_url=AnyHttpUrl("http://127.0.0.1:1"),
+        s3_access_key_id=SecretStr("synthetic-storage-key"),
+        s3_secret_access_key=SecretStr("synthetic-storage-secret"),
+    )
+    with TestClient(create_app(settings), base_url="https://santa.test") as client:
+        result = client.post(
+            MEDIA, headers=auth(client), files={"file": ("photo.jpg", jpeg("red"))}
+        )
+        assert result.status_code == 503
+        assert result.json() == {
+            "code": "storage_unavailable",
+            "message": "Media storage unavailable",
+        }
+
+
 def test_ordered_wishlist_with_private_images_on_s3() -> None:
     database = os.getenv("SANTA_TEST_DATABASE_URL")
     if not database or not os.getenv("SANTA_TEST_S3"):
@@ -70,6 +94,15 @@ def test_ordered_wishlist_with_private_images_on_s3() -> None:
         items = f"{room}/wishlist/items"
         assert created.json()["capabilities"]["edit_wishlist"]
         assert client.get(wishlist, headers=owner).json() == {"comment": None, "items": []}
+        assert (
+            client.patch(wishlist, headers=owner, json={"comment": "🎁" * 200}).status_code == 200
+        )
+        assert (
+            client.patch(wishlist, headers=owner, json={"comment": "🎁" * 201}).status_code == 422
+        )
+        assert client.get(wishlist, headers=owner).json()["comment"] == "🎁" * 200
+        too_many = {"title": "Слишком много фото", "media_ids": [str(uuid4()) for _ in range(6)]}
+        assert client.post(items, headers=owner, json=too_many).status_code == 422
         assert client.get(wishlist, headers=other).status_code == 404
         assert client.post(MEDIA, headers=owner, json={}).status_code == 422
         assert (
@@ -150,6 +183,7 @@ def test_ordered_wishlist_with_private_images_on_s3() -> None:
         assert added.status_code == 201, added.text
         item = added.json()
         item_url = f"/api/v1/wishlist/items/{item['id']}"
+        assert client.patch(item_url, headers=owner, json=too_many).status_code == 422
         assert client.patch(item_url, headers=other, json={"title": "Tamper"}).status_code == 404
         assert client.delete(f"{MEDIA}/{first}", headers=owner).status_code == 409
         assert (

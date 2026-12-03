@@ -1,0 +1,9 @@
+.settingsFlow {
+  gap: 7.333px;
+}
+
+.name {
+  display: grid;
+  gap: 6px;
+  font: 700 20px/24px var(--font-body);
+}

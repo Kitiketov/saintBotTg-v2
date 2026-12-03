@@ -1,3 +1,5 @@
+import { exchangeTypeLabels } from '../src/entities/room';
+import { ExchangeOptionArt } from '../src/features/room-setup';
 import back from '../src/shared/assets/controls/back.svg';
 import calendar from '../src/shared/assets/controls/calendar.svg';
 import coins from '../src/shared/assets/controls/coins.svg';
@@ -18,8 +20,6 @@ import help from '../src/shared/assets/room/help.svg';
 import memberActions from '../src/shared/assets/room/member-actions.svg';
 import people from '../src/shared/assets/room/people-24.svg';
 import rowArrow from '../src/shared/assets/rooms/row-arrow.svg';
-import { ExchangeOptionArt } from '../src/pages/create-room/rules';
-import { exchangeTypeLabels } from '../src/shared/lib/room-format';
 
 const icons: {
   label: string;
@@ -32,7 +32,13 @@ const icons: {
   { label: 'Подарок', samples: [{ src: giftSmall }, { src: giftMedium }, { src: gift }] },
   { label: 'Участники', samples: [{ src: people }, { src: peopleMedium }] },
   { label: 'Действия участника', samples: [{ src: memberActions }] },
-  { label: 'Поделиться', samples: [{ src: shareCompact, tone: 'red' }, { src: share, tone: 'red' }] },
+  {
+    label: 'Поделиться',
+    samples: [
+      { src: shareCompact, tone: 'red' },
+      { src: share, tone: 'red' },
+    ],
+  },
   { label: 'Копировать', samples: [{ src: copy }] },
   { label: 'Правила игры', samples: [{ src: help, tone: 'pine' }] },
   { label: 'Вариант вручения', samples: [{ src: choiceUnselected }, { src: choiceSelected }] },
@@ -60,7 +66,9 @@ export function IconGallery() {
         <li>
           <figure>
             <div className="icon-samples">
-              <span className="icon-sample"><ExchangeOptionArt value="together" /></span>
+              <span className="icon-sample">
+                <ExchangeOptionArt value="together" />
+              </span>
             </div>
             <figcaption>{exchangeTypeLabels.together}</figcaption>
           </figure>
@@ -68,7 +76,9 @@ export function IconGallery() {
         <li>
           <figure>
             <div className="icon-samples">
-              <span className="icon-sample"><ExchangeOptionArt value="secret" /></span>
+              <span className="icon-sample">
+                <ExchangeOptionArt value="secret" />
+              </span>
             </div>
             <figcaption>{exchangeTypeLabels.secret}</figcaption>
           </figure>

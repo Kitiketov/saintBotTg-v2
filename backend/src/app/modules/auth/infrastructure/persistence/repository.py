@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import Select, select, update
+from sqlalchemy import Select, delete, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -83,9 +83,14 @@ class SqlAlchemyAuthRepository(AuthRepository):
         )
 
     async def find_session(
-        self, token_hash: str, kind: SessionKind, now: datetime
+        self,
+        token_hash: str,
+        kind: SessionKind,
+        now: datetime,
+        *,
+        telegram_subject: str | None = None,
     ) -> AuthenticatedSession | None:
-        result = await self._session.execute(
+        query = (
             select(SessionModel.id, UserModel)
             .join(UserModel, UserModel.id == SessionModel.user_id)
             .where(
@@ -95,6 +100,17 @@ class SqlAlchemyAuthRepository(AuthRepository):
                 SessionModel.revoked_at.is_(None),
             )
         )
+        if telegram_subject is not None:
+            query = query.where(
+                select(UserIdentityModel.id)
+                .where(
+                    UserIdentityModel.user_id == UserModel.id,
+                    UserIdentityModel.provider == "telegram",
+                    UserIdentityModel.provider_subject == telegram_subject,
+                )
+                .exists()
+            )
+        result = await self._session.execute(query)
         row = result.one_or_none()
         if row is None:
             return None
@@ -107,3 +123,18 @@ class SqlAlchemyAuthRepository(AuthRepository):
             .where(SessionModel.id == session_id, SessionModel.revoked_at.is_(None))
             .values(revoked_at=now)
         )
+
+    async def remove_inactive_sessions(self, now: datetime, limit: int) -> int:
+        inactive = (
+            select(SessionModel.id)
+            .where(or_(SessionModel.expires_at <= now, SessionModel.revoked_at.is_not(None)))
+            .limit(limit)
+            .with_for_update(skip_locked=True)
+            .cte()
+        )
+        removed = await self._session.scalars(
+            delete(SessionModel)
+            .where(SessionModel.id.in_(select(inactive.c.id)))
+            .returning(SessionModel.id)
+        )
+        return len(removed.all())

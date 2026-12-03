@@ -3,8 +3,11 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
 
+from app.api.dependencies import disable_caching
 from app.api.errors import Error
+from app.api.idempotency import CreateKey, creation_attempt
 from app.di import inject
+from app.modules.auth.presentation.dependencies import Actor
 from app.modules.rooms.application.use_cases.cancel_room import CancelRoom
 from app.modules.rooms.application.use_cases.complete_room import CompleteRoom
 from app.modules.rooms.application.use_cases.create_room import CreateRoom
@@ -12,7 +15,7 @@ from app.modules.rooms.application.use_cases.get_room import GetRoom
 from app.modules.rooms.application.use_cases.list_rooms import ListRooms
 from app.modules.rooms.application.use_cases.update_room import UpdateRoom
 from app.modules.rooms.domain.entities.room import RoomScope
-from app.modules.rooms.presentation.dependencies import Actor, InviteSettings, disable_caching
+from app.modules.rooms.presentation.dependencies import InviteSettings
 from app.modules.rooms.presentation.dto.room import (
     CreateRoomRequest,
     RoomDetail,
@@ -44,15 +47,26 @@ async def list_rooms(
     return [RoomSummary.from_domain(room) for room in rooms]
 
 
-@router.post("/rooms", status_code=201, operation_id="create_room", tags=["Rooms"])
+@router.post(
+    "/rooms",
+    status_code=201,
+    operation_id="create_room",
+    tags=["Rooms"],
+    responses={413: {"model": Error}},
+)
 async def create_room(
     actor: Actor,
     settings: InviteSettings,
     body: CreateRoomRequest,
     handler: Annotated[CreateRoom, Depends(inject(CreateRoom))],
+    idempotency_key: CreateKey = None,
 ) -> RoomDetail:
     room = await handler.execute(
-        actor.user, body.name, body.participates, body.settings.to_domain()
+        actor.user,
+        body.name,
+        body.participates,
+        body.settings.to_domain(),
+        attempt=creation_attempt(idempotency_key, body),
     )
     return RoomDetail.from_room(room, actor.user.id, settings.sharing_enabled)
 
@@ -68,7 +82,12 @@ async def get_room(
     return RoomDetail.from_room(room, actor.user.id, settings.sharing_enabled)
 
 
-@router.patch("/rooms/{room_id}", operation_id="update_room", tags=["Rooms"])
+@router.patch(
+    "/rooms/{room_id}",
+    operation_id="update_room",
+    tags=["Rooms"],
+    responses={413: {"model": Error}},
+)
 async def update_room(
     room_id: UUID,
     actor: Actor,

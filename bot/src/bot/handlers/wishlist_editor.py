@@ -1,5 +1,5 @@
 from io import BytesIO
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from aiogram import Bot, F, Router
 from aiogram.fsm.context import FSMContext
@@ -32,15 +32,18 @@ from bot.presenters.wishlists import clip
 from bot.states.dialogs import WishlistDraft
 
 MAX_TELEGRAM_PHOTO_BYTES = 20 * 1024 * 1024
+MAX_WISHLIST_COMMENT = 200
+MAX_GIFT_PHOTOS = 5
+PHOTO_LIMIT_MESSAGE = "В одном подарке может быть до пяти фото."
 ITEM_PROMPTS = {
     Action.GIFT_TITLE: "Введите новое название подарка.",
     Action.GIFT_COMMENT: "Введите описание подарка. Чтобы удалить описание, отправьте «-».",
     Action.GIFT_URL: "Пришлите ссылку HTTP(S). Чтобы удалить ссылку, отправьте «-».",
     Action.GIFT_PHOTO: "Пришлите фото одним сообщением.",
-    Action.GIFT_UNLINK: "Введите номер фото, которое хотите убрать.",
+    Action.GIFT_UNLINK: "Введите номера фото, которые хотите убрать, через пробел.",
 }
 PROMPTS = {
-    Action.WISH_COMMENT: "Введите общий комментарий. Чтобы удалить его, отправьте «-».",
+    Action.WISH_COMMENT: "Введите общий комментарий до 200 символов. Для удаления отправьте «-».",
     Action.GIFT_ADD: "Введите название нового подарка.",
     **ITEM_PROMPTS,
 }
@@ -70,8 +73,9 @@ async def show_item(target: Message | CallbackQuery, room_id: UUID, item: Wishli
         [button("Название", Action.GIFT_TITLE, room_id, item.id)],
         [button("Описание", Action.GIFT_COMMENT, room_id, item.id)],
         [button("Ссылка", Action.GIFT_URL, room_id, item.id)],
-        [button("Добавить фото", Action.GIFT_PHOTO, room_id, item.id)],
     ]
+    if len(item.media) < MAX_GIFT_PHOTOS:
+        rows.append([button("Добавить фото", Action.GIFT_PHOTO, room_id, item.id)])
     if item.media:
         text.append(f"Фото — {len(item.media)}")
         rows.append([button("Убрать фото", Action.GIFT_UNLINK, room_id, item.id)])
@@ -101,6 +105,9 @@ async def ask_for_value(
     room_id = expand(callback_data.key)
     wishlist = await editable_wishlist(api, room_id)
     item = find_item(wishlist, expand(callback_data.extra)) if action in ITEM_PROMPTS else None
+    if action == Action.GIFT_PHOTO and item is not None and len(item.media) >= MAX_GIFT_PHOTOS:
+        await query.answer(PHOTO_LIMIT_MESSAGE, show_alert=True)
+        return
     text = PROMPTS[action]
     media_ids = []
     if action == Action.GIFT_UNLINK and item is not None:
@@ -115,6 +122,7 @@ async def ask_for_value(
         room_id=str(room_id),
         item_id=str(item.id) if item else None,
         media_ids=media_ids,
+        creation_key=str(uuid4()) if action == Action.GIFT_ADD else None,
     )
     await state.set_state(
         WishlistDraft.photo if action == Action.GIFT_PHOTO else WishlistDraft.text
@@ -132,6 +140,9 @@ async def save_text(message: Message, state: FSMContext, api: UserAPI, settings:
         return
     optional = None if value == "-" else value
     if action == Action.WISH_COMMENT:
+        if len(value) > MAX_WISHLIST_COMMENT:
+            await message.answer("Пожелание должно быть до 200 символов.", reply_markup=stop())
+            return
         wishlist = await api.model(
             lambda client: update_my_wishlist.asyncio_detailed(
                 room_id, client=client, body=WishlistPatch(optional)
@@ -142,34 +153,43 @@ async def save_text(message: Message, state: FSMContext, api: UserAPI, settings:
         await show_my_wishlist(message, room_id, wishlist, settings, editable=True)
         return
     if action == Action.GIFT_ADD:
+        key: str | None = draft.get("creation_key")
+        if key is None:
+            key = str(uuid4())
+            await state.update_data(creation_key=key)
         item = await api.model(
             lambda client: add_wishlist_item.asyncio_detailed(
-                room_id, client=client, body=WishlistItemRequest(title=value)
+                room_id, client=client, body=WishlistItemRequest(title=value), idempotency_key=key
             ),
             WishlistItem,
         )
     elif action == Action.GIFT_UNLINK:
         media_ids = draft["media_ids"]
-        if not (
-            value.isascii()
-            and value.isdecimal()
-            and len(value) <= len(str(len(media_ids)))
-            and 1 <= int(value) <= len(media_ids)
+        numbers = value.split()
+        if any(
+            not (
+                number.isascii()
+                and number.isdecimal()
+                and len(number) <= len(str(len(media_ids)))
+                and 1 <= int(number) <= len(media_ids)
+            )
+            for number in numbers
         ):
             await message.answer(
-                f"Введите номер фото от 1 до {len(media_ids)}.", reply_markup=stop()
+                f"Введите номера фото от 1 до {len(media_ids)}.", reply_markup=stop()
             )
             return
-        removed = UUID(media_ids[int(value) - 1])
+        removed = {UUID(media_ids[int(number) - 1]) for number in numbers}
         item = find_item(await editable_wishlist(api, room_id), UUID(draft["item_id"]))
-        if any(media.id == removed for media in item.media):
-            item = await patch_item(
-                api,
-                item.id,
-                WishlistItemPatch(
-                    media_ids=[media.id for media in item.media if media.id != removed]
-                ),
+        remaining = [media.id for media in item.media if media.id not in removed]
+        if len(remaining) > MAX_GIFT_PHOTOS:
+            await message.answer(
+                f"Укажите все номера одним сообщением, чтобы осталось до {MAX_GIFT_PHOTOS} фото.",
+                reply_markup=stop(),
             )
+            return
+        if len(remaining) != len(item.media):
+            item = await patch_item(api, item.id, WishlistItemPatch(media_ids=remaining))
     else:
         patch = {
             Action.GIFT_TITLE: WishlistItemPatch(title=value),
@@ -194,7 +214,12 @@ async def save_photo(message: Message, state: FSMContext, api: UserAPI, bot: Bot
     draft = await state.get_data()
     room_id = UUID(draft["room_id"])
     item_id = UUID(draft["item_id"])
-    find_item(await editable_wishlist(api, room_id), item_id)
+    item = find_item(await editable_wishlist(api, room_id), item_id)
+    if len(item.media) >= MAX_GIFT_PHOTOS:
+        await state.clear()
+        await message.answer(PHOTO_LIMIT_MESSAGE)
+        await show_item(message, room_id, item)
+        return
     photo = message.photo[-1]
     if photo.file_size is not None and photo.file_size > MAX_TELEGRAM_PHOTO_BYTES:
         await message.answer(
@@ -210,6 +235,11 @@ async def save_photo(message: Message, state: FSMContext, api: UserAPI, bot: Bot
             Media,
         )
     item = find_item(await editable_wishlist(api, room_id), item_id)
+    if len(item.media) >= MAX_GIFT_PHOTOS:
+        await state.clear()
+        await message.answer(PHOTO_LIMIT_MESSAGE)
+        await show_item(message, room_id, item)
+        return
     media_ids = [entry.id for entry in item.media]
     media_ids.append(media.id)
     item = await patch_item(api, item.id, WishlistItemPatch(media_ids=media_ids))

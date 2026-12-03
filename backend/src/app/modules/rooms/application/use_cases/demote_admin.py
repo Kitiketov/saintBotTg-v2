@@ -14,7 +14,7 @@ class DemoteAdmin:
 
     async def execute(self, actor_id: UUID, room_id: UUID, member_id: UUID) -> Membership:
         async with self.uow:
-            room = await self.uow.rooms.get(room_id, lock=True)
+            room = await self.uow.rooms.get(room_id, lock=True, member_user_id=actor_id)
             room.require_registration_admin(actor_id)
             target = room.require_target(member_id)
             if target.role is Role.MEMBER:

@@ -3,11 +3,13 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends
 
+from app.api.dependencies import disable_caching
 from app.api.errors import Error
+from app.api.idempotency import CreateKey, creation_attempt
 from app.di import inject
 from app.modules.auth.domain.entities.session import SessionKind
+from app.modules.auth.presentation.dependencies import Actor
 from app.modules.media.presentation.dependencies import MediaLinks
-from app.modules.rooms.presentation.dependencies import Actor, disable_caching
 from app.modules.wishlists.application.use_cases.add_wishlist_item import AddWishlistItem
 from app.modules.wishlists.application.use_cases.delete_wishlist_item import DeleteWishlistItem
 from app.modules.wishlists.application.use_cases.get_my_wishlist import GetMyWishlist
@@ -46,7 +48,11 @@ async def get_my_wishlist(
     return Wishlist.from_record(wishlist, links)
 
 
-@router.patch("/rooms/{room_id}/wishlist/me", operation_id="update_my_wishlist")
+@router.patch(
+    "/rooms/{room_id}/wishlist/me",
+    operation_id="update_my_wishlist",
+    responses={413: {"model": Error}},
+)
 async def update_my_wishlist(
     links: MediaLinks,
     room_id: UUID,
@@ -63,13 +69,19 @@ async def update_my_wishlist(
     return Wishlist.from_record(wishlist, links)
 
 
-@router.post("/rooms/{room_id}/wishlist/items", status_code=201, operation_id="add_wishlist_item")
+@router.post(
+    "/rooms/{room_id}/wishlist/items",
+    status_code=201,
+    operation_id="add_wishlist_item",
+    responses={413: {"model": Error}},
+)
 async def add_wishlist_item(
     links: MediaLinks,
     room_id: UUID,
     actor: Actor,
     body: WishlistItemRequest,
     handler: Annotated[AddWishlistItem, Depends(inject(AddWishlistItem))],
+    idempotency_key: CreateKey = None,
 ) -> WishlistItem:
     item = await handler.execute(
         actor.user.id,
@@ -77,11 +89,16 @@ async def add_wishlist_item(
         body["title"],
         item_changes(body),
         notify=actor.kind is SessionKind.COOKIE,
+        attempt=creation_attempt(idempotency_key, body),
     )
     return WishlistItem.from_record(item, links)
 
 
-@router.patch("/wishlist/items/{item_id}", operation_id="update_wishlist_item")
+@router.patch(
+    "/wishlist/items/{item_id}",
+    operation_id="update_wishlist_item",
+    responses={413: {"model": Error}},
+)
 async def update_wishlist_item(
     links: MediaLinks,
     item_id: UUID,

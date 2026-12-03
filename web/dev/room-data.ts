@@ -1,10 +1,18 @@
-import type { RoomListEntry } from '../src/pages/rooms';
+import type { RoomListEntry } from '../src/entities/room';
 import type { components } from '../src/shared/api';
 
-function fixture(id: string, name: string, status: RoomListEntry['room']['status'], role: 'admin' | 'member', participantCount: number): RoomListEntry {
+function fixture(
+  id: string,
+  name: string,
+  status: RoomListEntry['room']['status'],
+  role: 'admin' | 'member',
+  participantCount: number,
+): RoomListEntry {
   return {
     room: {
-      id, name, status,
+      id,
+      name,
+      status,
       my_membership: {
         id,
         user_id: '98f1c617-9a5d-49ff-b223-27b0e03e0000',
@@ -14,7 +22,13 @@ function fixture(id: string, name: string, status: RoomListEntry['room']['status
         status: 'active',
         wishlist_filled: false,
       },
-      settings: { budget_min: 500, budget_max: 1500, currency: 'RUB', exchange_date: '2027-12-31', exchange_type: 'together' },
+      settings: {
+        budget_min: 500,
+        budget_max: 1500,
+        currency: 'RUB',
+        exchange_date: '2027-12-31',
+        exchange_type: 'together',
+      },
     },
     participantCount,
   };
@@ -33,27 +47,64 @@ type CreateRoom = components['schemas']['CreateRoomRequest'];
 const customRoomsKey = 'kotanta-demo-custom-rooms';
 const joinedId = '98f1c617-9a5d-49ff-b223-27b0e03e0006';
 export const demoRooms = [
-  { ...fixture(waitingRoom.id, 'Друзья 2027', 'registration', 'admin', 8), invitationCode: '7F2C6B42' },
-  { ...fixture('98f1c617-9a5d-49ff-b223-27b0e03e0002', 'Коллеги', 'active', 'member', 12), invitationCode: 'E5B2A624' },
-  { ...fixture('98f1c617-9a5d-49ff-b223-27b0e03e0003', 'Семейный Новый год', 'completed', 'member', 6), invitationCode: 'C7D4F635' },
+  {
+    ...fixture(waitingRoom.id, 'Друзья 2027', 'registration', 'admin', 8),
+    invitationCode: '7F2C6B42',
+  },
+  {
+    ...fixture('98f1c617-9a5d-49ff-b223-27b0e03e0002', 'Коллеги', 'active', 'member', 12),
+    invitationCode: 'E5B2A624',
+  },
+  {
+    ...fixture(
+      '98f1c617-9a5d-49ff-b223-27b0e03e0003',
+      'Семейный Новый год',
+      'completed',
+      'member',
+      6,
+    ),
+    invitationCode: 'C7D4F635',
+  },
 ];
 
-export function getDemoMembers(room: RoomListEntry, extra = 0): components['schemas']['Membership'][] {
-  const names = ['Мария', 'Дмитрий', 'Анна', 'Иван', 'Ольга', 'Максим', 'Елена', 'Алина', 'Павел', 'Ирина', 'Сергей'];
-  return [room.room.my_membership, ...names.slice(0, Math.max(0, (room.participantCount ?? 1) - 1 + extra)).map((displayName, index) => ({
-    id: `98f1c617-9a5d-49ff-b223-27b0e03e01${String(index).padStart(2, '0')}`,
-    user_id: `98f1c617-9a5d-49ff-b223-27b0e03e02${String(index).padStart(2, '0')}`,
-    display_name: displayName,
-    role: 'member' as const,
-    participates: true,
-    status: 'active' as const,
-    wishlist_filled: index < 5,
-  }))];
+export function getDemoMembers(
+  room: RoomListEntry,
+  extra = 0,
+): components['schemas']['Membership'][] {
+  const names = [
+    'Мария',
+    'Дмитрий',
+    'Анна',
+    'Иван',
+    'Ольга',
+    'Максим',
+    'Елена',
+    'Алина',
+    'Павел',
+    'Ирина',
+    'Сергей',
+  ];
+  return [
+    room.room.my_membership,
+    ...names
+      .slice(0, Math.max(0, (room.participantCount ?? 1) - 1 + extra))
+      .map((displayName, index) => ({
+        id: `98f1c617-9a5d-49ff-b223-27b0e03e01${String(index).padStart(2, '0')}`,
+        user_id: `98f1c617-9a5d-49ff-b223-27b0e03e02${String(index).padStart(2, '0')}`,
+        display_name: displayName,
+        role: 'member' as const,
+        participates: true,
+        status: 'active' as const,
+        wishlist_filled: index < 5,
+      })),
+  ];
 }
 
 export function getDemoRoomStatus(room: RoomListEntry['room']) {
   const status = new URLSearchParams(sessionStorage.getItem(demoRoomStatusKey) ?? '').get(room.id);
-  return status === 'active' || status === 'completed' || status === 'cancelled' ? status : room.status;
+  return status === 'active' || status === 'completed' || status === 'cancelled'
+    ? status
+    : room.status;
 }
 
 export function setDemoRoomStatus(id: string, status: RoomListEntry['room']['status']) {
@@ -64,7 +115,7 @@ export function setDemoRoomStatus(id: string, status: RoomListEntry['room']['sta
 
 export function getDemoAssignment(id: string): Assignment | undefined {
   const saved = sessionStorage.getItem(`kotanta-demo-assignment-${id}`);
-  return saved ? JSON.parse(saved) as Assignment : undefined;
+  return saved ? (JSON.parse(saved) as Assignment) : undefined;
 }
 
 export function setDemoAssignment(id: string, assignment: Assignment) {
@@ -73,7 +124,7 @@ export function setDemoAssignment(id: string, assignment: Assignment) {
 
 export function getDemoSettings(id: string): SettingsPatch {
   const saved = sessionStorage.getItem(`kotanta-demo-settings-${id}`);
-  return saved ? JSON.parse(saved) as SettingsPatch : {};
+  return saved ? (JSON.parse(saved) as SettingsPatch) : {};
 }
 
 export function setDemoSettings(id: string, patch: SettingsPatch) {
@@ -89,9 +140,14 @@ function invitationFor(id: string, code: string): Invitation {
 
 export function getDemoInvitation(id: string): Invitation | null {
   const saved = sessionStorage.getItem(`kotanta-demo-invitation-${id}`);
-  if (saved === '') return null;
-  if (saved && /^[A-Z0-9]{8}$/.test(saved)) return invitationFor(id, saved);
-  const defaultCode = id === joinedId ? demoJoinCode : demoRooms.find(({ room }) => room.id === id)?.invitationCode;
+  if (saved === '') {
+    return null;
+  }
+  if (saved && /^[A-Z0-9]{8}$/.test(saved)) {
+    return invitationFor(id, saved);
+  }
+  const defaultCode =
+    id === joinedId ? demoJoinCode : demoRooms.find(({ room }) => room.id === id)?.invitationCode;
   return defaultCode ? invitationFor(id, defaultCode) : null;
 }
 
@@ -112,7 +168,7 @@ export function revokeDemoInvitation(id: string) {
 
 function customRooms(): RoomListEntry[] {
   const saved = sessionStorage.getItem(customRoomsKey);
-  return saved ? JSON.parse(saved) as RoomListEntry[] : [];
+  return saved ? (JSON.parse(saved) as RoomListEntry[]) : [];
 }
 
 export function listDemoRooms() {
@@ -133,7 +189,10 @@ export function createDemoRoom(request: CreateRoom) {
 export function joinDemoRoom(name: string, linkedId?: string) {
   const id = linkedId ?? joinedId;
   if (!linkedId && !customRooms().some(({ room }) => room.id === id)) {
-    sessionStorage.setItem(customRoomsKey, JSON.stringify([...customRooms(), fixture(id, name, 'registration', 'member', 8)]));
+    sessionStorage.setItem(
+      customRoomsKey,
+      JSON.stringify([...customRooms(), fixture(id, name, 'registration', 'member', 8)]),
+    );
   }
   const left = new URLSearchParams(sessionStorage.getItem(demoLeftRoomsKey) ?? '');
   left.delete(id);

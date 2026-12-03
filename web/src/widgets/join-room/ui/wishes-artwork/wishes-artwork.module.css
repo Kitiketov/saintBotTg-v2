@@ -1,0 +1,44 @@
+.wishesArt {
+  position: relative;
+  container-type: inline-size;
+  flex: none;
+  aspect-ratio: 394 / 202;
+  overflow: clip;
+}
+
+.wishesArt img {
+  position: absolute;
+  height: auto;
+}
+
+.wishesArt .sprig {
+  left: calc(74.44 / 394 * 100%);
+  top: calc(131 / 394 * 100cqw);
+  width: calc(71.76 / 394 * 100%);
+}
+
+.wishesArt .berries {
+  left: calc(78.16 / 394 * 100%);
+  top: calc(161.88 / 394 * 100cqw);
+  width: calc(41.92 / 394 * 100%);
+}
+
+.wishesArt .gift {
+  left: calc(84.85 / 394 * 100%);
+  top: calc(5.07 / 394 * 100cqw);
+  width: calc(222.439 / 394 * 100%);
+  height: calc(193.941 / 394 * 100cqw);
+  object-fit: contain;
+}
+
+.wishesArt .wishesStar {
+  left: calc(48 / 394 * 100%);
+  top: calc(34.34 / 394 * 100cqw);
+  width: calc(27 / 394 * 100%);
+}
+
+.wishesArt .wishesGoldStar {
+  left: calc(331.56 / 394 * 100%);
+  top: calc(137.36 / 394 * 100cqw);
+  width: calc(19.44 / 394 * 100%);
+}

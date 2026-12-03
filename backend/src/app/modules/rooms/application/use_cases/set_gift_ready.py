@@ -13,7 +13,7 @@ class SetGiftReady:
 
     async def execute(self, actor_id: UUID, room_id: UUID, ready: bool) -> AssignmentState:
         async with self.uow:
-            room = await self.uow.rooms.get(room_id, lock=True)
+            room = await self.uow.rooms.get(room_id, lock=True, member_user_id=actor_id)
             member = room.require_member(actor_id)
             assignment = await self.uow.assignments.for_giver(room_id, member.id)
             if room.status is not RoomStatus.ACTIVE:

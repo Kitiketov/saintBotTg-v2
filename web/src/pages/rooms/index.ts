@@ -1,2 +1,1 @@
-export { RoomsScreen } from './screen';
-export type { RoomListEntry } from './screen';
+export { RoomsRoute } from './ui/rooms-route/rooms-route';

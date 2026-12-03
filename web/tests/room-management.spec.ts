@@ -21,12 +21,22 @@ test('changes organizer settings and retains them on returning to the room', asy
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
-test('copies, rotates and revokes an organizer invitation after confirmation', async ({ page, context }) => {
+test('copies, rotates and revokes an organizer invitation after confirmation', async ({
+  page,
+  context,
+}) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'share', { value: undefined });
+    Object.defineProperty(window, 'open', {
+      value: (url: string) => {
+        sessionStorage.setItem('test-shared-invitation', url);
+      },
+    });
     const key = 'kotanta-demo-invitation-98f1c617-9a5d-49ff-b223-27b0e03e0001';
-    if (sessionStorage.getItem(key) === null) sessionStorage.setItem(key, 'A5EA7C2F');
+    if (sessionStorage.getItem(key) === null) {
+      sessionStorage.setItem(key, 'A5EA7C2F');
+    }
   });
   await page.goto('/dev/room.html?organizer');
   await page.getByRole('button', { name: 'Приглашение', exact: true }).click();
@@ -36,33 +46,43 @@ test('copies, rotates and revokes an organizer invitation after confirmation', a
   await expect(page.getByRole('heading', { name: 'Подготовка к игре' })).toBeVisible();
   await page.getByRole('button', { name: 'Приглашение', exact: true }).click();
   await expect(code).toHaveText('A5EA7C2F');
-  const copyLink = page.getByRole('button', { name: 'Скопировать ссылку' });
-  await copyLink.click();
-  await expect(page.getByRole('status')).toHaveText('Ссылка скопирована.');
-  const firstUrl = new URL(await page.evaluate(() => navigator.clipboard.readText()));
-  expect(firstUrl.searchParams.get('code')).toBe('A5EA7C2F');
+  const copyCode = page.getByRole('button', { name: 'Скопировать код' });
+  await copyCode.click();
+  await expect(page.getByRole('status')).toHaveText('Код скопирован.');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('A5EA7C2F');
   await page.evaluate(() => navigator.clipboard.writeText(''));
   await page.getByRole('button', { name: 'Поделиться приглашением' }).click();
-  await expect(page.getByRole('status')).toHaveText('Ссылка скопирована.');
-  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(firstUrl.href);
-  const joinPath = firstUrl.href;
+  const shared = await page.evaluate(() => sessionStorage.getItem('test-shared-invitation'));
+  const telegramShare = new URL(shared!);
+  expect(telegramShare.origin + telegramShare.pathname).toBe('https://t.me/share/url');
+  const joinPath = telegramShare.searchParams.get('url')!;
+  expect(new URL(joinPath).searchParams.get('code')).toBe('A5EA7C2F');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('');
   await page.goto(joinPath);
   await page.getByRole('button', { name: /Далее/ }).click();
   await expect(page.getByRole('heading', { name: 'Друзья 2027', exact: true })).toBeVisible();
   await page.goto('/dev/room.html?invite');
   await page.getByRole('button', { name: 'Обновить код приглашения' }).click();
-  await page.getByRole('dialog', { name: 'Обновить приглашение?' }).getByRole('button', { name: 'Обновить код' }).click();
+  await page
+    .getByRole('dialog', { name: 'Обновить приглашение?' })
+    .getByRole('button', { name: 'Обновить код' })
+    .click();
   await expect(code).toHaveText(/^[A-Z2-7]{8}$/);
   const rotatedCode = await code.innerText();
-  await copyLink.click();
-  await expect(page.getByRole('status')).toHaveText('Ссылка скопирована.');
-  const rotatedUrl = new URL(await page.evaluate(() => navigator.clipboard.readText()));
-  expect(rotatedUrl.searchParams.get('code')).toBe(rotatedCode);
+  await copyCode.click();
+  await expect(page.getByRole('status')).toHaveText('Код скопирован.');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(rotatedCode);
   await page.getByRole('button', { name: 'Отозвать приглашение' }).click();
-  await page.getByRole('dialog', { name: 'Отозвать приглашение?' }).getByRole('button', { name: 'Отозвать приглашение' }).click();
+  await page
+    .getByRole('dialog', { name: 'Отозвать приглашение?' })
+    .getByRole('button', { name: 'Отозвать приглашение' })
+    .click();
   await expect(page.getByRole('heading', { name: 'Приглашение отозвано' })).toBeVisible();
   await page.getByRole('button', { name: 'Создать приглашение' }).click();
-  await page.getByRole('dialog', { name: 'Создать приглашение?' }).getByRole('button', { name: 'Создать приглашение' }).click();
+  await page
+    .getByRole('dialog', { name: 'Создать приглашение?' })
+    .getByRole('button', { name: 'Создать приглашение' })
+    .click();
   await expect(code).toHaveText(/^[A-Z2-7]{8}$/);
   await page.goto(joinPath);
   await page.getByRole('button', { name: /Далее/ }).click();
@@ -76,19 +96,27 @@ test('fits a legacy room hashtag in the smaller body font', async ({ page }) => 
   await page.setViewportSize({ width: 320, height: 680 });
   const name = 'СверхдлинноеНазваниеRoom2027';
   await page.addInitScript((name) => {
-    sessionStorage.setItem('kotanta-demo-settings-98f1c617-9a5d-49ff-b223-27b0e03e0001', JSON.stringify({ name }));
+    sessionStorage.setItem(
+      'kotanta-demo-settings-98f1c617-9a5d-49ff-b223-27b0e03e0001',
+      JSON.stringify({ name }),
+    );
   }, name);
   await page.goto('/dev/room.html?organizer');
   const heading = page.getByRole('heading', { name: 'Комната ' + name });
   const line = heading.locator(':scope > span');
-  await expect(heading.getByText('КОМНАТА', { exact: true })).toHaveCSS('font-family', /Kotanta Display/);
+  await expect(heading.getByText('КОМНАТА', { exact: true })).toHaveCSS(
+    'font-family',
+    /Kotanta Display/,
+  );
   const tag = heading.getByText('#' + name.toLocaleUpperCase('ru-RU'), { exact: true });
   await expect(tag).toHaveCSS('font-family', /Manrope/);
   await expect(tag).toHaveCSS('font-size', '22px');
-  await expect.poll(async () => {
-    const [bounds, text] = await Promise.all([heading.boundingBox(), line.boundingBox()]);
-    return !!bounds && !!text && text.width <= bounds.width + 1;
-  }).toBe(true);
+  await expect
+    .poll(async () => {
+      const [bounds, text] = await Promise.all([heading.boundingBox(), line.boundingBox()]);
+      return !!bounds && !!text && text.width <= bounds.width + 1;
+    })
+    .toBe(true);
   await expect(heading).toHaveText('КОМНАТА#' + name.toLocaleUpperCase('ru-RU'));
   await expect(page.locator('code')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
@@ -97,7 +125,10 @@ test('fits a legacy room hashtag in the smaller body font', async ({ page }) => 
 test('cancels a room before the draw and moves it to the history', async ({ page }) => {
   await page.goto('/dev/room.html?settings');
   await page.getByRole('button', { name: 'Отменить игру' }).click();
-  await page.getByRole('dialog', { name: 'Отменить игру?' }).getByRole('button', { name: 'Отменить игру' }).click();
+  await page
+    .getByRole('dialog', { name: 'Отменить игру?' })
+    .getByRole('button', { name: 'Отменить игру' })
+    .click();
   await expect(page.getByRole('heading', { name: 'Игра отменена' })).toBeVisible();
   await page.getByRole('button', { name: 'Мои комнаты' }).click();
   await page.getByRole('tab', { name: 'История' }).click();

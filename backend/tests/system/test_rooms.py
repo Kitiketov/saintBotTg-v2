@@ -3,9 +3,11 @@ import json
 import os
 import re
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 from secrets import randbelow
 from time import time
 from urllib.parse import urlencode, urlsplit
+from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -114,6 +116,101 @@ def test_create_update_and_cancel_room_visible_via_both_clients(client: TestClie
     assert not cancelled.json()["capabilities"]["edit_settings"]
     assert client.get(ROOMS, params={"scope": "active"}).json() == []
     assert [r["id"] for r in client.get(ROOMS, params={"scope": "history"}).json()] == [room["id"]]
+
+
+def test_concurrent_creation_retries_reuse_room_and_gift_ids(client: TestClient) -> None:
+    owner = bot_auth(client)
+    outsider = bot_auth(client)
+    keyed = {**owner, "Idempotency-Key": str(uuid4())}
+    room_body = {"name": "Retry", "participates": True, "settings": RULES}
+
+    def create_room(_: int) -> str:
+        response = client.post(ROOMS, headers=keyed, json=room_body)
+        assert response.status_code == 201
+        return str(response.json()["id"])
+
+    with ThreadPoolExecutor(max_workers=4) as executor:
+        (room_id,) = set(executor.map(create_room, range(4)))
+    assert [room["id"] for room in client.get(ROOMS, headers=owner).json()] == [room_id]
+    assert (
+        client.post(ROOMS, headers=keyed, json={**room_body, "name": "Changed"}).json()["code"]
+        == "idempotency_conflict"
+    )
+    independently_created = client.post(ROOMS, headers={**keyed, **outsider}, json=room_body)
+    assert independently_created.status_code == 201
+    assert independently_created.json()["id"] != room_id
+
+    room = f"{ROOMS}/{room_id}"
+    items = f"{room}/wishlist/items"
+    assert (
+        client.post(
+            items, headers=keyed, json={"title": "Gift", "media_ids": [str(uuid4())]}
+        ).status_code
+        == 404
+    )
+
+    def add_gift(_: int) -> str:
+        response = client.post(items, headers=keyed, json={"title": "Gift"})
+        assert response.status_code == 201
+        return str(response.json()["id"])
+
+    with ThreadPoolExecutor(max_workers=4) as executor:
+        (item_id,) = set(executor.map(add_gift, range(4)))
+    wishlist = client.get(f"{room}/wishlist/me", headers=owner).json()
+    assert [item["id"] for item in wishlist["items"]] == [item_id]
+    conflict = client.post(items, headers=keyed, json={"title": "Changed"})
+    assert conflict.status_code == 409
+    assert conflict.json()["code"] == "idempotency_conflict"
+    assert (
+        client.post(items, headers={**keyed, **outsider}, json={"title": "Gift"}).status_code == 404
+    )
+
+    item_path = f"/api/v1/wishlist/items/{item_id}"
+    assert client.patch(item_path, headers=outsider, json={"title": "Stolen"}).status_code == 404
+    assert client.patch(item_path, headers=owner, json={"title": "Updated"}).status_code == 200
+    replay = client.post(items, headers=keyed, json={"title": "Gift"})
+    assert replay.status_code == 201
+    assert replay.json()["title"] == "Updated"
+    assert client.delete(item_path, headers=outsider).status_code == 404
+    assert client.delete(item_path, headers=owner).status_code == 204
+    assert client.post(items, headers=keyed, json={"title": "Gift"}).status_code == 404
+    assert client.get(f"{room}/wishlist/me", headers=owner).json()["items"] == []
+
+
+def test_outsider_cannot_read_or_change_room_resources_by_id(client: TestClient) -> None:
+    owner, outsider = bot_auth(client), bot_auth(client)
+    created = client.post(
+        ROOMS, headers=owner, json={"name": "Private", "participates": True, "settings": RULES}
+    ).json()
+    room = f"{ROOMS}/{created['id']}"
+    member = created["my_membership"]["id"]
+    for method, suffix, body in (
+        ("GET", "", None),
+        ("GET", "/members", None),
+        ("GET", "/stats", None),
+        ("GET", "/invitation", None),
+        ("GET", "/assignment/me", None),
+        ("GET", "/assignment/recipient", None),
+        ("GET", "/wishlist/me", None),
+        ("PATCH", "", {"name": "Intruder"}),
+        ("PATCH", "/participation", {"participates": False}),
+        ("PATCH", "/wishlist/me", {"comment": "Intruder"}),
+        ("PUT", f"/admins/{member}", None),
+        ("DELETE", f"/admins/{member}", None),
+        ("DELETE", f"/members/{member}", None),
+        ("DELETE", "/invitation", None),
+        ("PUT", "/assignment/gift-ready", {"ready": True}),
+        ("POST", "/invitation/rotate", None),
+        ("POST", "/assignment/reveal", None),
+        ("POST", "/draw", None),
+        ("POST", "/complete", None),
+        ("POST", "/cancel", None),
+        ("POST", "/leave", None),
+        ("POST", "/reminders", None),
+    ):
+        response = client.request(method, room + suffix, headers=outsider, json=body)
+        assert response.status_code == 404, (method, suffix, response.json())
+    assert client.get(room, headers=owner).json() == created
 
 
 def test_invitation_rotation_and_revocation_and_admin_transfer(client: TestClient) -> None:

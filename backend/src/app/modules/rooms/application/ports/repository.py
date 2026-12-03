@@ -13,7 +13,9 @@ class RoomsRepository(ABC):
     async def system_stats(self, actor_id: UUID, admin_ids: tuple[str, ...]) -> SystemStats: ...
 
     @abstractmethod
-    async def get(self, room_id: UUID, *, lock: bool = False) -> Room: ...
+    async def get(
+        self, room_id: UUID, *, lock: bool = False, member_user_id: UUID | None = None
+    ) -> Room: ...
 
     @abstractmethod
     async def list_for_user(

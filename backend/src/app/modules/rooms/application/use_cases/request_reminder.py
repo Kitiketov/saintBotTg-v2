@@ -15,7 +15,7 @@ class RequestReminder:
 
     async def execute(self, actor_id: UUID, room_id: UUID) -> None:
         async with self.uow:
-            room = await self.uow.rooms.get(room_id, lock=True)
+            room = await self.uow.rooms.get(room_id, lock=True, member_user_id=actor_id)
             admin = room.require_admin(actor_id)
             if not room.can_send_reminder(admin):
                 raise RoomConflict("room_not_active", "Only active rooms can send reminders")

@@ -2,7 +2,9 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+from starlette.exceptions import HTTPException
 
+from app.core.idempotency import IdempotencyConflict
 from app.modules.auth.application.errors import AuthUnavailable, InvalidCredentials
 from app.modules.media.domain.errors import (
     ImageTooLarge,
@@ -31,6 +33,11 @@ class ValidationErrorBody(BaseModel):
     detail: list[dict[str, object]]
 
 
+class RequestBodyTooLarge(HTTPException):
+    def __init__(self) -> None:
+        super().__init__(413)
+
+
 class ApiError(Exception):
     def __init__(
         self, status: int, code: str, message: str, headers: dict[str, str] | None = None
@@ -54,9 +61,21 @@ def register_error_handlers(app: FastAPI) -> None:
     async def publication_not_found(request: Request, exc: PublicationNotFound) -> JSONResponse:
         return await api_error(request, ApiError(404, "publication_not_found", "Draft not found"))
 
+    @app.exception_handler(RequestBodyTooLarge)
+    async def body_too_large(request: Request, exc: RequestBodyTooLarge) -> JSONResponse:
+        return await api_error(
+            request, ApiError(413, "request_too_large", "Request body exceeds 256 KiB")
+        )
+
     @app.exception_handler(PublicationConflict)
     async def publication_conflict(request: Request, exc: PublicationConflict) -> JSONResponse:
         return await api_error(request, ApiError(409, "publication_conflict", "Draft changed"))
+
+    @app.exception_handler(IdempotencyConflict)
+    async def idempotency_conflict(request: Request, exc: IdempotencyConflict) -> JSONResponse:
+        return await api_error(
+            request, ApiError(409, "idempotency_conflict", "Key was used with a different request")
+        )
 
     @app.exception_handler(InvalidCredentials)
     async def invalid_credentials(request: Request, exc: InvalidCredentials) -> JSONResponse:

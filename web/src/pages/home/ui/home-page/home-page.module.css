@@ -1,0 +1,85 @@
+.flow {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  display: flex;
+  min-height: var(--app-viewport-height, 100dvh);
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  padding: calc(24px + var(--app-safe-top, env(safe-area-inset-top, 0px)))
+    calc(var(--screen-gutter) + var(--app-safe-right, env(safe-area-inset-right, 0px)))
+    calc(72px + var(--app-safe-bottom, env(safe-area-inset-bottom, 0px)))
+    calc(var(--screen-gutter) + var(--app-safe-left, env(safe-area-inset-left, 0px)));
+}
+
+.hero,
+.winter {
+  position: relative;
+  container-type: inline-size;
+  flex: none;
+  margin: 0;
+}
+
+.hero {
+  aspect-ratio: 394 / 284;
+}
+
+.hero img,
+.winter img {
+  display: block;
+}
+
+.logo {
+  position: absolute;
+  top: 0;
+  left: calc(12 / 394 * 100%);
+  width: calc(249 / 394 * 100%);
+  height: calc(154 / 394 * 100cqw);
+  object-fit: cover;
+}
+
+.garland {
+  position: absolute;
+  top: calc(-9 / 394 * 100cqw);
+  left: calc(-16 / 394 * 100%);
+  width: calc(426 / 394 * 100%);
+  height: auto;
+}
+
+.winter {
+  aspect-ratio: 394 / 142;
+  overflow: clip;
+}
+
+.gifts,
+.winterStar,
+.goldStar {
+  position: absolute;
+  height: auto;
+}
+
+.gifts {
+  top: calc(-58.83 / 394 * 100cqw);
+  left: calc(7 / 394 * 100%);
+  width: calc(380 / 394 * 100%);
+  height: calc(257.53 / 394 * 100cqw);
+  object-fit: contain;
+}
+
+.winterStar {
+  top: calc(5 / 394 * 100cqw);
+  left: calc(35 / 394 * 100%);
+  width: calc(21 / 394 * 100%);
+}
+
+.goldStar {
+  top: calc(12 / 394 * 100cqw);
+  left: calc(343.88 / 394 * 100%);
+  width: calc(15.12 / 394 * 100%);
+}
+
+.actions {
+  display: grid;
+  gap: 10px;
+}

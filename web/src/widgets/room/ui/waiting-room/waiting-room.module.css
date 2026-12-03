@@ -1,0 +1,51 @@
+.waitingArt {
+  position: relative;
+  flex: none;
+  overflow: clip;
+}
+
+.waitingArt {
+  aspect-ratio: 394 / 220;
+}
+
+.waitingArt img {
+  position: absolute;
+}
+
+.bird {
+  top: -14.905%;
+  left: 0.069%;
+  width: 96.642%;
+  height: 128.612%;
+  object-fit: contain;
+}
+
+.birdStar {
+  top: 6.364%;
+  left: 5.076%;
+  width: 6.599%;
+}
+
+.birdGold {
+  top: 68%;
+  left: 90.741%;
+  width: 6.213%;
+}
+
+.waiting {
+  display: grid;
+  gap: 8px;
+  padding: 20px;
+}
+
+.waiting h2 {
+  font: 700 24px/29px var(--font-body);
+}
+
+.waiting p {
+  color: var(--color-muted-pine);
+}
+
+.waiting p {
+  translate: 0 1px;
+}

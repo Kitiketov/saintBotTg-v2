@@ -11,6 +11,10 @@ from app.core.config import Settings
 from app.core.logging import configure_logging
 from app.di import AppContainer
 from app.infrastructure.observability.metrics import Metrics
+from app.modules.auth.application.use_cases.cleanup_sessions import (
+    SESSION_CLEANUP_BATCH_SIZE,
+    CleanupSessions,
+)
 from app.modules.media.application.use_cases.cleanup_media import CleanupMedia
 from app.modules.media.domain.errors import StorageUnavailable
 from app.modules.notifications.application.ports.jobs import JobsUnitOfWork
@@ -18,6 +22,16 @@ from app.modules.notifications.application.use_cases.deliver_notification import
 from app.modules.notifications.infrastructure.channels.telegram import TelegramSender
 
 logger = logging.getLogger(__name__)
+
+
+async def clean_sessions(container: AppContainer) -> None:
+    while True:
+        try:
+            if await container.get(CleanupSessions).execute() == SESSION_CLEANUP_BATCH_SIZE:
+                continue
+        except (SQLAlchemyError, OSError):
+            logger.warning("session_cleanup_database_failed")
+        await asyncio.sleep(60)
 
 
 async def clean_media(container: AppContainer) -> None:
@@ -65,6 +79,7 @@ async def run(settings: Settings) -> None:
         await web.TCPSite(runner, "0.0.0.0", 8001).start()
         logger.info("worker_started")
         async with asyncio.TaskGroup() as group:
+            group.create_task(clean_sessions(container))
             if settings.s3_bucket is not None:
                 group.create_task(clean_media(container))
             if settings.telegram_bot_token is not None:
@@ -84,8 +99,6 @@ async def run(settings: Settings) -> None:
 def main() -> None:
     settings = Settings()
     configure_logging(settings.log_level)
-    if settings.s3_bucket is None and settings.telegram_bot_token is None:
-        raise SystemExit("Set SANTA_S3_BUCKET or SANTA_TELEGRAM_BOT_TOKEN")
     asyncio.run(run(settings))
 
 

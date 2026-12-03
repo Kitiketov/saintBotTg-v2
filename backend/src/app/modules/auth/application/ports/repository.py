@@ -20,10 +20,19 @@ class AuthRepository(ABC):
 
     @abstractmethod
     async def find_session(
-        self, token_hash: str, kind: SessionKind, now: datetime
+        self,
+        token_hash: str,
+        kind: SessionKind,
+        now: datetime,
+        *,
+        telegram_subject: str | None = None,
     ) -> AuthenticatedSession | None:
         """Find an active session of the expected kind."""
 
     @abstractmethod
     async def revoke_session(self, session_id: UUID, now: datetime) -> None:
         """Revoke an authenticated session."""
+
+    @abstractmethod
+    async def remove_inactive_sessions(self, now: datetime, limit: int) -> int:
+        """Remove at most limit expired or revoked sessions."""

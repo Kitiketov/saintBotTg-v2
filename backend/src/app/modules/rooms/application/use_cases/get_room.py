@@ -10,6 +10,6 @@ class GetRoom:
 
     async def execute(self, actor_id: UUID, room_id: UUID) -> Room:
         async with self.uow:
-            room = await self.uow.rooms.get(room_id)
+            room = await self.uow.rooms.get(room_id, member_user_id=actor_id)
             room.require_member(actor_id)
             return room

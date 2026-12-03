@@ -1,0 +1,57 @@
+.navigation {
+  display: flex;
+  min-height: 44px;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.headerActions {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+
+.back {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.back,
+.help {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-paper);
+  cursor: pointer;
+}
+
+.back {
+  gap: 8px;
+  text-align: left;
+  font: 700 18px/1.2 var(--font-body);
+}
+
+.back span {
+  translate: 0 1px;
+}
+
+.help {
+  flex: none;
+  width: 44px;
+  justify-content: center;
+}
+
+.back img,
+.help img {
+  flex: none;
+}
+
+.back:focus-visible,
+.help:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}

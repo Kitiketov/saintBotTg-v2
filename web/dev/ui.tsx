@@ -1,13 +1,20 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-
-import { ActionButton, CodeInput, CountdownBanner, CountdownDigit, Field, NextButton, Switch, TextArea } from '../src/shared/ui';
+import '../src/shared/styles/fonts.css';
+import '../src/shared/styles/tokens.css';
 import type { ActionVariant } from '../src/shared/ui';
+import {
+  ActionButton,
+  CodeInput,
+  CountdownBanner,
+  CountdownDigit,
+  Field,
+  NextButton,
+  Switch,
+  TextArea,
+} from '../src/shared/ui';
 import { IconGallery } from './icon-gallery';
 import { demoInvitationCodeLength, demoJoinCode } from './room-data';
-
-import '../src/shared/ui/fonts.css';
-import '../src/shared/ui/tokens.css';
 import './ui.css';
 
 const actions: Record<ActionVariant, string> = {
@@ -57,19 +64,30 @@ function Catalog() {
       </section>
       <section>
         <h2 id="buttons">Кнопки</h2>
-        <p className="button-guide">Приглушённые кнопки недоступны. Наведи мышь на обычную кнопку, затем нажми её, чтобы увидеть подтверждение.</p>
+        <p className="button-guide">
+          Приглушённые кнопки недоступны. Наведи мышь на обычную кнопку, затем нажми её, чтобы
+          увидеть подтверждение.
+        </p>
         {(Object.entries(actions) as [ActionVariant, string][]).map(([variant, label]) => (
           <div className="examples" key={variant}>
-            <ActionButton variant={variant} onClick={() => previewPress(label)}>{label}</ActionButton>
-            <ActionButton variant={variant} disabled>{label}</ActionButton>
+            <ActionButton variant={variant} onClick={() => previewPress(label)}>
+              {label}
+            </ActionButton>
+            <ActionButton variant={variant} disabled>
+              {label}
+            </ActionButton>
           </div>
         ))}
         <div className="examples">
-          <NextButton onClick={() => previewPress("Далее →")} />
+          <NextButton onClick={() => previewPress('Далее →')} />
           <NextButton disabled />
         </div>
         <p className="button-preview-status" role="status">
-          {press && <>«{press.label}» · нажатий: {press.count}</>}
+          {press && (
+            <>
+              «{press.label}» · нажатий: {press.count}
+            </>
+          )}
         </p>
       </section>
       <section id="switch" aria-labelledby="switch-title">
@@ -81,19 +99,38 @@ function Catalog() {
             checked={participates}
             onChange={setParticipates}
           />
-          <Switch label="Участвую в жеребьёвке" checked={includedInDraw} onChange={setIncludedInDraw} />
+          <Switch
+            label="Участвую в жеребьёвке"
+            checked={includedInDraw}
+            onChange={setIncludedInDraw}
+          />
         </div>
       </section>
       <section>
         <h2>Поля</h2>
-        <label>Текст <Field defaultValue="Друзья_2027" /></label>
-        <label>Сумма <Field variant="amount" inputMode="decimal" placeholder="от 500 ₽" /></label>
-        <label>Дата <Field variant="date" defaultValue="2027-12-31" /></label>
-        <label>Комментарий <TextArea placeholder="Напиши пожелание…" /></label>
-        <label>Недоступное поле <Field defaultValue="Друзья_2027" disabled /></label>
+        <label>
+          Текст <Field defaultValue="Друзья_2027" />
+        </label>
+        <label>
+          Сумма <Field variant="amount" inputMode="decimal" placeholder="от 500 ₽" />
+        </label>
+        <label>
+          Дата <Field variant="date" defaultValue="2027-12-31" />
+        </label>
+        <label>
+          Комментарий <TextArea placeholder="Напиши пожелание…" />
+        </label>
+        <label>
+          Недоступное поле <Field defaultValue="Друзья_2027" disabled />
+        </label>
         <div className="code-example">
           <label htmlFor="example-room-code">Код комнаты</label>
-          <CodeInput id="example-room-code" length={demoInvitationCodeLength} value={roomCode} onValueChange={setRoomCode} />
+          <CodeInput
+            id="example-room-code"
+            length={demoInvitationCodeLength}
+            value={roomCode}
+            onValueChange={setRoomCode}
+          />
         </div>
       </section>
       <IconGallery />
@@ -120,4 +157,6 @@ function Catalog() {
 }
 
 const root = document.getElementById('catalog');
-if (root) createRoot(root).render(<Catalog />);
+if (root) {
+  createRoot(root).render(<Catalog />);
+}

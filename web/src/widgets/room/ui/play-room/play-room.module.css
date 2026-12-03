@@ -1,0 +1,128 @@
+.roomFlow {
+  gap: 8px;
+}
+
+.card {
+  display: grid;
+  padding: 20px;
+  gap: 10px;
+}
+
+.card > dl {
+  padding: 0;
+}
+
+.card .menu {
+  padding: 0;
+}
+
+.card[data-registration='true'] .menu button {
+  min-height: 65px;
+}
+
+.card[data-registration='true'] .menu {
+  margin-block: -5px -8px;
+}
+
+.card[data-observer='true'] .menu button {
+  min-height: 56px;
+}
+
+.card[data-observer='true'] .menu {
+  margin-top: -3px;
+}
+
+.card[data-assignment='true'] {
+  padding-bottom: 16px;
+}
+
+.card[data-assignment='true'] .menu {
+  margin-block: 3px -10px;
+}
+
+.progress,
+.recipientState {
+  display: grid;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgb(0 75 59 / 18%);
+}
+
+.recipientState {
+  gap: 6px;
+  padding-bottom: 16px;
+  border-bottom: 0;
+}
+
+.progress h2 {
+  font: 700 24px/29px var(--font-body);
+}
+
+.recipientState h2 {
+  font: 700 27px/33px var(--font-body);
+}
+
+.progress strong {
+  font: 700 18px/22px var(--font-body);
+}
+
+.progress p,
+.recipientState p {
+  color: var(--color-muted-pine);
+}
+
+.progress progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  appearance: none;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: rgb(0 75 59 / 16%);
+}
+
+.progress progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+.progress progress::-webkit-progress-value {
+  border-radius: var(--radius-pill);
+  background: var(--color-pine);
+}
+
+.progress progress::-moz-progress-bar {
+  border-radius: var(--radius-pill);
+  background: var(--color-pine);
+}
+
+button.shortPrimary,
+button.reminder,
+button.ready {
+  min-height: 52px;
+}
+
+button.shortPrimary {
+  min-height: 56px;
+}
+
+button.reminder,
+button.ready {
+  font-size: 20px;
+}
+
+.reminder > span,
+.ready > span {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+button.ready {
+  border: 1.2px solid var(--color-pine);
+  border-radius: 16px;
+}
+
+button.ready[aria-pressed='true'] {
+  background-color: rgb(0 75 59 / 13%);
+}
