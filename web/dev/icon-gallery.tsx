@@ -18,7 +18,7 @@ import help from '../src/shared/assets/room/help.svg';
 import memberActions from '../src/shared/assets/room/member-actions.svg';
 import people from '../src/shared/assets/room/people-24.svg';
 import rowArrow from '../src/shared/assets/rooms/row-arrow.svg';
-import { ExchangeOptionArt } from '../src/pages/create-room/rules';
+import { ExchangeOptionArt } from '../src/features/room-setup';
 import { exchangeTypeLabels } from '../src/shared/lib/room-format';
 
 const icons: {

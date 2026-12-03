@@ -1,3 +1,5 @@
+import { useEffect, useEffectEvent } from 'react';
+
 type BackButton = {
   show(): void;
   hide(): void;
@@ -78,6 +80,20 @@ export function bindTelegramBack(handler?: () => void) {
     button.offClick(handler);
     button.hide();
   };
+}
+
+export function useTelegramBack(back: () => void) {
+  const onBack = useEffectEvent(() => {
+    const dialogs = document.querySelectorAll<HTMLDialogElement>('dialog[open]');
+    const dialog = dialogs[dialogs.length - 1];
+    if (!dialog) {
+      back();
+      return;
+    }
+    if (typeof dialog.requestClose === 'function') dialog.requestClose();
+    else if (dialog.dispatchEvent(new Event('cancel', { cancelable: true }))) dialog.close();
+  });
+  useEffect(() => bindTelegramBack(() => onBack()), []);
 }
 
 export const shareUrl = navigator.share

@@ -4,7 +4,7 @@ import back from '../../shared/assets/controls/back.svg';
 import help from '../../shared/assets/room/help.svg';
 import invite from '../../shared/assets/room/invite.svg';
 import settings from '../../shared/assets/room/settings.svg';
-import { ArtScreen } from '../../shared/ui';
+import { ArtScreen, dialogTrigger } from '../../shared/ui';
 import styles from './room.module.css';
 
 export function RoomLayout({ backLabel, onBack, onHelp, onInvite, onSettings, children, compact, className, upperThreadArt }: PropsWithChildren<{
@@ -29,7 +29,7 @@ export function RoomLayout({ backLabel, onBack, onHelp, onInvite, onSettings, ch
               {onInvite && <button type="button" className={styles.help} onClick={onInvite} aria-label="Приглашение"><img src={invite} alt="" /></button>}
               {onSettings && <button type="button" className={styles.help} onClick={onSettings} aria-label="Настройки комнаты"><img src={settings} alt="" /></button>}
               {onHelp && (
-                <button type="button" className={styles.help} onClick={onHelp} aria-label="Правила игры" aria-haspopup="dialog">
+                <button type="button" className={styles.help} onClick={dialogTrigger(onHelp)} aria-label="Правила игры" aria-haspopup="dialog">
                   <img src={help} alt="" />
                 </button>
               )}

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 
 import type { components } from '../../shared/api';
+import { dialogTrigger } from '../../shared/ui';
 import styles from './room.module.css';
 
 type Item = components['schemas']['WishlistItem'];
@@ -56,7 +57,7 @@ export function GiftCard({ item, onEdit }: { item: Item; onEdit?: (item: Item) =
         {link && (
           <a className={styles.itemLink} href={link} target="_blank" rel="noopener noreferrer">Открыть ссылку</a>
         )}
-        {onEdit && <button type="button" onClick={() => onEdit(item)} aria-haspopup="dialog" aria-label={`Редактировать «${title}»`}>Редактировать</button>}
+        {onEdit && <button type="button" onClick={dialogTrigger(() => onEdit(item))} aria-haspopup="dialog" aria-label={`Редактировать «${title}»`}>Редактировать</button>}
       </div>}
     </article>
   );

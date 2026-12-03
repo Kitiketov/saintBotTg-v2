@@ -4,7 +4,7 @@ import type { components } from '../../shared/api';
 import gifts from '../../shared/assets/home/winter-gifts.png';
 import goldStar from '../../shared/assets/room/wishes-gold.svg';
 import star from '../../shared/assets/room/wishes-star.svg';
-import { ActionButton, DisplayTitle, TextArea } from '../../shared/ui';
+import { ActionButton, DisplayTitle, TextArea, dialogTrigger } from '../../shared/ui';
 import { GiftCard } from './gift-card';
 import { RoomLayout } from './screen-layout';
 import styles from './room.module.css';
@@ -12,7 +12,7 @@ import styles from './room.module.css';
 type Wishlist = components['schemas']['Wishlist'];
 type Item = components['schemas']['WishlistItem'];
 
-export function WishlistScreen({ roomName, items, comment, onCommentChange, onSave, onAdd, onEdit, onBack }: {
+export function WishlistScreen({ roomName, items, comment, onCommentChange, onSave, onAdd, onEdit, onBack, pending = false }: {
   roomName: string;
   items: Wishlist['items'];
   comment: string;
@@ -21,10 +21,11 @@ export function WishlistScreen({ roomName, items, comment, onCommentChange, onSa
   onAdd: () => void;
   onEdit: (item: Item) => void;
   onBack: () => void;
+  pending?: boolean;
 }) {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    onSave({ comment: comment || null });
+    if (!pending) onSave({ comment: comment || null });
   }
 
   return (
@@ -35,12 +36,13 @@ export function WishlistScreen({ roomName, items, comment, onCommentChange, onSa
         <img className={styles.wishesStar} src={star} alt="" />
         <img className={styles.wishesGold} src={goldStar} alt="" />
       </div>
-      <form className={`${styles.paper} ${styles.wishlist}`} onSubmit={submit}>
+      <form className={`${styles.paper} ${styles.wishlist}`} onSubmit={submit} aria-busy={pending}>
         <div className={styles.comment}>
           <label htmlFor="wishlist-comment">Комментарий для Санты</label>
           <TextArea
             id="wishlist-comment"
             value={comment}
+            disabled={pending}
             onChange={(event) => onCommentChange(event.target.value)}
             placeholder="Напиши пожелание…"
           />
@@ -48,10 +50,10 @@ export function WishlistScreen({ roomName, items, comment, onCommentChange, onSa
         <section className={styles.items}>
           <h2>Желаемые подарки</h2>
           <p>Добавь конкретные подарки, если уже есть идеи.</p>
-          {items.map((item) => <GiftCard key={item.id} item={item} onEdit={onEdit} />)}
-          <ActionButton variant="addGift" className={styles.addGift} onClick={onAdd} aria-haspopup="dialog">Добавить подарок</ActionButton>
+          {items.map((item) => <GiftCard key={item.id} item={item} onEdit={pending ? undefined : onEdit} />)}
+          <ActionButton variant="addGift" className={styles.addGift} onClick={dialogTrigger(onAdd)} disabled={pending} aria-haspopup="dialog">Добавить подарок</ActionButton>
         </section>
-        <ActionButton type="submit">Сохранить</ActionButton>
+        <ActionButton type="submit" disabled={pending}>{pending ? 'Подожди…' : 'Сохранить'}</ActionButton>
       </form>
     </RoomLayout>
   );

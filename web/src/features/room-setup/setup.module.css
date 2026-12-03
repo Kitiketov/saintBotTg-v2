@@ -1,0 +1,233 @@
+.card {
+  display: grid;
+  min-width: 0;
+  gap: 20px;
+  padding: 24px 20px;
+  border-radius: 28px;
+  background: var(--color-paper);
+  color: var(--color-pine);
+  font: 700 20px/25px var(--font-body);
+}
+
+.ruleGroup {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+}
+
+.hint,
+.error,
+.ruleHeading p {
+  margin: 0;
+  color: var(--color-muted-pine);
+  font: 500 14px/18px var(--font-body);
+}
+
+.error {
+  color: var(--color-action-red);
+}
+
+.choice input,
+.dateFace input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.choice:has(:focus-visible),
+.dateFace:focus-within,
+.budgets label:focus-within {
+  outline: 2px solid var(--color-pine);
+  outline-offset: 2px;
+}
+
+.rulesCard {
+  gap: 12px;
+  padding-block: 18px;
+}
+
+.ruleHeading {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.ruleHeading img {
+  flex: none;
+}
+
+.ruleHeading > div {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.ruleHeading h2 {
+  margin: 0;
+  font: inherit;
+}
+
+.budgets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.budgets label,
+.dateFace {
+  box-sizing: border-box;
+  display: flex;
+  min-width: 0;
+  min-height: 45px;
+  gap: 4px;
+  align-items: center;
+  padding-inline: 17px;
+  border: 1px solid var(--color-pine);
+  border-radius: 12px;
+  font-size: 18px;
+}
+
+.budgets input {
+  field-sizing: content;
+  min-width: 1ch;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.dateFace {
+  position: relative;
+  justify-content: space-between;
+  padding-inline: 20px 16px;
+  border-radius: var(--radius-input);
+}
+
+.dateFace input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  cursor: pointer;
+}
+
+.choice {
+  position: relative;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 18px;
+  gap: 8px;
+  align-items: center;
+  padding: 7px 10px;
+  border: 1px solid #d8c58b;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.choice[data-selected='true'] {
+  border-color: var(--color-pine);
+  background: #e8ddbb;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .choice:hover {
+    background-image: linear-gradient(rgb(0 75 59 / 12%), rgb(0 75 59 / 12%));
+  }
+}
+
+.choice strong,
+.choice small {
+  display: block;
+}
+
+.choice strong {
+  font: 700 14px/18px var(--font-body);
+}
+
+.choice small {
+  margin-top: 2px;
+  font: 500 11px/14px var(--font-body);
+}
+
+.choiceArt {
+  position: relative;
+  width: 32px;
+  height: 32px;
+}
+
+.choiceArt img {
+  position: absolute;
+}
+
+.choiceArt img:nth-child(1) { left: 0; top: 2.55px; }
+.choiceArt img:nth-child(2) { left: 15.23px; top: 19.63px; }
+.choiceArt img:nth-child(3) { left: 17.50px; top: 15.33px; }
+.choiceArt img.letter { left: 1.78px; top: 1.78px; }
+
+.inviteCard {
+  gap: 16px;
+  padding: 20px;
+}
+
+.ticketSlot {
+  display: grid;
+  min-height: 82px;
+  justify-items: center;
+}
+
+.ticket {
+  position: relative;
+  container-type: inline-size;
+  display: grid;
+  width: min(282.36px, 100%);
+  aspect-ratio: 282.36 / 74.88;
+  align-self: start;
+  align-items: center;
+  text-align: center;
+}
+
+.ticketArt {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+}
+
+.ticketStarLeft,
+.ticketStarRight {
+  position: absolute;
+  top: 32.37%;
+  width: 9.07%;
+}
+
+.ticketStarLeft { left: 6.91%; }
+.ticketStarRight { right: 6.91%; }
+
+.ticket code {
+  position: relative;
+  margin-inline: 18%;
+  font: 800 min(24.18px, 8.56cqw)/1.2 var(--font-body);
+  overflow-wrap: anywhere;
+}
+
+.separator {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  color: var(--color-muted-pine);
+  font: 500 13px/16px var(--font-body);
+}
+
+.separator::before,
+.separator::after {
+  height: 1px;
+  flex: 1;
+  background: #d8c58b;
+  content: '';
+}

@@ -1,4 +1,4 @@
-import envelope from '../../shared/assets/create-room/envelope.png';
+import envelope from '../../shared/assets/season/paper-envelope.png';
 import envelopeBerries from '../../shared/assets/create-room/envelope-berries.svg';
 import envelopeGold from '../../shared/assets/create-room/envelope-gold.svg';
 import envelopeLeaves from '../../shared/assets/create-room/envelope-leaves.svg';
@@ -6,7 +6,7 @@ import envelopeStar from '../../shared/assets/create-room/envelope-star.svg';
 import bird from '../../shared/assets/create-room/invite-bird.png';
 import inviteGold from '../../shared/assets/create-room/invite-gold.svg';
 import inviteStar from '../../shared/assets/create-room/invite-star.svg';
-import gift from '../../shared/assets/create-room/rules-gift.png';
+import gift from '../../shared/assets/season/paper-gift.png';
 import giftBerries from '../../shared/assets/create-room/rules-berries.svg';
 import giftGold from '../../shared/assets/create-room/rules-gold.svg';
 import giftLeaves from '../../shared/assets/create-room/rules-leaves.svg';

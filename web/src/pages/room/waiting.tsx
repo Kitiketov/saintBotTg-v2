@@ -11,7 +11,7 @@ import gift from '../../shared/assets/room/gift-32.svg';
 import people from '../../shared/assets/room/people-24.svg';
 import goldStar from '../../shared/assets/rooms/gold-star.svg';
 import { exchangeTypeLabels, formatBudget, formatExchangeDate } from '../../shared/lib/room-format';
-import { ActionButton } from '../../shared/ui';
+import { ActionButton, dialogTrigger } from '../../shared/ui';
 import { GameRulesSheet } from './game-rules';
 import { RoomLayout } from './screen-layout';
 import styles from './room.module.css';
@@ -111,7 +111,7 @@ export function WaitingRoomScreen({ room, onBack, onWishes, onMembers, onLeave, 
         </div>
       </div>
       {onLeave && (
-        <ActionButton variant="text" className={styles.leave} onClick={onLeave}>Покинуть комнату</ActionButton>
+        <ActionButton variant="text" className={styles.leave} onClick={dialogTrigger(onLeave)} aria-haspopup="dialog">Покинуть комнату</ActionButton>
       )}
       {showRules && <GameRulesSheet onClose={() => setShowRules(false)} />}
     </RoomLayout>

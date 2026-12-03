@@ -6,7 +6,7 @@ import people from '../../shared/assets/room/people-24.svg';
 import ready from '../../shared/assets/room/ready.svg';
 import reminder from '../../shared/assets/room/reminder.svg';
 import { formatPlayerCount } from '../../shared/lib/room-format';
-import { ActionButton, ArtScreen, Switch } from '../../shared/ui';
+import { ActionButton, ArtScreen, Switch, dialogTrigger } from '../../shared/ui';
 import { GameRulesSheet } from './game-rules';
 import { GiftCard } from './gift-card';
 import { RoomArt } from './room-art';
@@ -99,7 +99,7 @@ export function PlayRoomScreen({ room, onBack, onInvite, onSettings, onParticipa
           <MenuItem label="Состав комнаты" icon={people} onClick={onMembers} />
           {capabilities.edit_wishlist && registering && <MenuItem label="Мои пожелания" icon={gift} onClick={onWishes} />}
         </div>
-        {capabilities.start_draw && <ActionButton onClick={onStart}>Начать жеребьёвку</ActionButton>}
+        {capabilities.start_draw && <ActionButton onClick={dialogTrigger(onStart)} aria-haspopup="dialog">Начать жеребьёвку</ActionButton>}
         {!ended && assignment && (capabilities.reveal_recipient || capabilities.mark_gift_ready) && (
           <ActionButton variant="text" className={styles.ready} aria-pressed={assignment.gift_ready}
             disabled={!capabilities.mark_gift_ready} onClick={() => onReady(!assignment.gift_ready)}>
@@ -110,8 +110,8 @@ export function PlayRoomScreen({ room, onBack, onInvite, onSettings, onParticipa
           <ActionButton className={styles.reminder} onClick={onReminder}><img src={reminder} alt="" /> Напомнить участникам</ActionButton>
         )}
       </section>
-      {onLeave && <ActionButton variant="text" className={roomStyles.leave} onClick={onLeave}>Покинуть комнату</ActionButton>}
-      {capabilities.complete_room && <ActionButton variant="text" className={roomStyles.leave} onClick={onComplete}>Завершить игру</ActionButton>}
+      {onLeave && <ActionButton variant="text" className={roomStyles.leave} onClick={dialogTrigger(onLeave)} aria-haspopup="dialog">Покинуть комнату</ActionButton>}
+      {capabilities.complete_room && <ActionButton variant="text" className={roomStyles.leave} onClick={dialogTrigger(onComplete)} aria-haspopup="dialog">Завершить игру</ActionButton>}
       {rules && <GameRulesSheet onClose={() => setRules(false)} />}
     </RoomLayout>
   );

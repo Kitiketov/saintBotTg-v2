@@ -1,12 +1,12 @@
 import { useState } from 'react';
 
-import { InvitationCard, RulesForm } from '../create-room';
-import type { RulesDraft } from '../create-room';
+import { InvitationCard, RulesForm } from '../../features/room-setup';
+import type { RulesDraft } from '../../features/room-setup';
 import type { components } from '../../shared/api';
-import inviteThread from '../../shared/assets/room/invite-thread.svg';
-import settingsThread from '../../shared/assets/room/settings-thread.svg';
+import inviteThread from '../../shared/assets/season/invitation-thread.svg';
+import settingsThread from '../../shared/assets/season/rules-thread.svg';
 import { MAX_ROOM_NAME_LENGTH } from '../../shared/lib/room-format';
-import { ActionButton, DisplayTitle, Field } from '../../shared/ui';
+import { ActionButton, DisplayTitle, Field, dialogTrigger } from '../../shared/ui';
 import { RoomArt } from './room-art';
 import { RoomLayout } from './screen-layout';
 import styles from './room-management.module.css';
@@ -25,11 +25,12 @@ function budgetInput(value: number | null) {
   return value == null ? '' : budgetFormat.format(value);
 }
 
-export function RoomSettingsScreen({ room, onBack, onSave, onCancel }: {
+export function RoomSettingsScreen({ room, onBack, onSave, onCancel, pending = false }: {
   room: Room;
   onBack: () => void;
   onSave: (request: components['schemas']['UpdateRoomRequest']) => void;
   onCancel?: () => void;
+  pending?: boolean;
 }) {
   const [name, setName] = useState(room.name);
   const [error, setError] = useState('');
@@ -45,7 +46,7 @@ export function RoomSettingsScreen({ room, onBack, onSave, onCancel }: {
       <DisplayTitle lines={['НАСТРОЙКИ', 'КОМНАТЫ']} caption="Измени параметры до жеребьёвки" captionSize="small" />
       <RoomArt scene="settings" />
       <RulesForm draft={draft} onChange={setDraft} error={error} onError={setError}
-        currency={room.settings.currency} pending={false} submitLabel="Сохранить"
+        currency={room.settings.currency} pending={pending} submitLabel={pending ? 'Подожди…' : 'Сохранить'}
         onNext={(settings) => {
           const nextName = name.trim();
           if (nextName === room.name) onSave({ settings });
@@ -54,11 +55,11 @@ export function RoomSettingsScreen({ room, onBack, onSave, onCancel }: {
         heading={(
           <label className={styles.name}>
             Название комнаты
-            <Field value={name} onChange={(event) => setName(event.target.value)} required maxLength={MAX_ROOM_NAME_LENGTH} pattern={'.*\\S.*'} />
+            <Field disabled={pending} value={name} onChange={(event) => setName(event.target.value)} required maxLength={MAX_ROOM_NAME_LENGTH} pattern={'.*\\S.*'} />
           </label>
         )}
       />
-      {onCancel && <ActionButton variant="text" className={roomStyles.leave} onClick={onCancel}>Отменить игру</ActionButton>}
+      {onCancel && <ActionButton variant="text" className={roomStyles.leave} onClick={dialogTrigger(onCancel)} aria-haspopup="dialog" disabled={pending}>Отменить игру</ActionButton>}
     </RoomLayout>
   );
 }
@@ -84,10 +85,10 @@ export function RoomInvitationScreen({ invitation, onBack, onCopy, onShare, onRo
             <ActionButton onClick={onBack}>В комнату</ActionButton>
           </section>
         )}
-        {onRotate && <ActionButton variant="text" className={roomStyles.leave} onClick={onRotate}>
+        {onRotate && <ActionButton variant="text" className={roomStyles.leave} onClick={dialogTrigger(onRotate)} aria-haspopup="dialog">
           {invitation ? 'Обновить код приглашения' : 'Создать приглашение'}
         </ActionButton>}
-        {invitation && onRevoke && <ActionButton variant="text" className={roomStyles.leave} onClick={onRevoke}>Отозвать приглашение</ActionButton>}
+        {invitation && onRevoke && <ActionButton variant="text" className={roomStyles.leave} onClick={dialogTrigger(onRevoke)} aria-haspopup="dialog">Отозвать приглашение</ActionButton>}
     </RoomLayout>
   );
 }

@@ -13,10 +13,22 @@ const room = {
   capabilities: { edit_wishlist: true, leave_room: true },
 };
 
+function deferred() {
+  let resolve!: () => void;
+  const promise = new Promise<void>((done) => { resolve = done; });
+  return { promise, resolve };
+}
+
 async function telegram(page: Page, startCode?: string) {
   const initData = startCode ? 'start_param=' + startCode + '&hash=test-fixture' : 'hash=test-fixture';
   await page.addInitScript((data) => {
-    Object.defineProperty(window, 'Telegram', { value: { WebApp: { initData: data } } });
+    const BackButton = {
+      show() {},
+      hide() {},
+      onClick(handler: () => void) { window.addEventListener('mock-telegram-back', handler); },
+      offClick(handler: () => void) { window.removeEventListener('mock-telegram-back', handler); },
+    };
+    Object.defineProperty(window, 'Telegram', { value: { WebApp: { initData: data, BackButton } } });
   }, initData);
   await page.route('**/api/v1/auth/telegram', async (route) => {
     expect(route.request().method()).toBe('POST');
@@ -342,4 +354,165 @@ test('replays a gift creation with the same key and uploaded photo after a lost 
   expect(keys).toEqual([keys[0], keys[0]]);
   expect(uploads).toBe(1);
   expect(deletions).toBe(0);
+});
+
+test('clears private room data on 401 and authenticates once before loading it again', async ({ page }) => {
+  await telegram(page);
+  let logins = 0;
+  const secondLogin = deferred();
+  await page.route('**/api/v1/auth/telegram', async (route) => {
+    expect(route.request().postDataJSON()).toEqual({ init_data: 'hash=test-fixture' });
+    logins++;
+    if (logins > 1) await secondLogin.promise;
+    await route.fulfill({ json: user });
+  });
+  await page.route('**/api/v1/rooms/' + roomId, (route) => route.fulfill({
+    json: { ...room, name: logins === 1 ? 'Прежняя комната' : 'Текущая комната' },
+  }));
+  await page.route('**/api/v1/rooms/' + roomId + '/wishlist/me', (route) => logins === 1
+    ? route.fulfill({ status: 401, json: { code: 'unauthenticated' } })
+    : route.fulfill({ json: { comment: 'Новый комментарий', items: [] } }));
+
+  await page.goto('/rooms/' + roomId);
+  const previousRoom = page.getByRole('heading', { name: 'Комната Прежняя комната' });
+  await expect(previousRoom).toBeVisible();
+  await page.getByRole('button', { name: /Пожелания/i }).click();
+  await expect(page.getByRole('status')).toContainText('Входим');
+  await expect(previousRoom).toHaveCount(0);
+  secondLogin.resolve();
+  await expect(page.getByLabel('Комментарий для Санты')).toHaveValue('Новый комментарий');
+  expect(logins).toBe(2);
+});
+
+test('requests history on demand and keeps launch data when navigating home', async ({ page }) => {
+  await telegram(page);
+  const scopes: string[] = [];
+  await page.route('**/api/v1/rooms?*', (route) => {
+    const scope = new URL(route.request().url()).searchParams.get('scope') ?? '';
+    scopes.push(scope);
+    return route.fulfill({ json: scope === 'active' ? [room] : [{ ...room, status: 'completed', name: 'Прошлая игра' }] });
+  });
+  await page.addInitScript(() => {
+    window.addEventListener('pageshow', () => { document.documentElement.dataset.sessionDocument = crypto.randomUUID(); });
+  });
+  await page.goto('/rooms');
+  await expect(page.getByText(room.name, { exact: true })).toBeVisible();
+  expect([...new Set(scopes)]).toEqual(['active']);
+  const add = page.getByRole('button', { name: 'Добавить' });
+  await add.click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event('mock-telegram-back')));
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(add).toBeFocused();
+  await expect(page).toHaveURL('/rooms');
+  await page.getByRole('tab', { name: 'История' }).click();
+  await expect(page.getByText('Прошлая игра', { exact: true })).toBeVisible();
+  expect([...new Set(scopes)]).toEqual(['active', 'history']);
+  const documentId = await page.locator('html').getAttribute('data-session-document');
+  expect(documentId).toBeTruthy();
+  await page.getByRole('link', { name: 'На главную' }).click();
+  await expect(page).toHaveURL('/');
+  await expect(page.locator('html')).toHaveAttribute('data-session-document', documentId!);
+});
+
+test('uploads two photos at a time and keeps their selected order', async ({ page }) => {
+  await telegram(page);
+  await page.route('**/api/v1/rooms/' + roomId, (route) => route.fulfill({ json: room }));
+  await page.route('**/api/v1/rooms/' + roomId + '/wishlist/me', (route) => route.fulfill({
+    json: { comment: null, items: [] },
+  }));
+  const release = deferred();
+  let uploads = 0;
+  let outstanding = 0;
+  let peak = 0;
+  await page.route('**/api/v1/media', async (route) => {
+    const filename = /filename="(\d)\.png"/.exec(route.request().postData() ?? '')?.[1];
+    expect(filename).toBeTruthy();
+    uploads++;
+    peak = Math.max(peak, ++outstanding);
+    await release.promise;
+    outstanding--;
+    await route.fulfill({ status: 201, json: {
+      id: '00000000-0000-4000-8000-00000000000' + filename,
+      url: '/synthetic-photo.png', mime_type: 'image/png', size_bytes: 68,
+    } });
+  });
+  await page.route('**/api/v1/rooms/' + roomId + '/wishlist/items', (route) => {
+    expect(route.request().postDataJSON().media_ids).toEqual([1, 2, 3].map((n) => '00000000-0000-4000-8000-00000000000' + n));
+    return route.fulfill({ status: 201, json: { id: roomId, title: 'Книга', media: [], position: 0 } });
+  });
+  await page.goto('/rooms/' + roomId + '?screen=wishlist');
+  await page.getByRole('button', { name: 'Добавить подарок' }).click();
+  const editor = page.getByRole('dialog');
+  await editor.getByRole('textbox', { name: /Название подарка/ }).fill('Книга');
+  const picker = editor.locator('input[type=file]');
+  await picker.setInputFiles({ name: 'wrong.gif', mimeType: 'image/gif', buffer: Buffer.from('placeholder') });
+  await expect(editor.getByRole('alert')).toContainText('JPEG, PNG или WebP');
+  await picker.setInputFiles({ name: 'large.png', mimeType: 'image/png', buffer: Buffer.alloc(8 * 1024 * 1024 + 1) });
+  await expect(editor.getByRole('alert')).toHaveText('Файл слишком большой.');
+  await picker.setInputFiles([1, 2, 3].map((n) => ({
+    name: n + '.png', mimeType: 'image/png', buffer: Buffer.from('placeholder'),
+  })));
+  await editor.getByRole('button', { name: 'Сохранить' }).click();
+  await expect.poll(() => uploads).toBe(2);
+  await expect(editor.getByRole('button', { name: 'Подожди…' })).toBeDisabled();
+  release.resolve();
+  await expect(editor).toBeHidden();
+  expect(peak).toBe(2);
+  expect(uploads).toBe(3);
+});
+
+test('paginates the room list and fetches invitations for visible registrations', async ({ page }) => {
+  await telegram(page);
+  const invitations: string[] = [];
+  const offsets: number[] = [];
+  const summary = (index: number) => ({
+    ...room, id: 'list-room-' + index, name: 'Комната ' + index,
+    my_membership: { ...room.my_membership, role: index === 1 || index === 30 ? 'admin' : 'member' },
+  });
+  await page.route('**/api/v1/rooms?*', (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    const offset = Number(params.get('offset'));
+    offsets.push(offset);
+    expect(params.get('limit')).toBe('30');
+    return route.fulfill({ json: offset ? [summary(31)] : Array.from({ length: 30 }, (_, i) => summary(i + 1)) });
+  });
+  await page.route('**/api/v1/rooms/*/invitation', (route) => {
+    const id = new URL(route.request().url()).pathname.split('/').at(-2) ?? '';
+    invitations.push(id);
+    return route.fulfill({ json: { code: 'A5EA7C2D', share_url: 'https://t.me/EnvironmentFixtureBot', expires_at: null } });
+  });
+  await page.goto('/rooms');
+  await expect(page.getByText('A5EA7C2D', { exact: false })).toBeVisible();
+  expect([...new Set(invitations)]).toEqual(['list-room-1']);
+  expect([...new Set(offsets)]).toEqual([0]);
+  await page.getByText('Комната 30', { exact: true }).scrollIntoViewIfNeeded();
+  await expect(page.getByText('Комната 31', { exact: true })).toBeVisible();
+  await expect.poll(() => [...new Set(invitations)]).toEqual(['list-room-1', 'list-room-30']);
+  expect([...new Set(offsets)]).toEqual([0, 30]);
+});
+
+test('refreshes current room data on return and retains an unsaved wish within the room', async ({ page }) => {
+  await telegram(page);
+  let name = room.name;
+  await page.route('**/api/v1/rooms/' + roomId, (route) => route.fulfill({ json: { ...room, name } }));
+  await page.route('**/api/v1/rooms/' + roomId + '/wishlist/me', (route) => route.fulfill({
+    json: { comment: 'Сохранённое пожелание', items: [] },
+  }));
+  await page.goto('/rooms/' + roomId);
+  await page.getByRole('button', { name: /Пожелания/i }).click();
+  const comment = page.getByLabel('Комментарий для Санты');
+  await comment.fill('Незавершённый черновик');
+  await page.getByRole('button', { name: room.name }).click();
+  name = 'Обновлённая комната';
+  await page.evaluate(() => {
+    let visibility = 'hidden';
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => visibility });
+    document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+    visibility = 'visible';
+    document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+  });
+  await expect(page.getByRole('heading', { name: 'Комната ' + name })).toBeVisible();
+  await page.getByRole('button', { name: /Пожелания/i }).click();
+  await expect(comment).toHaveValue('Незавершённый черновик');
 });

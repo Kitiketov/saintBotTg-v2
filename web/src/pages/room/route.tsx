@@ -2,20 +2,24 @@ import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 
-import {
-  DrawCelebration, GiftEditor, MembersScreen, PlayRoomScreen, RecipientScreen, RoomConfirmation,
-  RoomInvitationScreen, RoomSettingsScreen, WaitingRoomScreen, WishlistScreen,
-} from '../../pages/room';
-import { api, ApiError, apiData, apiMessage } from '../../shared/api';
+import { roomKeys, roomQueries, refreshRoomCache } from '../../entities/room';
+import { useRoomActions } from '../../features/room-play';
+import { saveWishlistComment, useGiftActions } from '../../features/wishlist';
+import { apiMessage } from '../../shared/api';
 import type { components } from '../../shared/api';
-import { copyUrl, shareUrl } from '../../shared/platform';
-import { ActionButton } from '../../shared/ui';
-import { Status, useTelegramBack } from './session';
+import { copyUrl, shareUrl, useTelegramBack } from '../../shared/platform';
+import { ActionButton, Status } from '../../shared/ui';
+import { GiftEditor } from './gift-editor';
+import { MembersScreen } from './members';
+import { DrawCelebration, PlayRoomScreen, RecipientScreen } from './play-room';
+import { RoomConfirmation } from './room-confirmation';
+import { RoomInvitationScreen, RoomSettingsScreen } from './room-management';
+import { WaitingRoomScreen } from './waiting';
+import { WishlistScreen } from './wishlist';
 
 type Schema = components['schemas'];
 type Page = 'main' | 'wishlist' | 'members' | 'settings' | 'invitation' | 'draw' | 'recipient';
 type Action = 'participation' | 'start' | 'complete' | 'cancel' | 'rotate' | 'revoke' | 'leave' | 'transfer';
-type GiftCreation = { key: string; body: Schema['WishlistItemRequest'] };
 
 export function RoomRoute() {
   const { id } = useParams();
@@ -27,12 +31,8 @@ function RoomController({ id }: { id: string }) {
   const navigate = useNavigate();
   const client = useQueryClient();
   const [params, setParams] = useSearchParams();
-  const path = { room_id: id };
-  const roomKey = ['room', id];
-  const invitationKey = ['invitation', id];
-  const wishlistKey = ['wishlist', id];
-  const memberKey = ['members', id];
-  const recipientKey = ['recipient', id];
+  const actions = useRoomActions(id);
+  const gifts = useGiftActions(id);
   const [action, setAction] = useState<Action>();
   const [draft, setDraft] = useState<string>();
   const [selectedGift, setSelectedGift] = useState<{ item?: Schema['WishlistItem'] }>();
@@ -40,12 +40,9 @@ function RoomController({ id }: { id: string }) {
   const [error, setError] = useState('');
   const busy = useRef(false);
   const giftBusy = useRef(false);
-  const giftCreations = useRef(new Map<string, GiftCreation>());
   const [pending, setPending] = useState(false);
 
-  const roomQuery = useQuery({
-    queryKey: roomKey, queryFn: ({ signal }) => apiData(api.GET('/api/v1/rooms/{room_id}', { params: { path }, signal })),
-  });
+  const roomQuery = useQuery(roomQueries.detail(id));
   const room = roomQuery.data;
   const caps = room?.capabilities;
   const canInvite = caps?.rotate_invitation || caps?.revoke_invitation;
@@ -58,42 +55,22 @@ function RoomController({ id }: { id: string }) {
   if (screen === 'draw' && caps?.reveal_recipient) view = 'draw';
   if (screen === 'recipient' && room?.assignment?.revealed) view = 'recipient';
 
-  const wishlist = useQuery({
-    queryKey: wishlistKey, enabled: view === 'wishlist',
-    queryFn: ({ signal }) => apiData(api.GET('/api/v1/rooms/{room_id}/wishlist/me', { params: { path }, signal })),
-  });
-  const members = useQuery({
-    queryKey: memberKey, enabled: view === 'members' && Boolean(room),
-    queryFn: ({ signal }) => apiData(api.GET('/api/v1/rooms/{room_id}/members', { params: { path }, signal })),
-  });
-  const invitation = useQuery({
-    queryKey: invitationKey, enabled: view === 'invitation',
-    queryFn: async ({ signal }) => {
-      try {
-        return await apiData(api.GET('/api/v1/rooms/{room_id}/invitation', { params: { path }, signal }));
-      } catch (error) {
-        if (error instanceof ApiError && error.status === 404) return null;
-        throw error;
-      }
-    },
-  });
-  const recipient = useQuery({
-    queryKey: recipientKey, enabled: view === 'recipient',
-    queryFn: ({ signal }) => apiData(api.GET('/api/v1/rooms/{room_id}/assignment/recipient', { params: { path }, signal })),
-  });
+  const wishlist = useQuery({ ...roomQueries.wishlist(id), enabled: view === 'wishlist' });
+  const members = useQuery({ ...roomQueries.members(id), enabled: view === 'members' && Boolean(room) });
+  const invitation = useQuery({ ...roomQueries.invitation(id), enabled: view === 'invitation', staleTime: 0 });
+  const recipient = useQuery({ ...roomQueries.recipient(id), enabled: view === 'recipient' });
 
   function show(next: Page, replace = false) {
     setError('');
     setNotice('');
-    giftCreations.current.clear();
+    gifts.reset();
     setSelectedGift(undefined);
-    setDraft(undefined);
     setParams(next === 'main' ? {} : { screen: next }, { replace });
     window.scrollTo(0, 0);
   }
 
   function closeGift() {
-    giftCreations.current.clear();
+    gifts.reset();
     setSelectedGift(undefined);
     if (params.has('gift')) setParams({ screen: 'wishlist' }, { replace: true });
   }
@@ -106,25 +83,6 @@ function RoomController({ id }: { id: string }) {
     else show('main', true);
   };
   useTelegramBack(back);
-
-  function updateRoom(next: Schema['RoomDetail']) {
-    client.setQueryData(roomKey, next);
-    void client.invalidateQueries({ queryKey: ['rooms'] });
-  }
-
-  async function refreshRoom() {
-    await Promise.all([
-      client.invalidateQueries({ queryKey: roomKey }),
-      client.invalidateQueries({ queryKey: ['rooms'] }),
-    ]);
-  }
-
-  async function updateParticipation(participates: boolean) {
-    await apiData(api.PATCH('/api/v1/rooms/{room_id}/participation', {
-      params: { path }, body: { participates },
-    }));
-    await Promise.all([refreshRoom(), client.invalidateQueries({ queryKey: memberKey })]);
-  }
 
   function run(task: () => Promise<void>, fallback?: string) {
     if (busy.current) return;
@@ -144,69 +102,9 @@ function RoomController({ id }: { id: string }) {
       return;
     }
     run(async () => {
-      const result = await apiData(api.POST('/api/v1/rooms/{room_id}/assignment/reveal', { params: { path } }));
-      client.setQueryData(recipientKey, result);
-      if (room?.assignment) updateRoom({ ...room, assignment: { ...room.assignment, revealed: true } });
+      await actions.reveal();
       show('recipient');
     }, 'Не удалось открыть конверт.');
-  }
-
-  async function saveGift(body: Schema['WishlistItemRequest'], files: ReadonlyMap<string, File>) {
-    const edited = editingGift?.item;
-    const draft = JSON.stringify(body);
-    const previous = edited ? undefined : giftCreations.current.get(draft);
-    const uploaded: string[] = [];
-    let creation = previous;
-    let item: Schema['WishlistItem'];
-    try {
-      if (!creation) {
-        const ids = await Promise.allSettled((body.media_ids ?? []).map(async (mediaId) => {
-          const file = files.get(mediaId);
-          if (!file) return mediaId;
-          const media = await apiData(api.POST('/api/v1/media', {
-            body: { file: file.name },
-            bodySerializer: () => {
-              const form = new FormData();
-              form.set('file', file);
-              return form;
-            },
-          }));
-          uploaded.push(media.id);
-          return media.id;
-        }));
-        const media_ids = ids.map((result) => {
-          if (result.status === 'rejected') throw result.reason;
-          return result.value;
-        });
-        body = { ...body, media_ids };
-      }
-      if (edited) {
-        item = await apiData(api.PATCH('/api/v1/wishlist/items/{item_id}', {
-          params: { path: { item_id: edited.id } }, body,
-        }));
-      } else {
-        creation ??= { key: crypto.randomUUID(), body };
-        giftCreations.current.set(draft, creation);
-        item = await apiData(api.POST('/api/v1/rooms/{room_id}/wishlist/items', {
-          params: { path, header: { 'Idempotency-Key': creation.key } }, body: creation.body,
-        }));
-        giftCreations.current.delete(draft);
-      }
-    } catch (error) {
-      const rejected = error instanceof ApiError && error.status >= 400 && error.status < 500;
-      // The write may already have committed. Keep its exact payload and photo IDs for replay.
-      if (!previous && (!creation || rejected)) {
-        giftCreations.current.delete(draft);
-        await Promise.allSettled(uploaded.map((id) => api.DELETE('/api/v1/media/{media_id}', { params: { path: { media_id: id } } })));
-      }
-      throw error;
-    }
-    client.setQueryData<Schema['Wishlist']>(wishlistKey, (current) => current && ({
-      ...current,
-      items: current.items.some((old) => old.id === item.id)
-        ? current.items.map((old) => old.id === item.id ? item : old) : [...current.items, item],
-    }));
-    void refreshRoom();
   }
 
   if (roomQuery.isError) return <Status message={apiMessage(roomQuery.error, 'Комната недоступна.')}
@@ -222,35 +120,18 @@ function RoomController({ id }: { id: string }) {
   const leave = caps.leave_room ? () => ask('leave')
     : room.status === 'registration' && caps.manage_admins ? () => ask('transfer') : undefined;
 
-  const operations = {
+  const operations: Record<Action, () => Promise<void>> = {
     start: async () => {
-      const next = await apiData(api.POST('/api/v1/rooms/{room_id}/draw', { params: { path } }));
-      updateRoom(next);
+      const next = await actions.start();
       show(next.capabilities.reveal_recipient ? 'draw' : 'main');
     },
-    complete: async () => {
-      updateRoom(await apiData(api.POST('/api/v1/rooms/{room_id}/complete', { params: { path } })));
-      show('main');
-    },
-    cancel: async () => {
-      updateRoom(await apiData(api.POST('/api/v1/rooms/{room_id}/cancel', { params: { path } })));
-      show('main');
-    },
-    rotate: async () => {
-      const next = await apiData(api.POST('/api/v1/rooms/{room_id}/invitation/rotate', { params: { path } }));
-      client.setQueryData(invitationKey, next);
-    },
-    revoke: async () => {
-      await apiData(api.DELETE('/api/v1/rooms/{room_id}/invitation', { params: { path } }));
-      client.setQueryData(invitationKey, null);
-    },
-    leave: async () => {
-      await apiData(api.POST('/api/v1/rooms/{room_id}/leave', { params: { path } }));
-      void client.invalidateQueries({ queryKey: ['rooms'] });
-      void navigate('/rooms', { replace: true });
-    },
+    complete: async () => { await actions.complete(); show('main'); },
+    cancel: async () => { await actions.cancel(); show('main'); },
+    rotate: actions.rotate,
+    revoke: actions.revoke,
+    leave: async () => { await actions.leave(); void navigate('/rooms', { replace: true }); },
     transfer: async () => show('members'),
-    participation: () => updateParticipation(true),
+    participation: () => actions.setParticipation(true),
   };
 
   const confirmations: Record<Action, [title: string, lead: string, button: string]> = {
@@ -274,32 +155,25 @@ function RoomController({ id }: { id: string }) {
     content = <Status message="Загружаем данные…" busy />;
   } else if (view === 'wishlist' && wishlist.data) {
     content = <WishlistScreen roomName={room.name} comment={draft ?? wishlist.data.comment ?? ''}
-      onCommentChange={setDraft} items={wishlist.data.items} onBack={back}
+      onCommentChange={setDraft} items={wishlist.data.items} onBack={back} pending={pending}
       onAdd={() => setSelectedGift({})} onEdit={(item) => setSelectedGift({ item })}
       onSave={(body) => run(async () => {
-        const next = await apiData(api.PATCH('/api/v1/rooms/{room_id}/wishlist/me', { params: { path }, body }));
-        client.setQueryData(wishlistKey, next);
+        const next = await saveWishlistComment(id, body);
+        client.setQueryData(roomKeys.wishlist(id), next);
+        setDraft(undefined);
         show('main');
         setNotice('Пожелания сохранены.');
-        await refreshRoom();
+        await refreshRoomCache(client, id);
       })} />;
   } else if (view === 'members' && members.data) {
     content = <MembersScreen room={room} members={members.data} onBack={back}
-      onRemove={(id) => run(async () => {
-        await apiData(api.DELETE('/api/v1/rooms/{room_id}/members/{member_id}', { params: { path: { ...path, member_id: id } } }));
-        await Promise.all([client.invalidateQueries({ queryKey: memberKey }), refreshRoom()]);
-      })}
-      onRoleChange={(id, role) => run(async () => {
-        const params = { path: { ...path, member_id: id } };
-        if (role === 'admin') await apiData(api.PUT('/api/v1/rooms/{room_id}/admins/{member_id}', { params }));
-        else await apiData(api.DELETE('/api/v1/rooms/{room_id}/admins/{member_id}', { params }));
-        await Promise.all([client.invalidateQueries({ queryKey: memberKey }), refreshRoom()]);
-      })} />;
+      onRemove={(id) => run(() => actions.removeMember(id))}
+      onRoleChange={(id, role) => run(() => actions.changeRole(id, role))} />;
   } else if (view === 'settings') {
-    content = <RoomSettingsScreen room={room} onBack={back}
+    content = <RoomSettingsScreen room={room} onBack={back} pending={pending}
       onCancel={caps.cancel_room ? () => ask('cancel') : undefined}
       onSave={(body) => run(async () => {
-        updateRoom(await apiData(api.PATCH('/api/v1/rooms/{room_id}', { params: { path }, body })));
+        await actions.saveSettings(body);
         show('main');
       })} />;
   } else if (view === 'invitation') {
@@ -317,16 +191,15 @@ function RoomController({ id }: { id: string }) {
     content = <PlayRoomScreen room={room} onBack={back} onInvite={canInvite ? () => show('invitation') : undefined}
       onSettings={caps.edit_settings ? () => show('settings') : undefined} onWishes={() => show('wishlist')}
       pending={pending} onParticipationChange={(participates) => run(
-        () => updateParticipation(participates), 'Не удалось изменить участие в обмене.',
+        () => actions.setParticipation(participates), 'Не удалось изменить участие в обмене.',
       )}
       onMembers={() => show('members')} onLeave={leave} onReveal={reveal}
       onStart={() => ask(!room.my_membership.participates && caps.set_participation ? 'participation' : 'start')}
       onReady={(ready) => run(async () => {
-        await apiData(api.PUT('/api/v1/rooms/{room_id}/assignment/gift-ready', { params: { path }, body: { ready } }));
-        await refreshRoom();
+        await actions.markReady(ready);
       })}
       onReminder={() => run(async () => {
-        await apiData(api.POST('/api/v1/rooms/{room_id}/reminders', { params: { path } }));
+        await actions.remind();
         setNotice('Напоминание поставлено в очередь.');
       })}
       onComplete={() => ask('complete')} />;
@@ -351,15 +224,9 @@ function RoomController({ id }: { id: string }) {
         </ActionButton>}
       </RoomConfirmation>}
       {view === 'wishlist' && wishlist.data && editingGift && <GiftEditor item={editingGift.item}
-        onClose={closeGift} onSave={saveGift} onPendingChange={(pending) => { giftBusy.current = pending; }} onDelete={async () => {
-          const item = editingGift.item;
-          if (!item) return;
-          await apiData(api.DELETE('/api/v1/wishlist/items/{item_id}', { params: { path: { item_id: item.id } } }));
-          client.setQueryData<Schema['Wishlist']>(wishlistKey, (current) => current && ({
-            ...current, items: current.items.filter(({ id }) => id !== item.id),
-          }));
-          void refreshRoom();
-        }} />}
+        onClose={closeGift} onSave={(body, files) => gifts.save(editingGift.item?.id, body, files)}
+        onPendingChange={(pending) => { giftBusy.current = pending; }}
+        onDelete={() => editingGift.item && gifts.remove(editingGift.item.id)} />}
     </>
   );
 }

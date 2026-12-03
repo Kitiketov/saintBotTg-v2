@@ -1,33 +1,36 @@
-import { useEffect } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { Link, Navigate, Outlet, useLocation } from 'react-router';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
+import { Navigate, Outlet, useLocation } from 'react-router';
 
-import { api, apiData, apiMessage } from '../../shared/api';
+import {
+  api, ApiError, apiData, apiMessage, retrySession, sessionRecoveryPaused, sessionVersion, subscribeToSession,
+} from '../../shared/api';
+import type { components } from '../../shared/api';
 import { bindTelegramBack, telegramInitData, telegramStartCode } from '../../shared/platform';
+import { Status } from '../../shared/ui';
 
-export function Status({ message, retry, busy }: { message: string; retry?: () => void; busy?: boolean }) {
-  return (
-    <div className="app-status">
-      <p role={busy ? 'status' : 'alert'}>{message}</p>
-      {retry && <button type="button" onClick={retry}>Повторить</button>}
-      {!busy && <Link to="/">На главную</Link>}
-    </div>
-  );
-}
-
-export function useTelegramBack(back: () => void) {
-  useEffect(() => bindTelegramBack(back), [back]);
+function SessionScope({ user }: { user: components['schemas']['User'] }) {
+  const [client] = useState(() => new QueryClient({
+    defaultOptions: { queries: {
+      retry: (count, error) => count < 2 && !(error instanceof ApiError && error.status < 500),
+    } },
+  }));
+  useEffect(() => subscribeToSession(() => client.clear()), [client]);
+  return <QueryClientProvider client={client}><Outlet context={{ user }} /></QueryClientProvider>;
 }
 
 export function SessionLayout() {
   const initData = telegramInitData();
   const location = useLocation();
+  const version = useSyncExternalStore(subscribeToSession, sessionVersion);
+  const paused = sessionRecoveryPaused();
   const session = useQuery({
-    queryKey: ['session'],
-    enabled: Boolean(initData),
+    queryKey: ['session', version],
+    enabled: Boolean(initData) && !paused,
     retry: false,
     staleTime: Infinity,
-    queryFn: () => apiData(api.POST('/api/v1/auth/telegram', { body: { init_data: initData } })),
+    gcTime: 0,
+    queryFn: () => apiData(api.POST('/api/v1/auth/telegram', { body: { init_data: initData } }), false),
   });
   const startCode = telegramStartCode();
   const initialLaunch = location.pathname === '/' && location.key === 'default';
@@ -40,6 +43,7 @@ export function SessionLayout() {
   }, [location.pathname]);
 
   if (!initData) return <Status message="Открой Тайного Санту из Telegram." />;
+  if (paused) return <Status message="Сессия истекла. Открой приложение снова в Telegram." retry={retrySession} />;
   if (session.isPending) return <Status message="Входим в Тайного Санту…" busy />;
   if (session.isError) {
     return <Status message={apiMessage(session.error, 'Не удалось войти в приложение.')}
@@ -50,5 +54,5 @@ export function SessionLayout() {
     return <Navigate to={'/rooms/' + roomId + wanted} replace />;
   }
   if (initialLaunch && startCode) return <Navigate to="/rooms/join" state={{ code: startCode }} replace />;
-  return <Outlet context={{ user: session.data }} />;
+  return <SessionScope key={version} user={session.data} />;
 }

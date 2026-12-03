@@ -1,10 +1,18 @@
 import { useId, useRef, useState } from 'react';
-import type { PointerEvent, PropsWithChildren, Ref, RefObject } from 'react';
+import type { MouseEventHandler, PointerEvent, PropsWithChildren, Ref, RefObject } from 'react';
 
 import styles from './bottom-sheet.module.css';
 
 const swipeThreshold = 56;
 const tapSlop = 8;
+
+export function dialogTrigger(open: () => void): MouseEventHandler<HTMLButtonElement> {
+  return (event) => {
+    // Safari can leave a pointer-activated button unfocused before showModal().
+    event.currentTarget.focus({ preventScroll: true });
+    open();
+  };
+}
 
 export function BottomSheet({ title, titleRef, titleClassName, dialogRef, onClose, className, locked, children }: PropsWithChildren<{
   title: string;

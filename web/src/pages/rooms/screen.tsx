@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import type { KeyboardEvent } from 'react';
+import type { KeyboardEvent, MouseEvent, ReactNode } from 'react';
+import { Link } from 'react-router';
 
 import type { components } from '../../shared/api';
 import back from '../../shared/assets/controls/back.svg';
@@ -22,6 +23,10 @@ type RoomsScreenProps = {
   initiallyAdding?: boolean;
   documentNavigation?: boolean;
   onOpenRoom: (room: Room) => void;
+  onTabChange?: (tab: RoomsTab) => void;
+  onRoomVisible?: (id: string) => void;
+  onLoadMore?: () => void;
+  listStatus?: ReactNode;
 };
 
 const tabs = [
@@ -36,15 +41,30 @@ const statuses: Record<Room['status'], string> = {
   cancelled: 'Игра отменена',
 };
 
-function RoomRow({ entry, onOpenRoom }: { entry: RoomListEntry; onOpenRoom: (room: Room) => void }) {
+function RoomRow({ entry, onOpenRoom, onRoomVisible }: {
+  entry: RoomListEntry; onOpenRoom: (room: Room) => void; onRoomVisible?: (id: string) => void;
+}) {
   const { room, participantCount, invitationCode } = entry;
+  const row = useRef<HTMLLIElement>(null);
+  const needsInvitation = room.status === 'registration' && room.my_membership.role === 'admin';
+  useEffect(() => {
+    if (!row.current || !onRoomVisible || !needsInvitation) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting) {
+        onRoomVisible(room.id);
+        observer.disconnect();
+      }
+    }, { rootMargin: '120px' });
+    observer.observe(row.current);
+    return () => observer.disconnect();
+  }, [needsInvitation, onRoomVisible, room.id]);
   const role = room.my_membership.role === 'admin' ? 'Организатор' : 'Участник';
   const meta = participantCount === undefined
     ? role
     : `${role} · ${formatParticipantCount(participantCount)}`;
 
   return (
-    <li>
+    <li ref={row}>
       <button className={styles.row} type="button" onClick={() => onOpenRoom(room)}>
         <span className={styles.rowText}>
           <strong>{room.name}</strong>
@@ -64,10 +84,14 @@ function RoomRow({ entry, onOpenRoom }: { entry: RoomListEntry; onOpenRoom: (roo
   );
 }
 
-export function RoomsScreen({ entries, initialTab = 'active', initiallyAdding = false, documentNavigation, onOpenRoom }: RoomsScreenProps) {
+export function RoomsScreen({
+  entries, initialTab = 'active', initiallyAdding = false, documentNavigation,
+  onOpenRoom, onTabChange, onRoomVisible, onLoadMore, listStatus,
+}: RoomsScreenProps) {
   const [tab, selectTab] = useState(initialTab);
   const dialog = useRef<HTMLDialogElement>(null);
   const dialogTitle = useRef<HTMLHeadingElement>(null);
+  const listEnd = useRef<HTMLDivElement>(null);
   const id = useId();
 
   useEffect(() => {
@@ -77,7 +101,22 @@ export function RoomsScreen({ entries, initialTab = 'active', initiallyAdding = 
     }
   }, [initiallyAdding]);
 
-  function openSheet() {
+  useEffect(() => {
+    if (!listEnd.current || !onLoadMore) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting) onLoadMore();
+    }, { rootMargin: '120px' });
+    observer.observe(listEnd.current);
+    return () => observer.disconnect();
+  }, [onLoadMore]);
+
+  function chooseTab(next: RoomsTab) {
+    selectTab(next);
+    onTabChange?.(next);
+  }
+
+  function openSheet(event: MouseEvent<HTMLButtonElement>) {
+    event.currentTarget.focus({ preventScroll: true });
     dialog.current?.showModal();
     dialogTitle.current?.focus();
   }
@@ -90,7 +129,7 @@ export function RoomsScreen({ entries, initialTab = 'active', initiallyAdding = 
     else return;
 
     event.preventDefault();
-    selectTab(next);
+    chooseTab(next);
     event.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`[data-tab="${next}"]`)?.focus();
   }
 
@@ -103,7 +142,7 @@ export function RoomsScreen({ entries, initialTab = 'active', initiallyAdding = 
     <ArtScreen hasUpperThread>
       <div className={styles.flow}>
         <header className={styles.navigation}>
-          <a className={styles.back} href="/"><img src={back} alt="" /><span>На главную</span></a>
+          <Link className={styles.back} to="/" reloadDocument={documentNavigation}><img src={back} alt="" /><span>На главную</span></Link>
           <button type="button" className={styles.add} onClick={openSheet} aria-haspopup="dialog">
             <span aria-hidden="true">+</span><span>Добавить</span>
           </button>
@@ -129,7 +168,7 @@ export function RoomsScreen({ entries, initialTab = 'active', initiallyAdding = 
                 aria-selected={tab === value}
                 aria-controls={`${id}-list`}
                 tabIndex={tab === value ? 0 : -1}
-                onClick={() => selectTab(value)}
+                onClick={() => chooseTab(value)}
                 onKeyDown={moveBetweenTabs}
               >
                 <span>{label}</span>
@@ -139,9 +178,11 @@ export function RoomsScreen({ entries, initialTab = 'active', initiallyAdding = 
           <div className={styles.panel} id={`${id}-list`} role="tabpanel" aria-labelledby={`${id}-${tab}`}>
             {visibleRooms.length > 0 ? (
               <ul className={styles.list}>
-                {visibleRooms.map((entry) => <RoomRow key={entry.room.id} entry={entry} onOpenRoom={onOpenRoom} />)}
+                {visibleRooms.map((entry) => <RoomRow key={entry.room.id} entry={entry} onOpenRoom={onOpenRoom} onRoomVisible={onRoomVisible} />)}
               </ul>
-            ) : <p className={styles.note}>{tab === 'active' ? 'Активных комнат пока нет.' : 'История пока пуста.'}</p>}
+            ) : !listStatus && <p className={styles.note}>{tab === 'active' ? 'Активных комнат пока нет.' : 'История пока пуста.'}</p>}
+            {listStatus}
+            {onLoadMore && <div ref={listEnd} aria-hidden="true" />}
             {tab === 'history' && <p className={styles.note}>Здесь сохраняются завершённые игры.</p>}
           </div>
         </section>

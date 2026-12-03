@@ -3,12 +3,14 @@ import type { ChangeEvent, FormEvent } from 'react';
 
 import { apiMessage } from '../../shared/api';
 import type { components } from '../../shared/api';
+import { config } from '../../shared/config';
 import { ActionButton, BottomSheet, Field, TextArea } from '../../shared/ui';
 import styles from './gift-editor.module.css';
 
 type Item = components['schemas']['WishlistItem'];
 type Media = components['schemas']['Media'];
 type GiftRequest = components['schemas']['WishlistItemRequest'];
+const formats = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 export function GiftEditor({ item, onSave, onDelete, onClose, onPendingChange }: {
   item?: Item;
@@ -20,6 +22,7 @@ export function GiftEditor({ item, onSave, onDelete, onClose, onPendingChange }:
   const dialog = useRef<HTMLDialogElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const picker = useRef<HTMLInputElement>(null);
+  const busy = useRef(false);
   const files = useRef(new Map<string, { file: File; url: string }>());
   const [media, setMedia] = useState<Media[]>(item?.media ?? []);
   const [title, setTitle] = useState(item?.title ?? '');
@@ -41,8 +44,14 @@ export function GiftEditor({ item, onSave, onDelete, onClose, onPendingChange }:
   }, []);
 
   function addPhotos(event: ChangeEvent<HTMLInputElement>) {
+    let problem = '';
     const additions = Array.from(event.currentTarget.files ?? [])
-      .filter((file) => file.type.startsWith('image/'))
+      .filter((file) => {
+        const supported = formats.has(file.type) || (!file.type && /\.(jpe?g|png|webp)$/i.test(file.name));
+        if (!supported) problem = 'Выбери фото в формате JPEG, PNG или WebP.';
+        else if (file.size > config.mediaMaxBytes) problem = 'Файл слишком большой.';
+        return supported && file.size <= config.mediaMaxBytes;
+      })
       .map((file) => {
         const id = crypto.randomUUID();
         const url = URL.createObjectURL(file);
@@ -50,6 +59,7 @@ export function GiftEditor({ item, onSave, onDelete, onClose, onPendingChange }:
         return { id, url, mime_type: file.type, size_bytes: file.size };
       });
     setMedia((current) => [...current, ...additions]);
+    setError(problem);
     event.currentTarget.value = '';
   }
 
@@ -63,7 +73,8 @@ export function GiftEditor({ item, onSave, onDelete, onClose, onPendingChange }:
   }
 
   async function complete(task: () => void | Promise<void>) {
-    if (pending) return;
+    if (busy.current) return;
+    busy.current = true;
     setPending(true);
     onPendingChange?.(true);
     setError('');
@@ -73,6 +84,7 @@ export function GiftEditor({ item, onSave, onDelete, onClose, onPendingChange }:
     } catch (error) {
       setError(apiMessage(error, 'Не удалось сохранить изменения подарка.'));
     } finally {
+      busy.current = false;
       setPending(false);
       onPendingChange?.(false);
     }
@@ -93,11 +105,11 @@ export function GiftEditor({ item, onSave, onDelete, onClose, onPendingChange }:
       <form className={styles.form} onSubmit={submit} aria-busy={pending}>
         <label className={styles.name}>
           <span>Название подарка *</span>
-          <Field required pattern={'.*\\S.*'} value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Например, книга" />
+          <Field disabled={pending} required pattern={'.*\\S.*'} value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Например, книга" />
         </label>
-        <fieldset className={styles.photos}>
+        <fieldset className={styles.photos} disabled={pending}>
           <legend>Фото · необязательно</legend>
-          <input ref={picker} type="file" accept="image/*" multiple hidden onChange={addPhotos} />
+          <input ref={picker} type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple hidden onChange={addPhotos} />
           <ActionButton variant="text" className={styles.secondary} onClick={() => picker.current?.click()}>+ Выбрать из галереи</ActionButton>
           {media.length > 0 && (
             <ul className={styles.previews}>
@@ -112,11 +124,11 @@ export function GiftEditor({ item, onSave, onDelete, onClose, onPendingChange }:
         </fieldset>
         <label className={styles.field}>
           <span>Комментарий · необязательно</span>
-          <TextArea value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Уточни цвет, размер или модель" />
+          <TextArea disabled={pending} value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Уточни цвет, размер или модель" />
         </label>
         <label className={styles.field}>
           <span>Ссылка · необязательно</span>
-          <Field type="url" pattern={'[Hh][Tt][Tt][Pp][Ss]?://.+'} value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://…" />
+          <Field disabled={pending} type="url" pattern={'[Hh][Tt][Tt][Pp][Ss]?://.+'} value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://…" />
         </label>
         {error && <p role="alert">{error}</p>}
         <ActionButton type="submit" disabled={pending}>{pending ? 'Подожди…' : 'Сохранить'}</ActionButton>

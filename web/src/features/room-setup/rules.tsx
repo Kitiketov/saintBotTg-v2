@@ -14,7 +14,7 @@ import checked from '../../shared/assets/create-room/choice-selected.svg';
 import unchecked from '../../shared/assets/create-room/choice-unselected.svg';
 import { exchangeTypeLabels } from '../../shared/lib/room-format';
 import { ActionButton, NextButton } from '../../shared/ui';
-import styles from './create-room.module.css';
+import styles from './setup.module.css';
 
 type Settings = components['schemas']['RoomSettings'];
 export type RulesDraft = {

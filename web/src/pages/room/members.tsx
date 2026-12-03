@@ -7,7 +7,7 @@ import goldStar from '../../shared/assets/room/members-gold.svg';
 import people from '../../shared/assets/room/people-24.svg';
 import star from '../../shared/assets/room/bird-star.svg';
 import { formatParticipantCount } from '../../shared/lib/room-format';
-import { DisplayTitle } from '../../shared/ui';
+import { DisplayTitle, dialogTrigger } from '../../shared/ui';
 import { MemberActions } from './member-actions';
 import { RoomLayout } from './screen-layout';
 import { TelegramProfileLink } from './telegram-profile-link';
@@ -70,7 +70,7 @@ export function MembersScreen({ room, members, telegramUsernames, onBack, onRemo
                       className={styles.more}
                       aria-label={`Действия: ${member.display_name}`}
                       aria-haspopup="dialog"
-                      onClick={() => setSelectedId(member.id)}
+                      onClick={dialogTrigger(() => setSelectedId(member.id))}
                     ><img src={more} alt="" /></button>
                   )}
                 </li>

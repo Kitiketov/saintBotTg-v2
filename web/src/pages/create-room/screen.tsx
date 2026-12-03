@@ -1,19 +1,16 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 
 import { ApiError, apiMessage } from '../../shared/api';
 import type { components } from '../../shared/api';
-import inviteThread from '../../shared/assets/create-room/invite-thread.svg';
-import rulesThread from '../../shared/assets/create-room/rules-thread.svg';
-import people from '../../shared/assets/create-room/people-icon.svg';
-import ticket from '../../shared/assets/create-room/invite-ticket.svg';
-import ticketStar from '../../shared/assets/create-room/invite-ticket-star.svg';
+import inviteThread from '../../shared/assets/season/invitation-thread.svg';
+import rulesThread from '../../shared/assets/season/rules-thread.svg';
 import { MAX_ROOM_NAME_LENGTH } from '../../shared/lib/room-format';
-import { bindTelegramBack } from '../../shared/platform';
-import { ActionButton, ArtScreen, DisplayTitle, Field, NextButton, StepNavigation, Switch } from '../../shared/ui';
+import { useTelegramBack } from '../../shared/platform';
+import { ArtScreen, DisplayTitle, Field, NextButton, StepNavigation, Switch } from '../../shared/ui';
 import { CreateRoomArtwork } from './artwork';
-import { RuleHeading, RulesForm } from './rules';
-import type { RulesDraft } from './rules';
+import { InvitationCard, RulesForm, roomSetupStyles } from '../../features/room-setup';
+import type { RulesDraft } from '../../features/room-setup';
 import styles from './create-room.module.css';
 
 type Request = components['schemas']['CreateRoomRequest'];
@@ -32,51 +29,6 @@ const upperThreads = {
   3: { src: inviteThread, width: 459.601, leftPercent: -2.61 },
 };
 
-export function InvitationCard({ invitation, onShare, onCopy, onDone, doneLabel = 'Готово', hasSeparator = true }: {
-  invitation: Invitation;
-  onShare?: (url: string) => Promise<void>;
-  onCopy: (url: string) => Promise<void>;
-  onDone: () => void;
-  doneLabel?: string;
-  hasSeparator?: boolean;
-}) {
-  const [message, setMessage] = useState('');
-  async function share() {
-    try {
-      if (onShare) await onShare(invitation.share_url);
-      else await copy();
-    } catch (error) {
-      if (!(error instanceof DOMException && error.name === 'AbortError')) setMessage('Не удалось поделиться приглашением.');
-    }
-  }
-  async function copy() {
-    try {
-      await onCopy(invitation.share_url);
-      setMessage('Ссылка скопирована.');
-    } catch {
-      setMessage('Не удалось скопировать ссылку.');
-    }
-  }
-  return (
-    <section className={`${styles.card} ${styles.inviteCard}`}>
-      <RuleHeading id="room-code-title" icon={people} title="Код комнаты" caption="По нему участники смогут присоединиться к игре" />
-      <div className={styles.ticketSlot}>
-        <div className={styles.ticket}>
-          <img className={styles.ticketArt} src={ticket} alt="" />
-          <img className={styles.ticketStarLeft} src={ticketStar} alt="" />
-          <code aria-labelledby="room-code-title">{invitation.code}</code>
-          <img className={styles.ticketStarRight} src={ticketStar} alt="" />
-        </div>
-      </div>
-      <ActionButton variant="shareCompact" onClick={share}>Поделиться приглашением</ActionButton>
-      {hasSeparator && <div className={styles.separator}>или</div>}
-      <ActionButton variant="copy" onClick={copy}>Скопировать ссылку</ActionButton>
-      <ActionButton onClick={onDone}>{doneLabel}</ActionButton>
-      {message && <p className={styles.hint} role="status">{message}</p>}
-    </section>
-  );
-}
-
 export function CreateRoomFlow({
   initialDraft, initialStep = 1, initialInvitation, createRoom, onExit, onShare, onCopy,
 }: {
@@ -94,17 +46,18 @@ export function CreateRoomFlow({
   const [error, setError] = useState('');
   const [canFixError, setCanFixError] = useState(false);
   const [pending, setPending] = useState(false);
+  const busy = useRef(false);
 
-  const back = useCallback(() => {
-    if (pending) return;
+  function back() {
+    if (busy.current) return;
     if (step === 2) {
       setError('');
       setStep(1);
     } else {
       onExit();
     }
-  }, [onExit, pending, step]);
-  useEffect(() => bindTelegramBack(back), [back]);
+  }
+  useTelegramBack(back);
 
   function goToRules(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -112,7 +65,8 @@ export function CreateRoomFlow({
   }
 
   async function submitRoom(settings: Request['settings']) {
-    if (pending) return;
+    if (busy.current) return;
+    busy.current = true;
     setPending(true);
     setError('');
     try {
@@ -126,6 +80,7 @@ export function CreateRoomFlow({
       setError(invalid ? 'Проверь название, бюджет и дату обмена.'
         : apiMessage(error, 'Не удалось завершить создание комнаты. Попробуй ещё раз.'));
     } finally {
+      busy.current = false;
       setPending(false);
     }
   }
@@ -137,7 +92,7 @@ export function CreateRoomFlow({
         <DisplayTitle {...headings[step]} captionSize={step === 1 ? 'regular' : 'regularCompact'} />
         <CreateRoomArtwork step={step} />
         {step === 1 && (
-          <form className={styles.card} onSubmit={goToRules}>
+          <form className={roomSetupStyles.card} onSubmit={goToRules}>
             <div className={styles.nameGroup}>
               <label htmlFor="create-room-name">Название комнаты</label>
               <Field
@@ -148,7 +103,7 @@ export function CreateRoomFlow({
                 required
                 aria-describedby="create-name-hint"
               />
-              <p className={styles.hint} id="create-name-hint">До {MAX_ROOM_NAME_LENGTH} символов</p>
+              <p className={roomSetupStyles.hint} id="create-name-hint">До {MAX_ROOM_NAME_LENGTH} символов</p>
             </div>
             <Switch
               label="Я тоже участвую"

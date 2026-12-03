@@ -15,10 +15,10 @@ export const router = createBrowserRouter(preview ? [
   element: <SessionLayout />,
   children: [
     { path: '/', element: <HomePage /> },
-    { path: '/rooms', lazy: async () => ({ Component: (await import('./entry')).RoomsRoute }) },
-    { path: '/rooms/new', lazy: async () => ({ Component: (await import('./entry')).CreateRoute }) },
-    { path: '/rooms/join', lazy: async () => ({ Component: (await import('./entry')).JoinRoute }) },
-    { path: '/rooms/:id', lazy: async () => ({ Component: (await import('./room-route')).RoomRoute }) },
+    { path: '/rooms', lazy: async () => ({ Component: (await import('../../pages/rooms')).RoomsRoute }) },
+    { path: '/rooms/new', lazy: async () => ({ Component: (await import('../../pages/create-room')).CreateRoute }) },
+    { path: '/rooms/join', lazy: async () => ({ Component: (await import('../../pages/join')).JoinRoute }) },
+    { path: '/rooms/:id', lazy: async () => ({ Component: (await import('../../pages/room')).RoomRoute }) },
     { path: '*', element: <HomePage /> },
   ],
 }]);

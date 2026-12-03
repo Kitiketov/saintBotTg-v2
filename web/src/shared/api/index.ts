@@ -2,13 +2,20 @@ import createClient from 'openapi-fetch';
 
 import { config } from '../config';
 import type { paths } from './generated/schema';
+import { confirmSession, expireSession, sessionSignal, sessionVersion } from './session';
 
 export const api = createClient<paths>({
   baseUrl: config.apiBaseUrl,
   credentials: 'include',
+  fetch: (request) => {
+    const active = sessionSignal();
+    active.throwIfAborted();
+    return fetch(request, { signal: AbortSignal.any?.([request.signal, active]) ?? request.signal });
+  },
 });
 
 export type { components } from './generated/schema';
+export { retrySession, sessionRecoveryPaused, sessionSignal, sessionVersion, subscribeToSession } from './session';
 
 export class ApiError extends Error {
   constructor(public readonly status: number, public readonly code?: string) {
@@ -18,14 +25,18 @@ export class ApiError extends Error {
 
 type Result<T> = { data?: T; error?: unknown; response: Response };
 
-export async function apiData<T>(request: Promise<Result<T>>): Promise<T> {
+export async function apiData<T>(request: Promise<Result<T>>, protectedRequest = true): Promise<T> {
+  const version = sessionVersion();
   const result = await request;
+  if (protectedRequest && version !== sessionVersion()) throw new ApiError(401);
   if (!result.response.ok) {
+    if (protectedRequest && result.response.status === 401) expireSession(version);
     const error = result.error;
     const code = error && typeof error === 'object' && 'code' in error && typeof error.code === 'string'
       ? error.code : undefined;
     throw new ApiError(result.response.status, code);
   }
+  if (protectedRequest) confirmSession(version);
   return result.data as T;
 }
 
