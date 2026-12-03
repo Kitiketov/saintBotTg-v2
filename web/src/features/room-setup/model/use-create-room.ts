@@ -1,8 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
+
 import type { CreateRoomRequest } from '../../../entities/room';
-import { fetchInvitation,roomKeys,updateRoomCache } from '../../../entities/room';
-import { ApiError,sessionSignal } from '../../../shared/api';
+import { fetchInvitation, roomKeys, updateRoomCache } from '../../../entities/room';
+import { ApiError, sessionSignal } from '../../../shared/api';
 import { requestCreateRoom } from '../api/create-room';
 
 export function useCreateRoom() {
@@ -28,7 +29,9 @@ export function useCreateRoom() {
       client.setQueryData(roomKeys.invitation(roomId.current), invitation);
       return invitation;
     } catch (error) {
-      if (error instanceof ApiError && [403, 503].includes(error.status)) return null;
+      if (error instanceof ApiError && [403, 503].includes(error.status)) {
+        return null;
+      }
       throw error;
     }
   }

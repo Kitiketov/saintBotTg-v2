@@ -1,7 +1,10 @@
-import { deletePhoto,uploadPhoto } from '../api/media';
+import { deletePhoto, uploadPhoto } from '../api/media';
 
 export async function uploadPhotos(
-  ids: readonly string[], files: ReadonlyMap<string, File>, uploaded: string[], signal: AbortSignal,
+  ids: readonly string[],
+  files: ReadonlyMap<string, File>,
+  uploaded: string[],
+  signal: AbortSignal,
 ) {
   const result = [...ids];
   const queue = ids.entries();
@@ -10,10 +13,14 @@ export async function uploadPhotos(
   async function upload() {
     while (!failure && !signal.aborted) {
       const next = queue.next();
-      if (next.done) return;
+      if (next.done) {
+        return;
+      }
       const [index, id] = next.value;
       const file = files.get(id);
-      if (!file) continue;
+      if (!file) {
+        continue;
+      }
       try {
         const media = await uploadPhoto(file, signal);
         uploaded.push(media.id);
@@ -26,13 +33,17 @@ export async function uploadPhotos(
 
   await Promise.all([upload(), upload()]);
   signal.throwIfAborted();
-  if (failure) throw failure.error;
+  if (failure) {
+    throw failure.error;
+  }
   return result;
 }
 
 export async function discardPhotos(ids: readonly string[], signal: AbortSignal) {
   for (const id of ids) {
-    if (signal.aborted) return;
+    if (signal.aborted) {
+      return;
+    }
     try {
       await deletePhoto(id, signal);
     } catch {

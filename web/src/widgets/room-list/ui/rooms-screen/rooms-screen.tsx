@@ -1,34 +1,16 @@
-import { useEffect,useId,useRef,useState } from 'react';
-import type { RoomsScreenProps,RoomsTab } from './model/types';
-
-import type { KeyboardEvent,MouseEvent } from 'react';
-
+import type { KeyboardEvent, MouseEvent } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router';
 
-
-import back from '../../../../shared/assets/controls/back.svg';
-
-import gifts from '../../../../shared/assets/home/winter-gifts.png';
-
-import goldStar from '../../../../shared/assets/rooms/gold-star.svg';
-
-
-import star from '../../../../shared/assets/rooms/star.svg';
-
-
-import { ActionButton,ActionLink,ArtScreen,BottomSheet } from '../../../../shared/ui';
-
-import styles from './rooms-screen.module.css';
-
-
-
 import { RoomRow } from '../../../../entities/room';
-
-
-
-
-
-
+import type { RoomScope } from '../../../../entities/room';
+import back from '../../../../shared/assets/controls/back.svg';
+import gifts from '../../../../shared/assets/home/winter-gifts.png';
+import goldStar from '../../../../shared/assets/rooms/gold-star.svg';
+import star from '../../../../shared/assets/rooms/star.svg';
+import { ActionButton, ActionLink, ArtScreen, BottomSheet } from '../../../../shared/ui';
+import type { RoomsScreenProps } from './model/types';
+import styles from './rooms-screen.module.css';
 
 const tabs = [
   { id: 'active', label: 'Активные' },
@@ -36,8 +18,15 @@ const tabs = [
 ] as const;
 
 export function RoomsScreen({
-  entries, initialTab = 'active', initiallyAdding = false, documentNavigation,
-  onOpenRoom, onTabChange, onRoomVisible, onLoadMore, listStatus,
+  entries,
+  initialTab = 'active',
+  initiallyAdding = false,
+  documentNavigation,
+  onOpenRoom,
+  onTabChange,
+  onRoomVisible,
+  onLoadMore,
+  listStatus,
 }: RoomsScreenProps) {
   const [tab, selectTab] = useState(initialTab);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -53,15 +42,22 @@ export function RoomsScreen({
   }, [initiallyAdding]);
 
   useEffect(() => {
-    if (!listEnd.current || !onLoadMore) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry?.isIntersecting) onLoadMore();
-    }, { rootMargin: '120px' });
+    if (!listEnd.current || !onLoadMore) {
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) {
+          onLoadMore();
+        }
+      },
+      { rootMargin: '120px' },
+    );
     observer.observe(listEnd.current);
     return () => observer.disconnect();
   }, [onLoadMore]);
 
-  function chooseTab(next: RoomsTab) {
+  function chooseTab(next: RoomScope) {
     selectTab(next);
     onTabChange?.(next);
   }
@@ -73,15 +69,22 @@ export function RoomsScreen({
   }
 
   function moveBetweenTabs(event: KeyboardEvent<HTMLButtonElement>) {
-    let next: RoomsTab;
-    if (event.key === 'Home') next = 'active';
-    else if (event.key === 'End') next = 'history';
-    else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') next = tab === 'active' ? 'history' : 'active';
-    else return;
+    let next: RoomScope;
+    if (event.key === 'Home') {
+      next = 'active';
+    } else if (event.key === 'End') {
+      next = 'history';
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      next = tab === 'active' ? 'history' : 'active';
+    } else {
+      return;
+    }
 
     event.preventDefault();
     chooseTab(next);
-    event.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`[data-tab="${next}"]`)?.focus();
+    event.currentTarget.parentElement
+      ?.querySelector<HTMLButtonElement>(`[data-tab="${next}"]`)
+      ?.focus();
   }
 
   const visibleRooms = entries.filter(({ room }) => {
@@ -93,9 +96,13 @@ export function RoomsScreen({
     <ArtScreen hasUpperThread>
       <div className={styles.flow}>
         <header className={styles.navigation}>
-          <Link className={styles.back} to="/" reloadDocument={documentNavigation}><img src={back} alt="" /><span>На главную</span></Link>
+          <Link className={styles.back} to="/" reloadDocument={documentNavigation}>
+            <img src={back} alt="" />
+            <span>На главную</span>
+          </Link>
           <button type="button" className={styles.add} onClick={openSheet} aria-haspopup="dialog">
-            <span aria-hidden="true">+</span><span>Добавить</span>
+            <span aria-hidden="true">+</span>
+            <span>Добавить</span>
           </button>
         </header>
         <div className={styles.heading}>
@@ -126,23 +133,53 @@ export function RoomsScreen({
               </button>
             ))}
           </div>
-          <div className={styles.panel} id={`${id}-list`} role="tabpanel" aria-labelledby={`${id}-${tab}`}>
+          <div
+            className={styles.panel}
+            id={`${id}-list`}
+            role="tabpanel"
+            aria-labelledby={`${id}-${tab}`}
+          >
             {visibleRooms.length > 0 ? (
               <ul className={styles.list}>
-                {visibleRooms.map((entry) => <RoomRow key={entry.room.id} entry={entry} onOpenRoom={onOpenRoom} onRoomVisible={onRoomVisible} />)}
+                {visibleRooms.map((entry) => (
+                  <RoomRow
+                    key={entry.room.id}
+                    entry={entry}
+                    onOpenRoom={onOpenRoom}
+                    onRoomVisible={onRoomVisible}
+                  />
+                ))}
               </ul>
-            ) : !listStatus && <p className={styles.note}>{tab === 'active' ? 'Активных комнат пока нет.' : 'История пока пуста.'}</p>}
+            ) : (
+              !listStatus && (
+                <p className={styles.note}>
+                  {tab === 'active' ? 'Активных комнат пока нет.' : 'История пока пуста.'}
+                </p>
+              )
+            )}
             {listStatus}
             {onLoadMore && <div ref={listEnd} aria-hidden="true" />}
-            {tab === 'history' && <p className={styles.note}>Здесь сохраняются завершённые игры.</p>}
+            {tab === 'history' && (
+              <p className={styles.note}>Здесь сохраняются завершённые игры.</p>
+            )}
           </div>
         </section>
       </div>
       <BottomSheet title="Новая комната" titleRef={dialogTitle} dialogRef={dialog}>
         <p className={styles.sheetDescription}>Создай свою игру или вступи по приглашению.</p>
-        <ActionLink className={styles.createAction} to="/rooms/new" reloadDocument={documentNavigation}>Создать комнату</ActionLink>
-        <ActionLink variant="homeSecondary" to="/rooms/join" reloadDocument={documentNavigation}>ПРИСОЕДИНИТЬСЯ</ActionLink>
-        <ActionButton variant="text" onClick={() => dialog.current?.close()}>Отмена</ActionButton>
+        <ActionLink
+          className={styles.createAction}
+          to="/rooms/new"
+          reloadDocument={documentNavigation}
+        >
+          Создать комнату
+        </ActionLink>
+        <ActionLink variant="homeSecondary" to="/rooms/join" reloadDocument={documentNavigation}>
+          ПРИСОЕДИНИТЬСЯ
+        </ActionLink>
+        <ActionButton variant="text" onClick={() => dialog.current?.close()}>
+          Отмена
+        </ActionButton>
       </BottomSheet>
     </ArtScreen>
   );

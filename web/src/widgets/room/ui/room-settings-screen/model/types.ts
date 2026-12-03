@@ -1,4 +1,4 @@
-import type { RoomDetail,UpdateRoomRequest } from '../../../../../entities/room';
+import type { RoomDetail, UpdateRoomRequest } from '../../../../../entities/room';
 
 export type RoomSettingsScreenProps = {
   room: RoomDetail;

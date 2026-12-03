@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import type { RulesDraft } from '../../../model/types';
+
 import type { RoomSettings } from '../../../../../entities/room';
+import type { RulesDraft } from '../../../model/types';
 
 export type RulesFormProps = {
   draft: RulesDraft;

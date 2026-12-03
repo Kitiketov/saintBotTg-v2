@@ -32,7 +32,13 @@ const icons: {
   { label: 'Подарок', samples: [{ src: giftSmall }, { src: giftMedium }, { src: gift }] },
   { label: 'Участники', samples: [{ src: people }, { src: peopleMedium }] },
   { label: 'Действия участника', samples: [{ src: memberActions }] },
-  { label: 'Поделиться', samples: [{ src: shareCompact, tone: 'red' }, { src: share, tone: 'red' }] },
+  {
+    label: 'Поделиться',
+    samples: [
+      { src: shareCompact, tone: 'red' },
+      { src: share, tone: 'red' },
+    ],
+  },
   { label: 'Копировать', samples: [{ src: copy }] },
   { label: 'Правила игры', samples: [{ src: help, tone: 'pine' }] },
   { label: 'Вариант вручения', samples: [{ src: choiceUnselected }, { src: choiceSelected }] },
@@ -60,7 +66,9 @@ export function IconGallery() {
         <li>
           <figure>
             <div className="icon-samples">
-              <span className="icon-sample"><ExchangeOptionArt value="together" /></span>
+              <span className="icon-sample">
+                <ExchangeOptionArt value="together" />
+              </span>
             </div>
             <figcaption>{exchangeTypeLabels.together}</figcaption>
           </figure>
@@ -68,7 +76,9 @@ export function IconGallery() {
         <li>
           <figure>
             <div className="icon-samples">
-              <span className="icon-sample"><ExchangeOptionArt value="secret" /></span>
+              <span className="icon-sample">
+                <ExchangeOptionArt value="secret" />
+              </span>
             </div>
             <figcaption>{exchangeTypeLabels.secret}</figcaption>
           </figure>

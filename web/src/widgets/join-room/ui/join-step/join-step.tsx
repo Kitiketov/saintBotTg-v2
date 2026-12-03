@@ -1,20 +1,6 @@
-import type { StepScreenProps } from './model/types';
-
-
-
-
-
-
-
-import { ArtScreen,StepNavigation } from '../../../../shared/ui';
-
-
+import { ArtScreen, StepNavigation } from '../../../../shared/ui';
 import styles from './join-step.module.css';
-
-
-
-
-
+import type { StepScreenProps } from './model/types';
 
 export function StepScreen({ step, onBack, children }: StepScreenProps) {
   return (

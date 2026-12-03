@@ -8,10 +8,22 @@
   position: absolute;
 }
 
-.choiceArt img:nth-child(1) { left: 0; top: 2.55px; }
+.choiceArt img:nth-child(1) {
+  left: 0;
+  top: 2.55px;
+}
 
-.choiceArt img:nth-child(2) { left: 15.23px; top: 19.63px; }
+.choiceArt img:nth-child(2) {
+  left: 15.23px;
+  top: 19.63px;
+}
 
-.choiceArt img:nth-child(3) { left: 17.50px; top: 15.33px; }
+.choiceArt img:nth-child(3) {
+  left: 17.5px;
+  top: 15.33px;
+}
 
-.choiceArt img.letter { left: 1.78px; top: 1.78px; }
+.choiceArt img.letter {
+  left: 1.78px;
+  top: 1.78px;
+}

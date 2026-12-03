@@ -20,7 +20,9 @@ for (const { tab, query, reference } of frames) {
   });
 }
 
-test('opens the room list, switches tabs with the keyboard, and selects a room', async ({ page }) => {
+test('opens the room list, switches tabs with the keyboard, and selects a room', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 320, height: 680 });
   await page.goto('/');
   await page.getByRole('link', { name: 'МОИ КОМНАТЫ' }).click();
@@ -54,7 +56,10 @@ test('opens the add panel, restores focus, and links to the invitation flow', as
   await expect(add).toBeFocused();
 
   await add.click();
-  await expect(dialog.getByRole('link', { name: 'Создать комнату' })).toHaveAttribute('href', '/rooms/new');
+  await expect(dialog.getByRole('link', { name: 'Создать комнату' })).toHaveAttribute(
+    'href',
+    '/rooms/new',
+  );
   await dialog.getByRole('link', { name: 'ПРИСОЕДИНИТЬСЯ' }).click();
   await expect(page).toHaveURL(/\/dev\/join\.html$/);
 });

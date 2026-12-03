@@ -25,9 +25,7 @@
 .content {
   display: grid;
   gap: var(--bottom-sheet-gap, 12px);
-  padding:
-    10px
-    calc(20px + var(--app-safe-right, env(safe-area-inset-right, 0px)))
+  padding: 10px calc(20px + var(--app-safe-right, env(safe-area-inset-right, 0px)))
     calc(36px + var(--app-safe-bottom, env(safe-area-inset-bottom, 0px)))
     calc(20px + var(--app-safe-left, env(safe-area-inset-left, 0px)));
 }

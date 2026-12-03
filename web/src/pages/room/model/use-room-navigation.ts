@@ -9,13 +9,24 @@ export function useRoomNavigation({ room, reset }: RoomNavigationOptions) {
   const canInvite = caps?.rotate_invitation || caps?.revoke_invitation;
   const screen = params.get('screen');
   let view: RoomView = 'main';
-  if (screen === 'wishlist' && caps?.edit_wishlist) view = 'wishlist';
-  if (screen === 'members' || screen === 'admins') view = 'members';
-  if (screen === 'settings' && caps?.edit_settings) view = 'settings';
-  if (screen === 'invitation' && canInvite) view = 'invitation';
-  if (screen === 'draw' && caps?.reveal_recipient) view = 'draw';
-  if (screen === 'recipient' && room?.assignment?.revealed) view = 'recipient';
-
+  if (screen === 'wishlist' && caps?.edit_wishlist) {
+    view = 'wishlist';
+  }
+  if (screen === 'members' || screen === 'admins') {
+    view = 'members';
+  }
+  if (screen === 'settings' && caps?.edit_settings) {
+    view = 'settings';
+  }
+  if (screen === 'invitation' && canInvite) {
+    view = 'invitation';
+  }
+  if (screen === 'draw' && caps?.reveal_recipient) {
+    view = 'draw';
+  }
+  if (screen === 'recipient' && room?.assignment?.revealed) {
+    view = 'recipient';
+  }
 
   function show(next: RoomView, replace = false) {
     reset();
@@ -27,5 +38,12 @@ export function useRoomNavigation({ room, reset }: RoomNavigationOptions) {
       setParams({ screen: 'wishlist' }, { replace: true });
     }
   }
-  return { view, canInvite, show, navigate, clearGiftLink, giftLink: view === 'wishlist' && params.has('gift') };
+  return {
+    view,
+    canInvite,
+    show,
+    navigate,
+    clearGiftLink,
+    giftLink: view === 'wishlist' && params.has('gift'),
+  };
 }

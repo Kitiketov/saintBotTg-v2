@@ -17,8 +17,14 @@ for (const width of [320, 360, 390, 426, 430]) {
     const nav = page.getByRole('navigation', { name: 'Комнаты' });
     await expect(nav).toBeVisible();
     await waitForArtwork(page);
-    await expect(nav.getByRole('link', { name: 'СОЗДАТЬ КОМНАТУ' })).toHaveAttribute('href', '/rooms/new');
-    await expect(nav.getByRole('link', { name: 'ПРИСОЕДИНИТЬСЯ' })).toHaveAttribute('href', '/rooms/join');
+    await expect(nav.getByRole('link', { name: 'СОЗДАТЬ КОМНАТУ' })).toHaveAttribute(
+      'href',
+      '/rooms/new',
+    );
+    await expect(nav.getByRole('link', { name: 'ПРИСОЕДИНИТЬСЯ' })).toHaveAttribute(
+      'href',
+      '/rooms/join',
+    );
     const rooms = nav.getByRole('link', { name: 'МОИ КОМНАТЫ' });
     await expect(rooms).toHaveAttribute('href', '/rooms');
 

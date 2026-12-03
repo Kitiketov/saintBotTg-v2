@@ -1,4 +1,4 @@
-import type { RevealedAssignment,RoomDetail } from '../../../../../entities/room';
+import type { RevealedAssignment, RoomDetail } from '../../../../../entities/room';
 
 export type RecipientScreenProps = {
   room: RoomDetail;

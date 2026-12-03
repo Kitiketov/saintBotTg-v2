@@ -1,16 +1,8 @@
-import type { ArtScreenProps } from './model/types';
-
 import spruce from '../../assets/home/spruce.svg';
-
 import thread from '../../assets/home/thread.svg';
-
 import upperThread from '../../assets/season/upper-thread.svg';
-
 import styles from './art-screen.module.css';
-
-
-
-
+import type { ArtScreenProps } from './model/types';
 
 export function ArtScreen({ children, hasUpperThread = false, upperThreadArt }: ArtScreenProps) {
   return (
@@ -19,10 +11,12 @@ export function ArtScreen({ children, hasUpperThread = false, upperThreadArt }: 
         <div className={styles.upper} aria-hidden="true">
           <img
             src={upperThreadArt?.src ?? upperThread}
-            style={upperThreadArt && {
-              width: `${upperThreadArt.width / 426 * 100}%`,
-              left: `${upperThreadArt.leftPercent}%`,
-            }}
+            style={
+              upperThreadArt && {
+                width: `${(upperThreadArt.width / 426) * 100}%`,
+                left: `${upperThreadArt.leftPercent}%`,
+              }
+            }
             alt=""
           />
         </div>

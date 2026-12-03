@@ -9,17 +9,23 @@ export const sessionRecoveryPaused = () => recovery === 'paused';
 
 export function subscribeToSession(listener: () => void) {
   listeners.add(listener);
-  return () => { listeners.delete(listener); };
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
 export function expireSession(version: number) {
-  if (version !== generation) return;
+  if (version !== generation) {
+    return;
+  }
   recovery = recovery === 'recovering' ? 'paused' : 'recovering';
   resetSession();
 }
 
 export function confirmSession(version: number) {
-  if (version === generation && recovery === 'recovering') recovery = 'idle';
+  if (version === generation && recovery === 'recovering') {
+    recovery = 'idle';
+  }
 }
 
 export function retrySession() {

@@ -1,4 +1,4 @@
-import type { WishlistItem,WishlistItemRequest } from '../../../../../entities/room';
+import type { WishlistItem, WishlistItemRequest } from '../../../entities/room';
 
 export type GiftEditorProps = {
   item?: WishlistItem;
@@ -7,3 +7,8 @@ export type GiftEditorProps = {
   onClose: () => void;
   onPendingChange?: (pending: boolean) => void;
 };
+
+export type GiftEditorModelProps = Pick<
+  GiftEditorProps,
+  'item' | 'onSave' | 'onDelete' | 'onPendingChange'
+> & { onSaved: () => void };

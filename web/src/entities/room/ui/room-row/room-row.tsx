@@ -1,45 +1,34 @@
-import { useEffect,useRef } from 'react';
-import type { RoomRowProps } from './model/types';
-
-
-
-
-
-
+import { useEffect, useRef } from 'react';
 
 import arrow from '../../../../shared/assets/rooms/row-arrow.svg';
-
-
 import { formatParticipantCount } from '../../lib/format';
-
-
-import styles from './room-row.module.css';
-
-
 import { statuses } from '../../model/room-status-labels';
-
-
-
+import type { RoomRowProps } from './model/types';
+import styles from './room-row.module.css';
 
 export function RoomRow({ entry, onOpenRoom, onRoomVisible }: RoomRowProps) {
   const { room, participantCount, invitationCode } = entry;
   const row = useRef<HTMLLIElement>(null);
   const needsInvitation = room.status === 'registration' && room.my_membership.role === 'admin';
   useEffect(() => {
-    if (!row.current || !onRoomVisible || !needsInvitation) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry?.isIntersecting) {
-        onRoomVisible(room.id);
-        observer.disconnect();
-      }
-    }, { rootMargin: '120px' });
+    if (!row.current || !onRoomVisible || !needsInvitation) {
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) {
+          onRoomVisible(room.id);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '120px' },
+    );
     observer.observe(row.current);
     return () => observer.disconnect();
   }, [needsInvitation, onRoomVisible, room.id]);
   const role = room.my_membership.role === 'admin' ? 'Организатор' : 'Участник';
-  const meta = participantCount === undefined
-    ? role
-    : `${role} · ${formatParticipantCount(participantCount)}`;
+  const meta =
+    participantCount === undefined ? role : `${role} · ${formatParticipantCount(participantCount)}`;
 
   return (
     <li ref={row}>
@@ -50,7 +39,8 @@ export function RoomRow({ entry, onOpenRoom, onRoomVisible }: RoomRowProps) {
             {statuses[room.status]}
             {invitationCode && (
               <small className={styles.invitationCode}>
-                <span className={styles.codeLabel}>Код </span>{invitationCode}
+                <span className={styles.codeLabel}>Код </span>
+                {invitationCode}
               </small>
             )}
           </span>

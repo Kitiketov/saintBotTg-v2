@@ -1,37 +1,18 @@
-import envelope from '../../../../shared/assets/season/paper-envelope.png';
-import type { CreateRoomArtworkProps,Scene } from './model/types';
-
 import envelopeBerries from '../../../../shared/assets/create-room/envelope-berries.svg';
-
 import envelopeGold from '../../../../shared/assets/create-room/envelope-gold.svg';
-
 import envelopeLeaves from '../../../../shared/assets/create-room/envelope-leaves.svg';
-
 import envelopeStar from '../../../../shared/assets/create-room/envelope-star.svg';
-
 import bird from '../../../../shared/assets/create-room/invite-bird.png';
-
 import inviteGold from '../../../../shared/assets/create-room/invite-gold.svg';
-
 import inviteStar from '../../../../shared/assets/create-room/invite-star.svg';
-
-import gift from '../../../../shared/assets/season/paper-gift.png';
-
 import giftBerries from '../../../../shared/assets/create-room/rules-berries.svg';
-
 import giftGold from '../../../../shared/assets/create-room/rules-gold.svg';
-
 import giftLeaves from '../../../../shared/assets/create-room/rules-leaves.svg';
-
 import giftStar from '../../../../shared/assets/create-room/rules-star.svg';
-
+import envelope from '../../../../shared/assets/season/paper-envelope.png';
+import gift from '../../../../shared/assets/season/paper-gift.png';
 import styles from './create-room-artwork.module.css';
-
-
-
-
-
-
+import type { CreateRoomArtworkProps, Scene } from './model/types';
 
 const scenes: Record<1 | 2 | 3, Scene> = {
   1: {
@@ -70,17 +51,21 @@ const scenes: Record<1 | 2 | 3, Scene> = {
 export function CreateRoomArtwork({ step }: CreateRoomArtworkProps) {
   const { width, height, layers } = scenes[step];
   return (
-    <div className={styles.artwork} style={{ maxWidth: width, aspectRatio: width / height }} aria-hidden="true">
+    <div
+      className={styles.artwork}
+      style={{ maxWidth: width, aspectRatio: width / height }}
+      aria-hidden="true"
+    >
       {layers.map(([src, left, top, size, heightInFigma]) => (
         <img
           key={src}
           alt=""
           src={src}
           style={{
-            left: `${left / width * 100}%`,
-            top: `${top / height * 100}%`,
-            width: `${size / width * 100}%`,
-            height: heightInFigma === undefined ? undefined : `${heightInFigma / height * 100}%`,
+            left: `${(left / width) * 100}%`,
+            top: `${(top / height) * 100}%`,
+            width: `${(size / width) * 100}%`,
+            height: heightInFigma === undefined ? undefined : `${(heightInFigma / height) * 100}%`,
           }}
         />
       ))}

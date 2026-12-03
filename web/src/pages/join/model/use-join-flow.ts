@@ -1,9 +1,9 @@
-import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 
-import { roomKeys, roomQueries } from '../../../entities/room';
 import type { RoomDetail, WishlistPatch } from '../../../entities/room';
+import { roomKeys, roomQueries } from '../../../entities/room';
 import { useJoinRoom } from '../../../features/room-join';
 import { saveWishlistComment } from '../../../features/wishlist';
 import { ApiError, apiMessage } from '../../../shared/api';
@@ -16,37 +16,56 @@ export function useJoinFlow(initialCode: unknown) {
   const [code, setCode] = useState(typeof initialCode === 'string' ? initialCode : '');
   const [previewCode, setPreviewCode] = useState(code);
   const preview = useQuery({
-    ...roomQueries.preview(previewCode), enabled: Boolean(previewCode),
+    ...roomQueries.preview(previewCode),
+    enabled: Boolean(previewCode),
   });
   const details = previewCode ? preview.data : undefined;
-  const previewError = preview.isError ? apiMessage(preview.error,
-    preview.error instanceof ApiError && preview.error.status === 404
-      ? 'Приглашение не найдено.' : 'Не удалось проверить приглашение.') : '';
+  const previewError = preview.isError
+    ? apiMessage(
+        preview.error,
+        preview.error instanceof ApiError && preview.error.status === 404
+          ? 'Приглашение не найдено.'
+          : 'Не удалось проверить приглашение.',
+      )
+    : '';
   const [joined, setJoined] = useState<RoomDetail>();
   const [comment, setComment] = useState('');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
 
   function back() {
-    if (pending) return;
+    if (pending) {
+      return;
+    }
     setError('');
-    if (joined) void navigate('/rooms/' + joined.id, { replace: true });
-    else if (details || preview.isFetching) setPreviewCode('');
-    else void navigate('/');
+    if (joined) {
+      void navigate('/rooms/' + joined.id, { replace: true });
+    } else if (details || preview.isFetching) {
+      setPreviewCode('');
+    } else {
+      void navigate('/');
+    }
   }
   useTelegramBack(back);
 
   const busy = useRef(false);
 
   async function run(task: () => Promise<void>, fallback: string) {
-    if (busy.current) return;
+    if (busy.current) {
+      return;
+    }
     busy.current = true;
     setPending(true);
     setError('');
     try {
       await task();
     } catch (error) {
-      setError(apiMessage(error, error instanceof ApiError && error.status === 404 ? 'Приглашение не найдено.' : fallback));
+      setError(
+        apiMessage(
+          error,
+          error instanceof ApiError && error.status === 404 ? 'Приглашение не найдено.' : fallback,
+        ),
+      );
     } finally {
       busy.current = false;
       setPending(false);
@@ -54,11 +73,17 @@ export function useJoinFlow(initialCode: unknown) {
   }
 
   function openRoom(addGift = false) {
-    if (joined) void navigate('/rooms/' + joined.id + (addGift ? '?screen=wishlist&gift=1' : ''), { replace: true });
+    if (joined) {
+      void navigate('/rooms/' + joined.id + (addGift ? '?screen=wishlist&gift=1' : ''), {
+        replace: true,
+      });
+    }
   }
 
   function saveWishes(body: WishlistPatch, addGift = false) {
-    if (!joined) return;
+    if (!joined) {
+      return;
+    }
     void run(async () => {
       const wishlist = await saveWishlistComment(joined.id, body);
       client.setQueryData(roomKeys.wishlist(joined.id), wishlist);
@@ -66,7 +91,6 @@ export function useJoinFlow(initialCode: unknown) {
       openRoom(addGift);
     }, 'Не удалось сохранить пожелания.');
   }
-
 
   function joinPreview() {
     void run(async () => {
@@ -91,5 +115,22 @@ export function useJoinFlow(initialCode: unknown) {
       openRoom(true);
     }
   }
-  return { joined, comment, setComment, pending, error, back, openRoom, saveWishes, addGift, details, joinPreview, code, previewing: preview.isFetching, previewError, changeCode, previewInvitation };
+  return {
+    joined,
+    comment,
+    setComment,
+    pending,
+    error,
+    back,
+    openRoom,
+    saveWishes,
+    addGift,
+    details,
+    joinPreview,
+    code,
+    previewing: preview.isFetching,
+    previewError,
+    changeCode,
+    previewInvitation,
+  };
 }

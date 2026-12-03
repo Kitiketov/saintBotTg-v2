@@ -1,5 +1,13 @@
 import { queryOptions } from '@tanstack/react-query';
-import { fetchInvitation,fetchInvitationPreview,fetchMembers,fetchRecipient,fetchRoom,fetchWishlist } from '../api/room';
+
+import {
+  fetchInvitation,
+  fetchInvitationPreview,
+  fetchMembers,
+  fetchRecipient,
+  fetchRoom,
+  fetchWishlist,
+} from '../api/room';
 import type { RoomScope } from './types';
 
 export const roomKeys = {
@@ -14,30 +22,38 @@ export const roomKeys = {
 };
 
 export const roomQueries = {
-  detail: (id: string) => queryOptions({
-    queryKey: roomKeys.detail(id),
-    queryFn: ({ signal }) => fetchRoom(id, signal),
-  }),
-  invitation: (id: string) => queryOptions({
-    queryKey: roomKeys.invitation(id),
-    queryFn: ({ signal }) => fetchInvitation(id, signal),
-    retry: false,
-    staleTime: 30_000,
-  }),
-  preview: (code: string) => queryOptions({
-    queryKey: roomKeys.preview(code), retry: false, gcTime: 0,
-    queryFn: ({ signal }) => fetchInvitationPreview(code, signal),
-  }),
-  wishlist: (id: string) => queryOptions({
-    queryKey: roomKeys.wishlist(id),
-    queryFn: ({ signal }) => fetchWishlist(id, signal),
-  }),
-  members: (id: string) => queryOptions({
-    queryKey: roomKeys.members(id),
-    queryFn: ({ signal }) => fetchMembers(id, signal),
-  }),
-  recipient: (id: string) => queryOptions({
-    queryKey: roomKeys.recipient(id),
-    queryFn: ({ signal }) => fetchRecipient(id, signal),
-  }),
+  detail: (id: string) =>
+    queryOptions({
+      queryKey: roomKeys.detail(id),
+      queryFn: ({ signal }) => fetchRoom(id, signal),
+    }),
+  invitation: (id: string) =>
+    queryOptions({
+      queryKey: roomKeys.invitation(id),
+      queryFn: ({ signal }) => fetchInvitation(id, signal),
+      retry: false,
+      staleTime: 30_000,
+    }),
+  preview: (code: string) =>
+    queryOptions({
+      queryKey: roomKeys.preview(code),
+      retry: false,
+      gcTime: 0,
+      queryFn: ({ signal }) => fetchInvitationPreview(code, signal),
+    }),
+  wishlist: (id: string) =>
+    queryOptions({
+      queryKey: roomKeys.wishlist(id),
+      queryFn: ({ signal }) => fetchWishlist(id, signal),
+    }),
+  members: (id: string) =>
+    queryOptions({
+      queryKey: roomKeys.members(id),
+      queryFn: ({ signal }) => fetchMembers(id, signal),
+    }),
+  recipient: (id: string) =>
+    queryOptions({
+      queryKey: roomKeys.recipient(id),
+      queryFn: ({ signal }) => fetchRecipient(id, signal),
+    }),
 };

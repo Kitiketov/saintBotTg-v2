@@ -1,4 +1,5 @@
-import type { ComponentProps,PropsWithChildren } from 'react';
+import type { ComponentProps, PropsWithChildren } from 'react';
+
 import { ArtScreen } from '../../../../../shared/ui';
 
 export type RoomLayoutProps = PropsWithChildren<{

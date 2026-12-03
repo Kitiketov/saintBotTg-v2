@@ -1,17 +1,6 @@
 import forward from '../../../../shared/assets/room/forward.svg';
-import type { MenuItemProps } from './model/types';
-
-
-
-
-
-
-
-
-
 import styles from './menu-item.module.css';
-
-
+import type { MenuItemProps } from './model/types';
 
 export function MenuItem({ label, icon, onClick }: MenuItemProps) {
   return (

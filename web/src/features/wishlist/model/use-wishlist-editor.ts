@@ -1,8 +1,8 @@
-import { useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useRef, useState } from 'react';
 
-import { refreshRoomCache, roomKeys } from '../../../entities/room';
 import type { WishlistItem, WishlistPatch } from '../../../entities/room';
+import { refreshRoomCache, roomKeys } from '../../../entities/room';
 import { saveWishlistComment } from '../api/wishlist';
 import type { SelectedGift } from './types';
 import { useGiftActions } from './use-gift-actions';
@@ -30,5 +30,18 @@ export function useWishlistEditor(id: string) {
     setSelectedGift({ item });
   }
 
-  return { comment, draft, setDraft, isGiftPending: () => giftBusy.current, setGiftPending: (pending: boolean) => { giftBusy.current = pending; }, gifts, resetGift, openGift, selectedGift, refresh: () => refreshRoomCache(client, id) };
+  return {
+    comment,
+    draft,
+    setDraft,
+    isGiftPending: () => giftBusy.current,
+    setGiftPending: (pending: boolean) => {
+      giftBusy.current = pending;
+    },
+    gifts,
+    resetGift,
+    openGift,
+    selectedGift,
+    refresh: () => refreshRoomCache(client, id),
+  };
 }

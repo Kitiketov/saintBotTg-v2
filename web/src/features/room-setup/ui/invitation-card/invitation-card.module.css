@@ -33,9 +33,13 @@
   width: 9.07%;
 }
 
-.ticketStarLeft { left: 6.91%; }
+.ticketStarLeft {
+  left: 6.91%;
+}
 
-.ticketStarRight { right: 6.91%; }
+.ticketStarRight {
+  right: 6.91%;
+}
 
 .ticket code {
   position: relative;

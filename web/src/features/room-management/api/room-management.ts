@@ -1,5 +1,5 @@
-import type { Membership,UpdateRoomRequest } from '../../../entities/room';
-import { api,apiData } from '../../../shared/api';
+import type { Membership, UpdateRoomRequest } from '../../../entities/room';
+import { api, apiData } from '../../../shared/api';
 
 export function cancelRoom(id: string) {
   const params = { path: { room_id: id } };
@@ -22,9 +22,11 @@ export function leaveRoom(id: string) {
 }
 
 export function deleteMember(id: string, memberId: string) {
-  return apiData(api.DELETE('/api/v1/rooms/{room_id}/members/{member_id}', {
-        params: { path: { room_id: id, member_id: memberId } },
-      }));
+  return apiData(
+    api.DELETE('/api/v1/rooms/{room_id}/members/{member_id}', {
+      params: { path: { room_id: id, member_id: memberId } },
+    }),
+  );
 }
 
 export function updateSettings(id: string, body: UpdateRoomRequest) {

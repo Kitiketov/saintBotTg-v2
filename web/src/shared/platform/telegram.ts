@@ -1,4 +1,4 @@
-import { useEffect,useEffectEvent } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 
 import type { WebApp } from './model/types';
 
@@ -45,7 +45,9 @@ export function showTelegramApp() {
 
 export function openTelegramLink(url: string) {
   const app = webApp();
-  if (!app?.openTelegramLink) return false;
+  if (!app?.openTelegramLink) {
+    return false;
+  }
   try {
     app.openTelegramLink(url);
     return true;
@@ -56,7 +58,9 @@ export function openTelegramLink(url: string) {
 
 export function bindTelegramBack(handler?: () => void) {
   const button = webApp()?.BackButton;
-  if (!button) return;
+  if (!button) {
+    return;
+  }
   if (!handler) {
     button.hide();
     return;
@@ -77,21 +81,28 @@ export function useTelegramBack(back: () => void) {
       back();
       return;
     }
-    if (typeof dialog.requestClose === 'function') dialog.requestClose();
-    else if (dialog.dispatchEvent(new Event('cancel', { cancelable: true }))) dialog.close();
+    if (typeof dialog.requestClose === 'function') {
+      dialog.requestClose();
+    } else if (dialog.dispatchEvent(new Event('cancel', { cancelable: true }))) {
+      dialog.close();
+    }
   });
   useEffect(() => bindTelegramBack(() => onBack()), []);
 }
 
 export async function shareUrl(url: string) {
   const telegramShare = 'https://t.me/share/url?' + new URLSearchParams({ url });
-  if (openTelegramLink(telegramShare)) return;
+  if (openTelegramLink(telegramShare)) {
+    return;
+  }
   if (typeof navigator.share === 'function') {
     try {
       await navigator.share({ url });
       return;
     } catch (error) {
-      if (!(error instanceof DOMException) || error.name !== 'NotAllowedError') throw error;
+      if (!(error instanceof DOMException) || error.name !== 'NotAllowedError') {
+        throw error;
+      }
     }
   }
   window.open(telegramShare, '_blank', 'noopener,noreferrer');

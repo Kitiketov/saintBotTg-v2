@@ -1,4 +1,4 @@
-import type { PropsWithChildren,Ref,RefObject } from 'react';
+import type { PropsWithChildren, Ref, RefObject } from 'react';
 
 export type BottomSheetProps = PropsWithChildren<{
   title: string;

@@ -7,8 +7,7 @@
   flex-direction: column;
   justify-content: space-between;
   gap: 12px;
-  padding:
-    calc(24px + var(--app-safe-top, env(safe-area-inset-top, 0px)))
+  padding: calc(24px + var(--app-safe-top, env(safe-area-inset-top, 0px)))
     calc(var(--screen-gutter) + var(--app-safe-right, env(safe-area-inset-right, 0px)))
     calc(72px + var(--app-safe-bottom, env(safe-area-inset-bottom, 0px)))
     calc(var(--screen-gutter) + var(--app-safe-left, env(safe-area-inset-left, 0px)));

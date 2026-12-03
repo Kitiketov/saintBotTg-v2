@@ -1,13 +1,8 @@
-import { useEffect,useId,useRef,useState } from 'react';
-import type { GiftCardProps } from './model/types';
-
+import { useEffect, useId, useRef, useState } from 'react';
 
 import { dialogTrigger } from '../../../../shared/ui';
-
 import styles from './gift-card.module.css';
-
-
-
+import type { GiftCardProps } from './model/types';
 
 export function GiftCard({ item, onEdit }: GiftCardProps) {
   const [expanded, setExpanded] = useState(false);
@@ -21,10 +16,13 @@ export function GiftCard({ item, onEdit }: GiftCardProps) {
   const link = url && /^https?:\/\//i.test(url) ? url : undefined;
 
   useEffect(() => {
-    if (expanded || cover) return;
+    if (expanded || cover) {
+      return;
+    }
 
     const elements = [titleRef.current, commentRef.current].filter((element) => element !== null);
-    const check = () => setClipped(elements.some((element) => element.scrollHeight - element.clientHeight > 1));
+    const check = () =>
+      setClipped(elements.some((element) => element.scrollHeight - element.clientHeight > 1));
     const observer = new ResizeObserver(check);
     elements.forEach((element) => observer.observe(element));
     check();
@@ -46,22 +44,42 @@ export function GiftCard({ item, onEdit }: GiftCardProps) {
         {expanded && media.length > 0 && (
           <ul className={styles.itemPhotos} aria-label="Фотографии подарка">
             {media.map((photo, index) => (
-              <li key={photo.id}><img src={photo.url} alt={`Фото подарка ${index + 1}`} loading="lazy" /></li>
+              <li key={photo.id}>
+                <img src={photo.url} alt={`Фото подарка ${index + 1}`} loading="lazy" />
+              </li>
             ))}
           </ul>
         )}
       </div>
-      {(canExpand || link || onEdit) && <div className={styles.itemActions}>
-        {canExpand && (
-          <button type="button" aria-expanded={expanded} aria-controls={detailsId} onClick={() => setExpanded(!expanded)}>
-            {expanded ? 'Свернуть' : 'Подробнее'}
-          </button>
-        )}
-        {link && (
-          <a className={styles.itemLink} href={link} target="_blank" rel="noopener noreferrer">Открыть ссылку</a>
-        )}
-        {onEdit && <button type="button" onClick={dialogTrigger(() => onEdit(item))} aria-haspopup="dialog" aria-label={`Редактировать «${title}»`}>Редактировать</button>}
-      </div>}
+      {(canExpand || link || onEdit) && (
+        <div className={styles.itemActions}>
+          {canExpand && (
+            <button
+              type="button"
+              aria-expanded={expanded}
+              aria-controls={detailsId}
+              onClick={() => setExpanded(!expanded)}
+            >
+              {expanded ? 'Свернуть' : 'Подробнее'}
+            </button>
+          )}
+          {link && (
+            <a className={styles.itemLink} href={link} target="_blank" rel="noopener noreferrer">
+              Открыть ссылку
+            </a>
+          )}
+          {onEdit && (
+            <button
+              type="button"
+              onClick={dialogTrigger(() => onEdit(item))}
+              aria-haspopup="dialog"
+              aria-label={`Редактировать «${title}»`}
+            >
+              Редактировать
+            </button>
+          )}
+        </div>
+      )}
     </article>
   );
 }

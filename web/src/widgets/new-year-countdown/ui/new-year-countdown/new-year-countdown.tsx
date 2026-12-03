@@ -1,8 +1,6 @@
-import { useEffect,useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { CountdownBanner } from '../../../../shared/ui';
-
-
 
 const dayMs = 86_400_000;
 

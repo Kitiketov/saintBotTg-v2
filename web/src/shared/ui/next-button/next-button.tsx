@@ -1,16 +1,5 @@
-import type { NextButtonProps } from './model/types';
-
-
-
-
-
-
-
 import { ActionButton } from '../action-button';
-
-
-
-
+import type { NextButtonProps } from './model/types';
 
 export function NextButton({ pendingLabel, disabled, ...props }: NextButtonProps) {
   return (

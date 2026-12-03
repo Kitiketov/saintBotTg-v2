@@ -1,4 +1,4 @@
-import type { Membership,RoomDetail } from '../../../../../entities/room';
+import type { Membership, RoomDetail } from '../../../../../entities/room';
 
 export type MembersScreenProps = {
   room: Pick<RoomDetail, 'name' | 'my_membership' | 'stats' | 'capabilities'>;

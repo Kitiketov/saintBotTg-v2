@@ -1,20 +1,13 @@
+import { ActionIcon } from '../action-icon';
+import { actionClass } from '../action-style';
 import type { ActionButtonProps } from './model/types';
 
-
-
-
-
-
-
-
-import { actionClass } from '../action-style';
-
-import { ActionIcon } from '../action-icon';
-
-
-
 export function ActionButton({
-  variant = 'primary', className, children, type = 'button', ...props
+  variant = 'primary',
+  className,
+  children,
+  type = 'button',
+  ...props
 }: ActionButtonProps) {
   return (
     <button {...props} type={type} className={actionClass(variant, className)}>

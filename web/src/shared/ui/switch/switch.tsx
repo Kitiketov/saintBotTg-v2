@@ -1,13 +1,8 @@
 import { useId } from 'react';
-import type { SwitchProps } from './model/types';
 
 import switchOff from '../../assets/controls/switch-off.svg';
-
+import type { SwitchProps } from './model/types';
 import styles from './switch.module.css';
-
-
-
-
 
 export function Switch({ label, description, checked, disabled, onChange }: SwitchProps) {
   const id = useId();

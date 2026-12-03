@@ -1,4 +1,5 @@
 import createClient from 'openapi-fetch';
+
 import { config } from '../config';
 import type { paths } from './generated/schema';
 import { sessionSignal } from './session';
@@ -9,6 +10,8 @@ export const api = createClient<paths>({
   fetch: (request) => {
     const active = sessionSignal();
     active.throwIfAborted();
-    return fetch(request, { signal: AbortSignal.any?.([request.signal, active]) ?? request.signal });
+    return fetch(request, {
+      signal: AbortSignal.any?.([request.signal, active]) ?? request.signal,
+    });
   },
 });

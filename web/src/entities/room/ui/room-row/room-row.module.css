@@ -61,7 +61,6 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-
   .row:hover {
     background: rgb(0 75 59 / 5%);
   }

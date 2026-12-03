@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 
-test('starts a draw, reveals the recipient on request, and keeps completed rooms in history', async ({ page }) => {
+test('starts a draw, reveals the recipient on request, and keeps completed rooms in history', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 320, height: 680 });
   await page.goto('/dev/room.html?organizer');
   const start = page.getByRole('button', { name: 'Начать жеребьёвку' });
@@ -31,7 +33,10 @@ test('starts a draw, reveals the recipient on request, and keeps completed rooms
   await expect(ready).toHaveAttribute('aria-pressed', 'false');
   await expect(progress).toHaveAttribute('value', '0');
   await page.getByRole('button', { name: 'Завершить игру' }).click();
-  await page.getByRole('dialog', { name: 'Завершить игру?' }).getByRole('button', { name: 'Завершить игру' }).click();
+  await page
+    .getByRole('dialog', { name: 'Завершить игру?' })
+    .getByRole('button', { name: 'Завершить игру' })
+    .click();
   await expect(page.getByRole('button', { name: 'Подарок готов' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Мои комнаты' }).click();
   await page.getByRole('tab', { name: 'История' }).click();
@@ -45,7 +50,10 @@ test('allows an organizer to start without entering the exchange', async ({ page
   await page.goto('/dev/room.html?organizer&nonparticipant');
   await page.getByRole('button', { name: 'Начать жеребьёвку' }).click();
   await page.getByRole('button', { name: 'Продолжить без участия' }).click();
-  await page.getByRole('dialog', { name: 'Начать жеребьёвку?' }).getByRole('button', { name: 'Начать жеребьёвку' }).click();
+  await page
+    .getByRole('dialog', { name: 'Начать жеребьёвку?' })
+    .getByRole('button', { name: 'Начать жеребьёвку' })
+    .click();
   await expect(page.getByText('Ты организатор и не участвуешь в обмене.')).toBeVisible();
   await expect(page.getByRole('progressbar', { name: 'Подарки готовы' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Открыть конверт' })).toHaveCount(0);

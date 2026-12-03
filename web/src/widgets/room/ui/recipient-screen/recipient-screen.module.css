@@ -31,7 +31,7 @@
 .recipientTitle h1 span {
   height: 1em;
   font: 400 min(39px, calc((100cqw - 32px) / 8.7))/1.24 var(--font-display);
-  word-spacing: .12em;
+  word-spacing: 0.12em;
 }
 
 .recipientTitle h1 {
@@ -40,8 +40,8 @@
 
 .recipientTitle h1 span {
   font-size: min(32px, calc((100cqw - 32px) / 9.5));
-  letter-spacing: .012em;
-  word-spacing: .23em;
+  letter-spacing: 0.012em;
+  word-spacing: 0.23em;
 }
 
 .recipientTitle h1 strong {

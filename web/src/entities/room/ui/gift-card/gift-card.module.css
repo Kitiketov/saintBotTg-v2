@@ -93,7 +93,6 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-
   .item button:hover {
     text-decoration: underline;
   }

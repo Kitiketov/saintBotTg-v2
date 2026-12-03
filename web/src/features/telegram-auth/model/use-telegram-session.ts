@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useSyncExternalStore } from 'react';
-import { sessionRecoveryPaused,sessionVersion,subscribeToSession } from '../../../shared/api';
+
+import { sessionRecoveryPaused, sessionVersion, subscribeToSession } from '../../../shared/api';
 import { telegramInitData } from '../../../shared/platform';
 import { loginTelegram } from '../api/login';
 

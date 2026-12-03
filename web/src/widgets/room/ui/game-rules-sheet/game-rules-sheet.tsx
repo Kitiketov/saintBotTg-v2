@@ -1,11 +1,8 @@
-import { useLayoutEffect,useRef } from 'react';
-import type { GameRulesSheetProps } from './model/types';
+import { useLayoutEffect, useRef } from 'react';
 
-import { ActionButton,BottomSheet } from '../../../../shared/ui';
-
+import { ActionButton, BottomSheet } from '../../../../shared/ui';
 import styles from './game-rules-sheet.module.css';
-
-
+import type { GameRulesSheetProps } from './model/types';
 
 const steps = [
   {
@@ -32,7 +29,9 @@ export function GameRulesSheet({ onClose }: GameRulesSheetProps) {
 
   useLayoutEffect(() => {
     const sheet = dialog.current;
-    if (sheet && !sheet.open) sheet.showModal();
+    if (sheet && !sheet.open) {
+      sheet.showModal();
+    }
     title.current?.focus();
   }, []);
 
@@ -48,12 +47,17 @@ export function GameRulesSheet({ onClose }: GameRulesSheetProps) {
       <ol className={styles.steps} role="list">
         {steps.map(({ title, description }, index) => (
           <li key={title}>
-            <h3><span aria-hidden="true">{index + 1}. </span>{title}</h3>
+            <h3>
+              <span aria-hidden="true">{index + 1}. </span>
+              {title}
+            </h3>
             <p>{description}</p>
           </li>
         ))}
       </ol>
-      <ActionButton variant="text" className={styles.close} onClick={() => dialog.current?.close()}>Закрыть</ActionButton>
+      <ActionButton variant="text" className={styles.close} onClick={() => dialog.current?.close()}>
+        Закрыть
+      </ActionButton>
     </BottomSheet>
   );
 }

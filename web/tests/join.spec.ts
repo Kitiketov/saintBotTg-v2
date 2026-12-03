@@ -2,7 +2,9 @@ import { expect, test } from '@playwright/test';
 
 import { compareWithFigma } from './figma';
 
-test('preserves the Figma artwork above the segmented invitation field', async ({ page }, testInfo) => {
+test('preserves the Figma artwork above the segmented invitation field', async ({
+  page,
+}, testInfo) => {
   await page.goto('/dev/join.html');
   await expect(page.getByRole('textbox', { name: 'Код комнаты' })).toHaveValue('A5EA7C2D');
   await compareWithFigma(page, testInfo, 'join-code-97-7017.png', 0.014, {
@@ -41,7 +43,9 @@ test('can correct the code and confirm the invitation in the browser fixture', a
   await code.evaluate((input) => {
     const clipboardData = new DataTransfer();
     clipboardData.setData('text/plain', 'a5ea-7c2d');
-    input.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+    input.dispatchEvent(
+      new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }),
+    );
   });
   await expect(code).toHaveValue('A5EA7C2D');
   await expect(cells.last()).toHaveText('D');
@@ -61,7 +65,9 @@ test('can correct the code and confirm the invitation in the browser fixture', a
   await save.click();
   await expect(page.getByRole('heading', { name: 'Комната Друзья_2027' })).toBeVisible();
   await page.getByRole('button', { name: 'Мои пожелания' }).click();
-  await expect(page.getByRole('textbox', { name: 'Комментарий для Санты' })).toHaveValue('Люблю настольные игры');
+  await expect(page.getByRole('textbox', { name: 'Комментарий для Санты' })).toHaveValue(
+    'Люблю настольные игры',
+  );
   await page.goto('/dev/rooms.html');
   await expect(page.getByRole('button', { name: /^Друзья_2027.*Код A5EA7C2D/ })).toBeVisible();
 });
@@ -69,7 +75,9 @@ test('can correct the code and confirm the invitation in the browser fixture', a
 test('honors can_join and wraps a long room name at 320px', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 650 });
   await page.goto('/dev/join.html?preview&long&closed');
-  await expect(page.getByRole('heading', { name: 'СамаяДлиннаяКомнатаДляПроверкиПереноса' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'СамаяДлиннаяКомнатаДляПроверкиПереноса' }),
+  ).toBeVisible();
   const next = page.getByRole('button', { name: /Далее/ });
   await expect(next).toBeDisabled();
   await next.scrollIntoViewIfNeeded();

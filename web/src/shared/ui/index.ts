@@ -2,7 +2,7 @@ export { ActionButton } from './action-button';
 export { ActionLink } from './action-link';
 export type { ActionVariant } from './action-style';
 export { ArtScreen } from './art-screen';
-export { BottomSheet,dialogTrigger } from './bottom-sheet';
+export { BottomSheet, dialogTrigger } from './bottom-sheet';
 export { CodeInput } from './code-input';
 export { CountdownBanner } from './countdown-banner';
 export { CountdownDigit } from './countdown-digit';

@@ -1,8 +1,10 @@
-import type { components } from '../../../shared/api';
+import type { components, paths } from '../../../shared/api';
 
 type Schema = components['schemas'];
 export type RoomDetail = Schema['RoomDetail'];
-export type RoomScope = 'active' | 'history';
+export type RoomScope = NonNullable<
+  NonNullable<paths['/api/v1/rooms']['get']['parameters']['query']>['scope']
+>;
 export type RoomSummary = Schema['RoomSummary'];
 export type RoomStatus = Schema['RoomStatus'];
 export type RoomSettings = Schema['RoomSettings'];

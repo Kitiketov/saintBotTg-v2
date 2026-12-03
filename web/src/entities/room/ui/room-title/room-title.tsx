@@ -1,23 +1,7 @@
-import { useLayoutEffect,useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
+
 import type { RoomTitleProps } from './model/types';
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 import styles from './room-title.module.css';
-
-
 
 export function RoomTitle({ name }: RoomTitleProps) {
   const slot = useRef<HTMLHeadingElement>(null);
@@ -27,9 +11,16 @@ export function RoomTitle({ name }: RoomTitleProps) {
   useLayoutEffect(() => {
     const heading = slot.current;
     const text = line.current;
-    if (!heading || !text) return;
+    if (!heading || !text) {
+      return;
+    }
     const fit = () => {
-      if (text.offsetWidth) text.style.setProperty('--room-title-scale', String(Math.min(1, heading.clientWidth / text.offsetWidth)));
+      if (text.offsetWidth) {
+        text.style.setProperty(
+          '--room-title-scale',
+          String(Math.min(1, heading.clientWidth / text.offsetWidth)),
+        );
+      }
     };
     const observer = new ResizeObserver(fit);
     observer.observe(heading);
