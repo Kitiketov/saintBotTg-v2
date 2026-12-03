@@ -9,17 +9,18 @@ from starlette.exceptions import HTTPException
 from starlette.formparsers import MultiPartException
 from starlette.types import Message
 
+from app.api.dependencies import disable_caching
 from app.api.errors import ApiError, Error, ValidationErrorBody
 from app.core.config import Settings
 from app.di import inject
 from app.infrastructure.rate_limit import RequestRateLimiter
+from app.modules.auth.presentation.dependencies import Actor
 from app.modules.media.application.use_cases.delete_media import DeleteMedia
 from app.modules.media.application.use_cases.read_media import ReadMedia
 from app.modules.media.application.use_cases.upload_media import UploadMedia
 from app.modules.media.domain.errors import ImageTooLarge, StorageUnavailable
 from app.modules.media.presentation.dependencies import MediaLinks
 from app.modules.media.presentation.dto.media import Media
-from app.modules.rooms.presentation.dependencies import Actor, disable_caching
 
 router = APIRouter(
     prefix="/api/v1/media",

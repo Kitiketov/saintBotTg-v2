@@ -9,7 +9,7 @@ from app.infrastructure.rate_limit import BotSessionRateLimiter
 from app.modules.auth.application.use_cases.issue_session import IssueSession
 from app.modules.auth.application.use_cases.login_telegram import LoginTelegram
 from app.modules.auth.application.use_cases.revoke_session import RevokeSession
-from app.modules.auth.domain.entities.session import AuthenticatedSession, SessionKind
+from app.modules.auth.domain.entities.session import SessionKind
 from app.modules.auth.domain.entities.telegram_identity import (
     TelegramIdentity,
     clean_profile_text,
@@ -17,7 +17,7 @@ from app.modules.auth.domain.entities.telegram_identity import (
 )
 from app.modules.auth.presentation.dependencies import (
     SESSION_COOKIE,
-    current_session,
+    Actor,
     rate_limit_login,
     require_bot_service,
     require_cookie_origin,
@@ -119,7 +119,7 @@ async def exchange_bot_session(
     responses={401: {"model": Error}, 403: {"model": Error}, 503: {"model": Error}},
 )
 async def logout(
-    session: Annotated[AuthenticatedSession, Depends(current_session)],
+    session: Actor,
     revoke: Annotated[RevokeSession, Depends(inject(RevokeSession))],
 ) -> Response:
     await revoke.execute(session.id)

@@ -66,6 +66,10 @@ async def current_user_bearer(
     return await authenticate.execute(bearer.credentials, SessionKind.BEARER)
 
 
+Actor = Annotated[AuthenticatedSession, Depends(current_session)]
+BearerActor = Annotated[AuthenticatedSession, Depends(current_user_bearer)]
+
+
 async def rate_limit_login(
     request: Request,
     limiter: Annotated[RequestRateLimiter, Depends(inject(RequestRateLimiter))],

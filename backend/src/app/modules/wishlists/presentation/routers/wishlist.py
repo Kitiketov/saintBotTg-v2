@@ -3,12 +3,13 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends
 
+from app.api.dependencies import disable_caching
 from app.api.errors import Error
 from app.api.idempotency import CreateKey, creation_attempt
 from app.di import inject
 from app.modules.auth.domain.entities.session import SessionKind
+from app.modules.auth.presentation.dependencies import Actor
 from app.modules.media.presentation.dependencies import MediaLinks
-from app.modules.rooms.presentation.dependencies import Actor, disable_caching
 from app.modules.wishlists.application.use_cases.add_wishlist_item import AddWishlistItem
 from app.modules.wishlists.application.use_cases.delete_wishlist_item import DeleteWishlistItem
 from app.modules.wishlists.application.use_cases.get_my_wishlist import GetMyWishlist

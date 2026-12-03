@@ -3,9 +3,11 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends
 
+from app.api.dependencies import disable_caching
 from app.api.errors import Error
 from app.di import inject
 from app.infrastructure.telegram_links import TelegramIdentity
+from app.modules.auth.presentation.dependencies import Actor
 from app.modules.rooms.application.use_cases.get_invitation import GetInvitation
 from app.modules.rooms.application.use_cases.get_room import GetRoom
 from app.modules.rooms.application.use_cases.join_room import JoinRoom
@@ -13,9 +15,7 @@ from app.modules.rooms.application.use_cases.preview_invitation import PreviewIn
 from app.modules.rooms.application.use_cases.revoke_invitation import RevokeInvitation
 from app.modules.rooms.application.use_cases.rotate_invitation import RotateInvitation
 from app.modules.rooms.presentation.dependencies import (
-    Actor,
     InviteSettings,
-    disable_caching,
     limit_invitation_attempts,
 )
 from app.modules.rooms.presentation.dto.invitation import (

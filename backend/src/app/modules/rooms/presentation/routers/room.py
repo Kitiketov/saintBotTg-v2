@@ -3,9 +3,11 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
 
+from app.api.dependencies import disable_caching
 from app.api.errors import Error
 from app.api.idempotency import CreateKey, creation_attempt
 from app.di import inject
+from app.modules.auth.presentation.dependencies import Actor
 from app.modules.rooms.application.use_cases.cancel_room import CancelRoom
 from app.modules.rooms.application.use_cases.complete_room import CompleteRoom
 from app.modules.rooms.application.use_cases.create_room import CreateRoom
@@ -13,7 +15,7 @@ from app.modules.rooms.application.use_cases.get_room import GetRoom
 from app.modules.rooms.application.use_cases.list_rooms import ListRooms
 from app.modules.rooms.application.use_cases.update_room import UpdateRoom
 from app.modules.rooms.domain.entities.room import RoomScope
-from app.modules.rooms.presentation.dependencies import Actor, InviteSettings, disable_caching
+from app.modules.rooms.presentation.dependencies import InviteSettings
 from app.modules.rooms.presentation.dto.room import (
     CreateRoomRequest,
     RoomDetail,

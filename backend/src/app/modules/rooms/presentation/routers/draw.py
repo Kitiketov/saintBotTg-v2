@@ -3,9 +3,11 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends
 
+from app.api.dependencies import disable_caching
 from app.api.errors import Error
 from app.di import inject
 from app.infrastructure.observability.metrics import Metrics
+from app.modules.auth.presentation.dependencies import Actor
 from app.modules.media.presentation.dependencies import MediaLinks
 from app.modules.rooms.application.use_cases.get_assignment import GetAssignment
 from app.modules.rooms.application.use_cases.get_recipient import GetRecipient
@@ -14,7 +16,7 @@ from app.modules.rooms.application.use_cases.request_reminder import RequestRemi
 from app.modules.rooms.application.use_cases.reveal_recipient import RevealRecipient
 from app.modules.rooms.application.use_cases.set_gift_ready import SetGiftReady
 from app.modules.rooms.application.use_cases.start_draw import StartDraw
-from app.modules.rooms.presentation.dependencies import Actor, InviteSettings, disable_caching
+from app.modules.rooms.presentation.dependencies import InviteSettings
 from app.modules.rooms.presentation.dto.assignment import (
     GiftReadyRequest,
     JobAccepted,
