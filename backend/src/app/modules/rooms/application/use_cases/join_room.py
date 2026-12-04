@@ -5,7 +5,7 @@ from uuid import UUID
 from app.modules.rooms.application.ports.unit_of_work import RoomsUnitOfWork
 from app.modules.rooms.domain.entities.membership import MembershipStatus, Role
 from app.modules.rooms.domain.entities.room import Room
-from app.modules.rooms.domain.errors import InvitationNotFound, RoomForbidden
+from app.modules.rooms.domain.errors import InvitationNotFound, RoomConflict, RoomForbidden
 
 
 class JoinRoom:
@@ -24,9 +24,13 @@ class JoinRoom:
             if member is not None and member.status is MembershipStatus.ACTIVE:
                 return room
             room.require_registration()
+            if member is not None and member.status is not MembershipStatus.LEFT:
+                raise RoomForbidden
+            if not room.has_member_capacity:
+                raise RoomConflict("room_full", "This room has reached its member limit")
             if member is None:
                 await self.uow.rooms.add_member(room.id, actor_id, now)
-            elif room.can_join(actor_id):
+            else:
                 await self.uow.rooms.update_member(
                     replace(
                         member,
@@ -37,8 +41,6 @@ class JoinRoom:
                         left_at=None,
                     )
                 )
-            else:
-                raise RoomForbidden
             updated = await self.uow.rooms.get(room.id)
             await self.uow.commit()
             return updated

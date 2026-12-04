@@ -552,6 +552,38 @@ test('requests history on demand and keeps launch data when navigating home', as
   await expect(page.locator('html')).toHaveAttribute('data-session-document', documentId!);
 });
 
+test('explains a full wishlist and keeps the gift draft', async ({ page }) => {
+  await telegram(page);
+  const savedTitle = "O'Reilly <b>Том №7</b>";
+  await page.route('**/api/v1/rooms/' + roomId, (route) => route.fulfill({ json: room }));
+  await page.route('**/api/v1/rooms/' + roomId + '/wishlist/me', (route) =>
+    route.fulfill({
+      json: {
+        comment: null,
+        items: [
+          { id: roomId, title: savedTitle, comment: null, url: null, position: 0, media: [] },
+        ],
+      },
+    }),
+  );
+  await page.route('**/api/v1/rooms/' + roomId + '/wishlist/items', (route) =>
+    route.fulfill({ status: 409, json: { code: 'wishlist_full' } }),
+  );
+  await page.goto('/rooms/' + roomId + '?screen=wishlist');
+  const savedGift = page.getByRole('heading', { name: savedTitle, exact: true });
+  await expect(savedGift).toBeVisible();
+  await expect(savedGift.locator('b')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Добавить подарок' }).click();
+  const editor = page.getByRole('dialog');
+  const title = editor.getByRole('textbox', { name: /Название подарка/ });
+  await title.fill('Книга');
+  await editor.getByRole('button', { name: 'Сохранить' }).click();
+  await expect(editor.getByRole('alert')).toHaveText(
+    'Вишлист заполнен. Удали один подарок, чтобы добавить новый.',
+  );
+  await expect(title).toHaveValue('Книга');
+});
+
 test('uploads two photos at a time and keeps their selected order', async ({ page }) => {
   await telegram(page);
   await page.route('**/api/v1/rooms/' + roomId, (route) => route.fulfill({ json: room }));

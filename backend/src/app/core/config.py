@@ -33,7 +33,6 @@ class Settings(BaseSettings):
     telegram_mini_app_short_name: Annotated[str, Field(pattern=r"^[A-Za-z0-9_]{3,30}$")] | None = (
         None
     )
-    invitation_ttl_seconds: Annotated[int, Field(gt=0, le=31_536_000)] | None = None
     invitation_requests_per_minute: Annotated[int, Field(gt=0)] = 30
     s3_bucket: str | None = None
     s3_endpoint_url: AnyHttpUrl | None = None

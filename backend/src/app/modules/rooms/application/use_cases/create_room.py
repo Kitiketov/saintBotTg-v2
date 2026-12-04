@@ -2,17 +2,21 @@ from datetime import UTC, datetime
 from uuid import uuid4
 
 from app.core.idempotency import IdempotencyKey
-from app.modules.rooms.application.invitation_settings import InvitationSettings
 from app.modules.rooms.application.ports.unit_of_work import RoomsUnitOfWork
 from app.modules.rooms.domain.entities.membership import Membership, MembershipStatus, Role
-from app.modules.rooms.domain.entities.room import Room, RoomSettings, RoomStatus
+from app.modules.rooms.domain.entities.room import (
+    MAX_OPEN_CREATED_ROOMS,
+    Room,
+    RoomSettings,
+    RoomStatus,
+)
+from app.modules.rooms.domain.errors import RoomConflict
 from app.modules.users.domain.entities.user import User
 
 
 class CreateRoom:
-    def __init__(self, uow: RoomsUnitOfWork, invitations: InvitationSettings) -> None:
+    def __init__(self, uow: RoomsUnitOfWork) -> None:
         self.uow = uow
-        self.invitations = invitations
 
     async def execute(
         self,
@@ -41,7 +45,14 @@ class CreateRoom:
                     existing = await self.uow.rooms.get(existing_id, member_user_id=actor.id)
                     existing.require_member(actor.id)
                     return existing
+            if (
+                await self.uow.rooms.lock_creator_and_count_open_rooms(actor.id)
+                >= MAX_OPEN_CREATED_ROOMS
+            ):
+                raise RoomConflict(
+                    "created_rooms_full", "The limit of open created rooms was reached"
+                )
             await self.uow.rooms.create(room, actor.id, now)
-            await self.uow.rooms.issue_invitation(room.id, now, self.invitations.expiry(now))
+            await self.uow.rooms.issue_invitation(room.id, now)
             await self.uow.commit()
         return room

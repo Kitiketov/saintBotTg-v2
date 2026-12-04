@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { MAX_ROOM_NAME_LENGTH, RoomLayout } from '../../../../entities/room';
+import { isRoomNameValid, MAX_ROOM_NAME_LENGTH, RoomLayout } from '../../../../entities/room';
 import type { RulesDraft } from '../../../../features/room-setup';
 import { RulesForm } from '../../../../features/room-setup';
 import inviteThread from '../../../../shared/assets/season/invitation-thread.svg';
@@ -33,6 +33,8 @@ export function RoomSettingsScreen({
   pending = false,
 }: RoomSettingsScreenProps) {
   const [name, setName] = useState(room.name);
+  const nameChanged = name.trim() !== room.name;
+  const invalidName = nameChanged && !isRoomNameValid(name);
   const [error, setError] = useState('');
   const [draft, setDraft] = useState<RulesDraft>(() => ({
     min: budgetInput(room.settings.budget_min),
@@ -63,12 +65,11 @@ export function RoomSettingsScreen({
         pending={pending}
         submitLabel={pending ? 'Подожди…' : 'Сохранить'}
         onNext={(settings) => {
-          const nextName = name.trim();
-          if (nextName === room.name) {
-            onSave({ settings });
-          } else {
-            onSave({ name: nextName, settings });
+          if (invalidName) {
+            setError(`Название должно содержать от 1 до ${MAX_ROOM_NAME_LENGTH} символов.`);
+            return;
           }
+          onSave(nameChanged ? { name: name.trim(), settings } : { settings });
         }}
         heading={
           <label className={styles.name}>
@@ -76,10 +77,11 @@ export function RoomSettingsScreen({
             <Field
               disabled={pending}
               value={name}
-              onChange={(event) => setName(event.target.value)}
-              required
-              maxLength={MAX_ROOM_NAME_LENGTH}
-              pattern={'.*\\S.*'}
+              onChange={(event) => {
+                setName(event.target.value);
+                setError('');
+              }}
+              aria-invalid={invalidName}
             />
           </label>
         }

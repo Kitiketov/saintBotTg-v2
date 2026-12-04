@@ -21,6 +21,9 @@ class WishlistsRepository(ABC):
     async def read(self, membership_id: UUID) -> Wishlist: ...
 
     @abstractmethod
+    async def count_items(self, membership_id: UUID) -> int: ...
+
+    @abstractmethod
     async def set_comment(
         self, membership_id: UUID, comment: str | None, now: datetime
     ) -> None: ...

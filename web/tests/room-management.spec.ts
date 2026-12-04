@@ -7,7 +7,13 @@ test('changes organizer settings and retains them on returning to the room', asy
   await page.goto('/dev/room.html?organizer');
   await page.getByRole('button', { name: 'Настройки комнаты' }).click();
   const name = page.getByRole('textbox', { name: 'Название комнаты' });
-  await expect(name).toHaveAttribute('maxlength', '15');
+  await name.fill('🎁'.repeat(16));
+  await page.getByRole('button', { name: 'Сохранить' }).click();
+  await expect(page.getByRole('alert')).toHaveText(
+    'Название должно содержать от 1 до 15 символов.',
+  );
+  await name.fill('🎁'.repeat(15));
+  await expect(name).toHaveAttribute('aria-invalid', 'false');
   await name.fill('Семейный обмен');
   const min = page.getByRole('textbox', { name: 'Минимальный бюджет' });
   await min.fill('2000');

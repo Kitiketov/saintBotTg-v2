@@ -97,6 +97,88 @@ async def room() -> AsyncIterator[RoomFixture]:
 
 
 @pytest.mark.asyncio
+async def test_concurrent_creation_stops_at_ten_open_rooms(room: RoomFixture) -> None:
+    owner = room.users[0]
+    rules = RoomSettings(None, None, "RUB", None, ExchangeType.SECRET)
+    for _ in range(8):
+        await room.container.get(CreateRoom).execute(owner, "Open", True, rules)
+
+    results = await asyncio.gather(
+        *(room.container.get(CreateRoom).execute(owner, "Last", True, rules) for _ in range(4)),
+        return_exceptions=True,
+    )
+    assert [r.code for r in results if isinstance(r, RoomConflict)] == ["created_rooms_full"] * 3
+    async with room.engine.connect() as conn:
+        assert (
+            await conn.scalar(
+                select(func.count()).select_from(RoomModel).where(RoomModel.created_by == owner.id)
+            )
+            == 10
+        )
+    await room.container.get(CancelRoom).execute(owner.id, room.room_id)
+    await room.container.get(CreateRoom).execute(owner, "Replacement", True, rules)
+
+
+@pytest.mark.asyncio
+async def test_concurrent_join_stops_at_a_thousand_active_members(room: RoomFixture) -> None:
+    owner, second, third = room.users
+    extra_ids = [uuid4() for _ in range(998)]
+    now = datetime.now(UTC)
+    try:
+        async with room.engine.begin() as conn:
+            await conn.execute(
+                insert(UserModel),
+                [
+                    dict(id=user_id, display_name="Synthetic", created_at=now, updated_at=now)
+                    for user_id in extra_ids
+                ],
+            )
+            await conn.execute(
+                insert(MembershipModel),
+                [
+                    dict(
+                        id=uuid4(),
+                        room_id=room.room_id,
+                        user_id=user_id,
+                        role=Role.ADMIN,
+                        participates=True,
+                        status=MembershipStatus.ACTIVE,
+                        joined_at=now,
+                    )
+                    for user_id in extra_ids
+                ],
+            )
+        results = await asyncio.gather(
+            *(
+                room.container.get(JoinRoom).execute(user.id, room.invitation_code)
+                for user in (second, third)
+            ),
+            return_exceptions=True,
+        )
+        (failure,) = (r for r in results if isinstance(r, RoomConflict))
+        assert failure.code == "room_full"
+        winner, loser = (second, third) if results[1] is failure else (third, second)
+        full = await room.container.get(JoinRoom).execute(winner.id, room.invitation_code)
+        assert len(full.active_members) == 1_000
+        preview = await room.container.get(PreviewInvitation).execute(
+            loser.id, room.invitation_code
+        )
+        assert not preview.can_join
+        await room.container.get(PromoteMember).execute(
+            owner.id, room.room_id, full.require_member(winner.id).id
+        )
+        await room.container.get(LeaveRoom).execute(winner.id, room.room_id)
+        await room.container.get(JoinRoom).execute(loser.id, room.invitation_code)
+        started = await room.container.get(StartDraw).execute(owner.id, room.room_id)
+        assert len(started.participants) == 1_000
+        assert all(member.assignment is not None for member in started.participants)
+    finally:
+        async with room.engine.begin() as conn:
+            await conn.execute(delete(RoomModel).where(RoomModel.id == room.room_id))
+            await conn.execute(delete(UserModel).where(UserModel.id.in_(extra_ids)))
+
+
+@pytest.mark.asyncio
 async def test_outsider_writes_do_not_wait_for_a_locked_room(room: RoomFixture) -> None:
     _, outsider, _ = room.users
     async with room.engine.begin() as conn:
@@ -165,6 +247,7 @@ async def test_expired_code_and_concurrent_rotation_leave_a_single_current_code(
         *(room.container.get(RotateInvitation).execute(first.id, room.room_id) for _ in range(2))
     )
     assert rotated[0].code != rotated[1].code
+    assert all(invitation.expires_at is None for invitation in rotated)
     current = await room.container.get(GetInvitation).execute(first.id, room.room_id)
     (replaced,) = [invitation for invitation in rotated if invitation.code != current.code]
     with pytest.raises(InvitationNotFound):

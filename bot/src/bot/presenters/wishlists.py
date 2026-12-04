@@ -69,7 +69,7 @@ async def show_wishlist(
         if item.comment:
             lines.append(clip(item.comment, 1250))
         if item.url:
-            lines.append(clip(item.url, 700))
+            rows.append([InlineKeyboardButton(text="Открыть ссылку", url=item.url)])
         if item.media:
             photo_offset = min(photo_offset, ((len(item.media) - 1) // PHOTO_PAGE) * PHOTO_PAGE)
             for idx, photo in enumerate(

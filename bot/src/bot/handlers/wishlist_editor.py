@@ -32,7 +32,7 @@ from bot.presenters.wishlists import clip
 from bot.states.dialogs import WishlistDraft
 
 MAX_TELEGRAM_PHOTO_BYTES = 20 * 1024 * 1024
-MAX_WISHLIST_COMMENT = 200
+MAX_WISHLIST_COMMENT = 400
 MAX_GIFT_PHOTOS = 5
 PHOTO_LIMIT_MESSAGE = "В одном подарке может быть до пяти фото."
 ITEM_PROMPTS = {
@@ -43,7 +43,9 @@ ITEM_PROMPTS = {
     Action.GIFT_UNLINK: "Введите номера фото, которые хотите убрать, через пробел.",
 }
 PROMPTS = {
-    Action.WISH_COMMENT: "Введите общий комментарий до 200 символов. Для удаления отправьте «-».",
+    Action.WISH_COMMENT: (
+        f"Введите общий комментарий до {MAX_WISHLIST_COMMENT} символов. Для удаления отправьте «-»."
+    ),
     Action.GIFT_ADD: "Введите название нового подарка.",
     **ITEM_PROMPTS,
 }
@@ -141,7 +143,9 @@ async def save_text(message: Message, state: FSMContext, api: UserAPI, settings:
     optional = None if value == "-" else value
     if action == Action.WISH_COMMENT:
         if len(value) > MAX_WISHLIST_COMMENT:
-            await message.answer("Пожелание должно быть до 200 символов.", reply_markup=stop())
+            await message.answer(
+                f"Пожелание должно быть до {MAX_WISHLIST_COMMENT} символов.", reply_markup=stop()
+            )
             return
         wishlist = await api.model(
             lambda client: update_my_wishlist.asyncio_detailed(

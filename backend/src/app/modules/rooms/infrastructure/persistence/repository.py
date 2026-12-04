@@ -158,6 +158,21 @@ class SqlAlchemyRoomsRepository(RoomsRepository):
             for room, member, name, filled in rooms
         ]
 
+    async def lock_creator_and_count_open_rooms(self, user_id: UUID) -> int:
+        creator = await self._session.scalar(
+            select(UserModel.id).where(UserModel.id == user_id).with_for_update(key_share=True)
+        )
+        if creator is None:
+            raise RoomNotFound
+        return (
+            await self._session.scalar(
+                select(func.count(RoomModel.id)).where(
+                    RoomModel.created_by == creator, RoomModel.status.in_(OPEN_STATUSES)
+                )
+            )
+            or 0
+        )
+
     async def create(self, room: Room, actor_id: UUID, now: datetime) -> None:
         member = room.require_member(actor_id)
         settings = room.settings
@@ -269,21 +284,17 @@ class SqlAlchemyRoomsRepository(RoomsRepository):
             raise InvitationNotFound
         return to_invitation(invitation)
 
-    async def issue_invitation(
-        self, room_id: UUID, now: datetime, expires_at: datetime | None
-    ) -> Invitation:
+    async def issue_invitation(self, room_id: UUID, now: datetime) -> Invitation:
         for _ in range(5):
             code = b32encode(token_bytes(5)).decode("ascii")
             issued = await self._session.scalar(
                 insert(InvitationModel)
-                .values(
-                    id=uuid4(), room_id=room_id, code=code, created_at=now, expires_at=expires_at
-                )
+                .values(id=uuid4(), room_id=room_id, code=code, created_at=now)
                 .on_conflict_do_nothing(constraint="uq_room_invitations_code")
                 .returning(InvitationModel.id)
             )
             if issued is not None:
-                return Invitation(room_id, code, expires_at)
+                return Invitation(room_id, code, None)
         raise RuntimeError("Unable to issue a unique room invitation")
 
     async def revoke_invitation(self, room_id: UUID, now: datetime) -> bool:

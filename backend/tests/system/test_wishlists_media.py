@@ -95,12 +95,12 @@ def test_ordered_wishlist_with_private_images_on_s3() -> None:
         assert created.json()["capabilities"]["edit_wishlist"]
         assert client.get(wishlist, headers=owner).json() == {"comment": None, "items": []}
         assert (
-            client.patch(wishlist, headers=owner, json={"comment": "🎁" * 200}).status_code == 200
+            client.patch(wishlist, headers=owner, json={"comment": "🎁" * 400}).status_code == 200
         )
         assert (
-            client.patch(wishlist, headers=owner, json={"comment": "🎁" * 201}).status_code == 422
+            client.patch(wishlist, headers=owner, json={"comment": "🎁" * 401}).status_code == 422
         )
-        assert client.get(wishlist, headers=owner).json()["comment"] == "🎁" * 200
+        assert client.get(wishlist, headers=owner).json()["comment"] == "🎁" * 400
         too_many = {"title": "Слишком много фото", "media_ids": [str(uuid4()) for _ in range(6)]}
         assert client.post(items, headers=owner, json=too_many).status_code == 422
         assert client.get(wishlist, headers=other).status_code == 404
